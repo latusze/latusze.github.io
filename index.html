@@ -1,1 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pong</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #111827;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
 
+    .game {
+      text-align: center;
+    }
+
+    canvas {
+      display: block;
+      width: min(900px, 96vw);
+      height: min(500px, 70vh);
+      background: #000;
+      border: 3px solid white;
+    }
+
+    p {
+      margin: 12px 0 0;
+      color: #d1d5db;
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <canvas id="pong" width="900" height="500"></canvas>
+    <p>Move your paddle with the mouse or W/S keys. Press Space to start/pause.</p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("pong");
+    const ctx = canvas.getContext("2d");
+
+    const paddleWidth = 14;
+    const paddleHeight = 110;
+    const left = { x: 25, y: 195, score: 0 };
+    const right = { x: 861, y: 195, score: 0 };
+    const ball = { x: 450, y: 250, radius: 9, dx: 5, dy: 4 };
+
+    let running = false;
+    const keys = {};
+
+    function resetBall(direction = Math.random() < 0.5 ? -1 : 1) {
+      ball.x = canvas.width / 2;
+      ball.y = canvas.height / 2;
+      ball.dx = 5 * direction;
+      ball.dy = (Math.random() * 6 - 3) || 3;
+    }
+
+    function drawRect(x, y, width, height, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, width, height);
+    }
+
+    function drawText(text, x, y) {
+      ctx.fillStyle = "white";
+      ctx.font = "bold 48px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(text, x, y);
+    }
+
+    function draw() {
+      drawRect(0, 0, canvas.width, canvas.height, "#000");
+
+      ctx.fillStyle = "white";
+      ctx.setLineDash([12, 12]);
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2, 0);
+      ctx.lineTo(canvas.width / 2, canvas.height);
+      ctx.stroke();
+
+      drawRect(left.x, left.y, paddleWidth, paddleHeight, "white");
+      drawRect(right.x, right.y, paddleWidth, paddleHeight, "white");
+
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "white";
+      ctx.fill();
+
+      drawText(left.score, canvas.width / 4, 60);
+      drawText(right.score, canvas.width * 3 / 4, 60);
+
+      if (!running) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawText("Press Space", canvas.width / 2, canvas.height / 2);
+      }
+    }
+
+    function update() {
+      if (keys.w) left.y -= 8;
+      if (keys.s) left.y += 8;
+      left.y = Math.max(0, Math.min(canvas.height - paddleHeight, left.y));
+
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+
+      if (ball.y - ball.radius <= 0 || ball.y + ball.radius >= canvas.height) {
+        ball.dy *= -1;
+      }
+
+      // Move the right paddle toward the ball
+      const target = ball.y - paddleHeight / 2;
+      right.y += (target - right.y) * 0.08;
+      right.y = Math.max(0, Math.min(canvas.height - paddleHeight, right.y));
+
+      const hitLeft = ball.x - ball.radius <= left.x + paddleWidth &&
+        ball.y >= left.y && ball.y <= left.y + paddleHeight;
+      const hitRight = ball.x + ball.radius >= right.x &&
+        ball.y >= right.y && ball.y <= right.y + paddleHeight;
+
+      if (hitLeft && ball.dx < 0) {
+        ball.dx = Math.abs(ball.dx) * 1.05;
+      }
+
+      if (hitRight && ball.dx > 0) {
+        ball.dx = -Math.abs(ball.dx) * 1.05;
+      }
+
+      if (ball.x + ball.radius < 0) {
+        right.score++;
+        resetBall(-1);
+      }
+
+      if (ball.x - ball.radius > canvas.width) {
+        left.score++;
+        resetBall(1);
+      }
+    }
+
+    function loop() {
+      if (running) update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    document.addEventListener("keydown", event => {
+      const key = event.key.toLowerCase();
+      keys[key] = true;
+      if (event.code === "Space") {
+        event.preventDefault();
+        running = !running;
+      }
+    });
+
+    document.addEventListener("keyup", event => {
+      keys[event.key.toLowerCase()] = false;
+    });
+
+    canvas.addEventListener("mousemove", event => {
+      const rect = canvas.getBoundingRect();
+      left.y = (event.clientY - rect.top) * canvas.height / rect.height - paddleHeight / 2;
+      left.y = Math.max(0, Math.min(canvas.height - paddleHeight, left.y));
+    });
+
+    resetBall();
+    loop();
+  </script>
+</body>
+</html>
