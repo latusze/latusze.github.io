@@ -2,167 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pong</title>
+  <title>GitHub Pages Test</title>
   <style>
-    html, body {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-    }
-
     body {
-      display: grid;
-      place-items: center;
-      background: #111827;
+      margin: 0;
+      min-height: 100vh;
+      background: red;
       color: white;
-      font-family: Arial, sans-serif;
-    }
-
-    canvas {
-      width: 900px;
-      max-width: 95vw;
-      height: 500px;
-      max-height: 80vh;
-      background: black;
-      border: 3px solid white;
+      font-size: 48px;
     }
   </style>
 </head>
-
 <body>
-  <canvas id="pong" width="900" height="500"></canvas>
-
-  <script>
-    const canvas = document.getElementById("pong");
-    const context = canvas.getContext("2d");
-
-    const left = { x: 25, y: 195, width: 14, height: 110 };
-    const right = { x: 861, y: 195, width: 14, height: 110 };
-    const ball = { x: 450, y: 250, size: 18, dx: 5, dy: 4 };
-
-    let running = false;
-    let wPressed = false;
-    let sPressed = false;
-
-    function resetBall() {
-      ball.x = canvas.width / 2;
-      ball.y = canvas.height / 2;
-      ball.dx = Math.random() > 0.5 ? 5 : -5;
-      ball.dy = Math.random() > 0.5 ? 4 : -4;
-    }
-
-    function keepPaddleInBounds(paddle) {
-      paddle.y = Math.max(0, Math.min(canvas.height - paddle.height, paddle.y));
-    }
-
-    function update() {
-      if (wPressed) left.y -= 8;
-      if (sPressed) left.y += 8;
-      keepPaddleInBounds(left);
-
-      const target = ball.y - right.height / 2;
-      right.y += (target - right.y) * 0.08;
-      keepPaddleInBounds(right);
-
-      ball.x += ball.dx;
-      ball.y += ball.dy;
-
-      if (ball.y - ball.size / 2 < 0 ||
-          ball.y + ball.size / 2 > canvas.height) {
-        ball.dy *= -1;
-      }
-
-      if (
-        ball.dx < 0 &&
-        ball.x - ball.size / 2 < left.x + left.width &&
-        ball.x + ball.size / 2 > left.x &&
-        ball.y > left.y &&
-        ball.y < left.y + left.height
-      ) {
-        ball.dx = Math.abs(ball.dx) * 1.05;
-      }
-
-      if (
-        ball.dx > 0 &&
-        ball.x + ball.size / 2 > right.x &&
-        ball.x - ball.size / 2 < right.x + right.width &&
-        ball.y > right.y &&
-        ball.y < right.y + right.height
-      ) {
-        ball.dx = -Math.abs(ball.dx) * 1.05;
-      }
-
-      if (ball.x < -ball.size) resetBall();
-      if (ball.x > canvas.width + ball.size) resetBall();
-    }
-
-    function drawPaddle(paddle) {
-      context.fillStyle = "white";
-      context.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
-    }
-
-    function draw() {
-      context.fillStyle = "black";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-
-      context.fillStyle = "white";
-      context.fillRect(canvas.width / 2 - 2, 0, 4, canvas.height);
-
-      drawPaddle(left);
-      drawPaddle(right);
-
-      context.fillStyle = "white";
-      context.fillRect(
-        ball.x - ball.size / 2,
-        ball.y - ball.size / 2,
-        ball.size,
-        ball.size
-      );
-
-      if (!running) {
-        context.fillStyle = "white";
-        context.font = "36px Arial";
-        context.textAlign = "center";
-        context.fillText("Press SPACE to start", canvas.width / 2, 250);
-      }
-    }
-
-    function loop() {
-      if (running) update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    document.addEventListener("keydown", event => {
-      const key = event.key.toLowerCase();
-
-      if (key === "w") wPressed = true;
-      if (key === "s") sPressed = true;
-
-      if (event.code === "Space") {
-        event.preventDefault();
-        running = !running;
-      }
-    });
-
-    document.addEventListener("keyup", event => {
-      const key = event.key.toLowerCase();
-
-      if (key === "w") wPressed = false;
-      if (key === "s") sPressed = false;
-    });
-
-    canvas.addEventListener("mousemove", event => {
-      const bounds = canvas.getBoundingClientRect();
-      left.y = (event.clientY - bounds.top) *
-        (canvas.height / bounds.height) -
-        left.height / 2;
-      keepPaddleInBounds(left);
-    });
-
-    resetBall();
-    loop();
-  </script>
+  GitHub Pages is working
 </body>
 </html>
