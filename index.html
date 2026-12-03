@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#181613" />
+  <meta name="theme-color" content="#f2efe9" />
   <meta name="description" content="Independent games, made with intent." />
   <title>Northstar — Independent Games</title>
 
@@ -11,18 +11,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@500;600&display=swap" rel="stylesheet" />
 
+  <script>
+    document.documentElement.classList.add("motion-ready");
+  </script>
+
   <style>
     :root {
-      color-scheme: dark;
-      --ink: #f2efe9;
-      --paper: #181613;
-      --surface: #211e19;
-      --surface-light: #29241e;
-      --line: rgba(235, 222, 203, .13);
-      --line-strong: rgba(235, 222, 203, .24);
-      --muted: #aaa195;
-      --subtle: #797166;
-      --copper: #d29a6c;
+      color-scheme: light;
+      --ink: #191816;
+      --paper: #f2efe9;
+      --white: #faf9f6;
+      --surface: #f8f6f1;
+      --line: #ded9cf;
+      --line-strong: #c9c2b6;
+      --muted: #716d65;
+      --subtle: #918b80;
+      --copper: #a9613b;
       --ease: cubic-bezier(.16, 1, .3, 1);
     }
 
@@ -43,7 +47,7 @@
       overflow-x: hidden;
       color: var(--ink);
       background:
-        radial-gradient(ellipse at 82% 0%, rgba(181, 123, 76, .08), transparent 34rem),
+        radial-gradient(ellipse at 82% 0%, rgba(181, 123, 76, .07), transparent 34rem),
         var(--paper);
       font-family: "DM Sans", sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -101,7 +105,7 @@
       position: relative;
       border: 1px solid var(--copper);
       border-radius: 50%;
-      transition: transform .75s var(--ease);
+      transition: transform .8s var(--ease);
     }
 
     .brand:hover .brand-mark {
@@ -138,7 +142,7 @@
 
     .nav a {
       position: relative;
-      transition: color .45s var(--ease);
+      transition: color .5s var(--ease);
     }
 
     .nav a::after {
@@ -151,7 +155,7 @@
       background: var(--copper);
       transform: scaleX(0);
       transform-origin: left;
-      transition: transform .65s var(--ease);
+      transition: transform .7s var(--ease);
     }
 
     .nav a:hover,
@@ -178,6 +182,7 @@
       border-radius: 50%;
       content: "";
       background: var(--copper);
+      animation: status-pulse 3.5s ease-in-out infinite;
     }
 
     /* Hero */
@@ -249,10 +254,10 @@
       font-size: 11px;
       font-weight: 600;
       transition:
-        transform .65s var(--ease),
-        color .45s var(--ease),
-        background-color .45s var(--ease),
-        border-color .45s var(--ease);
+        transform .7s var(--ease),
+        color .55s var(--ease),
+        background-color .55s var(--ease),
+        border-color .55s var(--ease);
     }
 
     .button:hover {
@@ -261,13 +266,12 @@
 
     .button-primary {
       border-color: var(--ink);
-      color: var(--paper);
+      color: var(--white);
       background: var(--ink);
     }
 
     .button-primary:hover {
       border-color: var(--copper);
-      color: var(--paper);
       background: var(--copper);
     }
 
@@ -277,27 +281,32 @@
 
     .button-secondary:hover {
       border-color: var(--line-strong);
-      background: rgba(255, 255, 255, .035);
+      background: var(--white);
     }
 
     .button svg {
       width: 14px;
       height: 14px;
-      transition: transform .65s var(--ease);
+      transition: transform .7s var(--ease);
     }
 
     .button:hover svg {
       transform: translateX(3px);
     }
 
-    /* Restrained abstract artwork */
+    /* Mouse-responsive abstract artwork */
 
     .hero-visual {
+      --mouse-x: 0;
+      --mouse-y: 0;
       position: relative;
       height: 390px;
       overflow: hidden;
       border: 1px solid var(--line);
-      background: #211e19;
+      background: #e8e4dc;
+      transform: perspective(1000px) rotateX(var(--mouse-y)) rotateY(var(--mouse-x));
+      transform-style: preserve-3d;
+      transition: transform 1s var(--ease);
       animation: fade-in 1.2s .25s var(--ease) both;
     }
 
@@ -306,22 +315,22 @@
       inset: 0;
       opacity: .48;
       background-image:
-        linear-gradient(rgba(235, 222, 203, .055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(235, 222, 203, .055) 1px, transparent 1px);
+        linear-gradient(rgba(25, 24, 22, .055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(25, 24, 22, .055) 1px, transparent 1px);
       background-size: 32px 32px;
       mask-image: radial-gradient(ellipse at center, #000, transparent 75%);
       transition: opacity 1s var(--ease), transform 1.2s var(--ease);
     }
 
     .hero-visual:hover .visual-grid {
-      opacity: .68;
+      opacity: .7;
       transform: scale(1.025);
     }
 
     .visual-frame {
       position: absolute;
       inset: 48px;
-      border: 1px solid rgba(235, 222, 203, .2);
+      border: 1px solid rgba(25, 24, 22, .2);
       transition: transform 1.2s var(--ease);
     }
 
@@ -335,7 +344,7 @@
       left: 50%;
       width: 160px;
       height: 160px;
-      border: 1px solid rgba(210, 154, 108, .5);
+      border: 1px solid rgba(169, 97, 59, .55);
       border-radius: 50%;
       transform: translate(-50%, -50%);
       transition:
@@ -368,9 +377,9 @@
     }
 
     .hero-visual:hover .visual-line {
-      width: 180px;
-      height: 180px;
-      border-color: rgba(210, 154, 108, .75);
+      width: 176px;
+      height: 176px;
+      border-color: rgba(169, 97, 59, .8);
     }
 
     .visual-center {
@@ -380,15 +389,15 @@
       width: 42px;
       height: 42px;
       border: 1px solid var(--copper);
-      background: #211e19;
+      background: #e8e4dc;
       transform: translate(-50%, -50%) rotate(45deg);
       transition:
         transform 1s var(--ease),
-        background-color .8s var(--ease);
+        background-color .8s ease;
     }
 
     .hero-visual:hover .visual-center {
-      background: rgba(210, 154, 108, .12);
+      background: rgba(169, 97, 59, .09);
       transform: translate(-50%, -50%) rotate(90deg);
     }
 
@@ -396,7 +405,7 @@
       position: absolute;
       right: 16px;
       bottom: 14px;
-      color: var(--subtle);
+      color: #77736b;
       font-size: 9px;
       letter-spacing: .12em;
     }
@@ -492,7 +501,7 @@
       border-radius: 3px;
       outline: none;
       color: var(--ink);
-      background: var(--surface);
+      background: rgba(250, 249, 246, .8);
       font-size: 11px;
       transition:
         border-color .5s var(--ease),
@@ -515,7 +524,7 @@
     .search-input:focus,
     .filter-select:focus {
       border-color: var(--copper);
-      background: var(--surface-light);
+      background: var(--white);
     }
 
     .project-grid {
@@ -527,24 +536,27 @@
     .project {
       overflow: hidden;
       border: 1px solid var(--line);
-      background: var(--surface);
-      opacity: 0;
-      transform: translate3d(0, 16px, 0);
+      background: var(--white);
       transition:
-        opacity .9s var(--ease),
-        transform .9s var(--ease),
+        opacity 1s var(--ease),
+        transform 1s var(--ease),
         border-color .65s var(--ease),
         box-shadow .8s var(--ease);
     }
 
-    .project.is-visible {
+    .motion-ready .project {
+      opacity: 0;
+      transform: translate3d(0, 20px, 0);
+    }
+
+    .motion-ready .project.is-visible {
       opacity: 1;
       transform: translate3d(0, 0, 0);
     }
 
     .project:hover {
-      border-color: var(--line-strong);
-      box-shadow: 0 18px 38px rgba(0, 0, 0, .15);
+      border-color: #bcb4a7;
+      box-shadow: 0 18px 38px rgba(38, 34, 27, .09);
       transform: translate3d(0, -3px, 0);
     }
 
@@ -553,19 +565,21 @@
     }
 
     .project-art {
+      --art-x: 0px;
+      --art-y: 0px;
       position: relative;
       height: 220px;
       overflow: hidden;
       border-bottom: 1px solid var(--line);
-      background: #29251f;
+      background: #e8e4dc;
     }
 
     .project:nth-child(2) .project-art {
-      background: #252722;
+      background: #e2e4df;
     }
 
     .project:nth-child(3) .project-art {
-      background: #2b241f;
+      background: #e6dfd6;
     }
 
     .art-grid {
@@ -573,8 +587,8 @@
       inset: 0;
       opacity: .52;
       background-image:
-        linear-gradient(rgba(235, 222, 203, .055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(235, 222, 203, .055) 1px, transparent 1px);
+        linear-gradient(rgba(25, 24, 22, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(25, 24, 22, .05) 1px, transparent 1px);
       background-size: 26px 26px;
       mask-image: radial-gradient(ellipse at center, #000, transparent 72%);
       transition: transform 1.1s var(--ease), opacity .8s var(--ease);
@@ -589,7 +603,7 @@
     .art-number {
       position: absolute;
       z-index: 2;
-      color: #b7ad9f;
+      color: #77736b;
       font-size: 9px;
       letter-spacing: .11em;
     }
@@ -607,16 +621,17 @@
 
     .art-shape {
       position: absolute;
-      top: 50%;
-      left: 50%;
+      top: calc(50% + var(--art-y));
+      left: calc(50% + var(--art-x));
       width: 100px;
       height: 100px;
-      border: 1px solid rgba(210, 154, 108, .8);
+      border: 1px solid rgba(169, 97, 59, .8);
       transform: translate3d(-50%, -50%, 0);
       transition:
         transform 1s var(--ease),
         border-color .8s var(--ease),
         background-color .8s var(--ease);
+      will-change: transform;
     }
 
     .project:nth-child(1) .art-shape {
@@ -626,7 +641,7 @@
     .project:nth-child(2) .art-shape {
       width: 110px;
       height: 110px;
-      border-color: rgba(190, 188, 162, .8);
+      border-color: #8d8a79;
       border-radius: 50%;
       transform: translate3d(-50%, -50%, 0) rotate(45deg);
     }
@@ -634,7 +649,7 @@
     .project:nth-child(3) .art-shape {
       width: 88px;
       height: 88px;
-      border-color: rgba(204, 151, 114, .8);
+      border-color: #aa7554;
       transform: translate3d(-50%, -50%, 0) rotate(45deg);
     }
 
@@ -665,7 +680,7 @@
       left: 20px;
       width: 70px;
       height: 1px;
-      background: #c1bea7;
+      background: #8d8a79;
     }
 
     .project:nth-child(2) .art-shape::after {
@@ -673,12 +688,12 @@
       left: 50%;
       width: 1px;
       height: 70px;
-      background: #c1bea7;
+      background: #8d8a79;
     }
 
     .project:nth-child(3) .art-shape::before {
       inset: 15px;
-      border: 1px solid #cc9772;
+      border: 1px solid #aa7554;
       background: transparent;
     }
 
@@ -749,11 +764,12 @@
       padding: 0 10px;
       border: 1px solid var(--line-strong);
       border-radius: 2px;
+      color: var(--ink);
       background: transparent;
       font-size: 10px;
       cursor: pointer;
       transition:
-        transform .6s var(--ease),
+        transform .65s var(--ease),
         color .5s var(--ease),
         background-color .5s var(--ease),
         border-color .5s var(--ease);
@@ -761,9 +777,9 @@
 
     .project-button:hover {
       transform: translateY(-2px);
-      border-color: var(--copper);
-      color: var(--paper);
-      background: var(--copper);
+      border-color: var(--ink);
+      color: var(--white);
+      background: var(--ink);
     }
 
     .empty-state {
@@ -792,6 +808,11 @@
     .principle {
       min-height: 205px;
       padding: 26px 26px 30px;
+      transition: background-color .7s var(--ease);
+    }
+
+    .principle:hover {
+      background: rgba(255, 255, 255, .4);
     }
 
     .principle + .principle {
@@ -834,7 +855,7 @@
     }
 
     .footer-links a {
-      transition: color .45s var(--ease);
+      transition: color .5s var(--ease);
     }
 
     .footer-links a:hover {
@@ -850,22 +871,21 @@
       padding: 13px 15px;
       border: 1px solid var(--line-strong);
       color: var(--ink);
-      background: var(--surface-light);
+      background: var(--white);
+      box-shadow: 0 12px 32px rgba(21, 21, 21, .1);
       font-size: 11px;
       opacity: 0;
       pointer-events: none;
       transform: translate3d(0, 8px, 0);
       transition:
-        opacity .5s var(--ease),
-        transform .7s var(--ease);
+        opacity .6s var(--ease),
+        transform .8s var(--ease);
     }
 
     .toast.show {
       opacity: 1;
       transform: translate3d(0, 0, 0);
     }
-
-    /* Animations */
 
     @keyframes fade-in {
       from { opacity: 0; }
@@ -875,12 +895,17 @@
     @keyframes rise-in {
       from {
         opacity: 0;
-        transform: translate3d(0, 14px, 0);
+        transform: translate3d(0, 18px, 0);
       }
       to {
         opacity: 1;
         transform: translate3d(0, 0, 0);
       }
+    }
+
+    @keyframes status-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .5; }
     }
 
     @media (max-width: 900px) {
@@ -1005,7 +1030,7 @@
         transition-duration: .01ms !important;
       }
 
-      .project {
+      .motion-ready .project {
         opacity: 1;
         transform: none;
       }
@@ -1222,11 +1247,13 @@
     const projects = [...document.querySelectorAll(".project")];
     const emptyState = document.querySelector("#empty-state");
     const toast = document.querySelector("#toast");
+    const heroVisual = document.querySelector(".hero-visual");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let toastTimer;
+    let pointerFrame = 0;
 
-    // Reveal each project once as it enters view; no repeated scroll animation.
+    // Reveal project cards gently as they enter the viewport.
     if ("IntersectionObserver" in window && !reducedMotion.matches) {
       const revealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach((entry) => {
@@ -1237,16 +1264,64 @@
         });
       }, {
         threshold: 0.12,
-        rootMargin: "0px 0px -24px 0px"
+        rootMargin: "0px 0px -30px 0px"
       });
 
       projects.forEach((project, index) => {
-        project.style.transitionDelay = `${index * 100}ms`;
+        project.style.transitionDelay = `${index * 120}ms`;
         revealObserver.observe(project);
       });
     } else {
       projects.forEach((project) => project.classList.add("is-visible"));
     }
+
+    // Subtle pointer tilt on the hero artwork. Updates are limited to one per frame.
+    if (heroVisual && !reducedMotion.matches) {
+      heroVisual.addEventListener("pointermove", (event) => {
+        if (pointerFrame) return;
+
+        pointerFrame = requestAnimationFrame(() => {
+          const rect = heroVisual.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width - 0.5;
+          const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+          heroVisual.style.setProperty("--mouse-x", `${x * 2}deg`);
+          heroVisual.style.setProperty("--mouse-y", `${y * -2}deg`);
+          pointerFrame = 0;
+        });
+      });
+
+      heroVisual.addEventListener("pointerleave", () => {
+        heroVisual.style.setProperty("--mouse-x", "0deg");
+        heroVisual.style.setProperty("--mouse-y", "0deg");
+      });
+    }
+
+    // Give each project illustration a small, eased response to pointer movement.
+    document.querySelectorAll(".project-art").forEach((art) => {
+      if (reducedMotion.matches) return;
+
+      let frame = 0;
+
+      art.addEventListener("pointermove", (event) => {
+        if (frame) return;
+
+        frame = requestAnimationFrame(() => {
+          const rect = art.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width - 0.5;
+          const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+          art.style.setProperty("--art-x", `${x * 8}px`);
+          art.style.setProperty("--art-y", `${y * 8}px`);
+          frame = 0;
+        });
+      });
+
+      art.addEventListener("pointerleave", () => {
+        art.style.setProperty("--art-x", "0px");
+        art.style.setProperty("--art-y", "0px");
+      });
+    });
 
     function filterProjects() {
       const query = searchInput.value.trim().toLowerCase();
@@ -1270,8 +1345,8 @@
       emptyState.classList.toggle("show", visibleCount === 0);
     }
 
-    function showToast(message) {
-      toast.textContent = `${message} — project brief coming soon.`;
+    function showToast(projectName) {
+      toast.textContent = `${projectName} — project brief coming soon.`;
       toast.classList.add("show");
       window.clearTimeout(toastTimer);
 
@@ -1284,9 +1359,7 @@
     categoryFilter.addEventListener("change", filterProjects);
 
     document.querySelectorAll(".project-button").forEach((button) => {
-      button.addEventListener("click", () => {
-        showToast(button.dataset.project);
-      });
+      button.addEventListener("click", () => showToast(button.dataset.project));
     });
   </script>
 </body>
