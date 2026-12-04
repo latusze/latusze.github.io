@@ -679,8 +679,14 @@
         }
 
         function startingSpeed() {
-            return Math.max(760, Math.min(980, Math.min(viewportWidth, viewportHeight) * 1.18));
-        }
+    return Math.max(
+        300,
+        Math.min(
+            420,
+            Math.min(viewportWidth, viewportHeight) * 0.55
+        )
+    );
+}
 
         function normalBallSize() {
             return Math.max(12, Math.min(23, Math.min(viewportWidth, viewportHeight) * 0.022));
@@ -1057,7 +1063,7 @@
             ball.age += deltaTime;
 
             let speed = Math.hypot(ball.dx, ball.dy);
-            let nextSpeed = Math.min(2800, speed * (1 + 0.085 * deltaTime));
+            let nextSpeed = Math.min(2800, speed * (1 + 0.02 * deltaTime));
 
             nextSpeed *= 1 + Math.min(getStack("surge"), 10) * 0.14;
             nextSpeed *= 1 + Math.min(getStack("burst"), 8) * 0.20;
