@@ -2,146 +2,200 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pong — After Hours</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chaos Pong</title>
+
     <style>
         :root {
             color-scheme: dark;
-            font-family: "Space Mono", ui-monospace, monospace;
-            background: #080808;
-            color: #f5f5f5;
+            --black: #050505;
+            --panel: #111111;
+            --panel-soft: #191919;
+            --white: #f4f4f4;
+            --gray: #888888;
+            --line: #3d3d3d;
         }
 
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
+        html,
         body {
+            width: 100%;
+            height: 100%;
             margin: 0;
-            min-width: 320px;
             overflow: hidden;
-            background:
-                radial-gradient(ellipse at 50% 45%, #171717 0%, #080808 70%);
-            color: #f5f5f5;
+            background: var(--black);
+            color: var(--white);
+            font-family: Arial, Helvetica, sans-serif;
         }
 
-        canvas {
-            display: block;
-            width: 100vw;
-            height: 100vh;
+        button,
+        input {
+            font: inherit;
         }
-
-        button, input { font: inherit; }
 
         button {
-            border: 1px solid #e8e8e8;
-            border-radius: 8px;
-            padding: 14px 18px;
-            color: #090909;
-            background: #f5f5f5;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: .03em;
             cursor: pointer;
-            transition: transform .18s ease, background .18s ease, color .18s ease;
         }
 
-        button:hover {
-            transform: translateY(-2px);
-            color: #fff;
-            background: #202020;
-        }
-
-        button:focus-visible, input:focus-visible + .switch-track {
-            outline: 2px solid #fff;
+        button:focus-visible,
+        input:focus-visible + .switch-track {
+            outline: 3px solid var(--white);
             outline-offset: 4px;
         }
 
-        .menu {
+        #gameCanvas {
             position: fixed;
             inset: 0;
-            z-index: 3;
-            display: grid;
-            place-items: center;
-            padding: 24px;
-            background: rgba(5, 5, 5, .76);
-            backdrop-filter: blur(14px);
-            transition: opacity .25s ease, visibility .25s ease;
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            background: var(--black);
         }
 
-        .menu.hidden {
-            visibility: hidden;
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .card {
-            width: min(540px, 100%);
-            padding: clamp(24px, 6vw, 48px);
-            border: 1px solid #353535;
-            border-radius: 18px;
-            background: linear-gradient(145deg, #151515, #0b0b0b 70%);
-            box-shadow: 0 24px 100px #000b, inset 0 1px #ffffff12;
-            text-align: center;
-        }
-
-        .eyebrow {
-            margin: 0 0 14px;
-            color: #aaa;
-            font-size: 10px;
-            letter-spacing: .22em;
+        .hud-button {
+            position: fixed;
+            z-index: 20;
+            top: 16px;
+            min-height: 42px;
+            border: 1px solid #666;
+            border-radius: 7px;
+            background: #111;
+            color: var(--white);
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
             text-transform: uppercase;
         }
 
-        h1 {
+        .hud-button:hover {
+            background: var(--white);
+            color: var(--black);
+        }
+
+        #homeButton {
+            left: 16px;
+            display: none;
+        }
+
+        #homeButton.visible {
+            display: block;
+        }
+
+        #fullscreenButton {
+            right: 16px;
+        }
+
+        #menu {
+            position: fixed;
+            z-index: 10;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(5, 5, 5, 0.96);
+        }
+
+        #menu.hidden {
+            display: none;
+        }
+
+        .menu-card {
+            width: min(560px, calc(100vw - 40px));
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            border: 1px solid #4a4a4a;
+            border-radius: 14px;
+            background: #101010;
+            padding: clamp(24px, 5vw, 42px);
+            text-align: center;
+            box-shadow: 12px 12px 0 #000;
+        }
+
+        .eyebrow {
+            margin: 0 0 12px;
+            color: #999;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+        }
+
+        #menuTitle {
             margin: 0;
-            font-size: clamp(42px, 11vw, 76px);
-            line-height: 1;
-            letter-spacing: -.09em;
+            font-size: clamp(44px, 10vw, 78px);
+            line-height: 0.95;
+            letter-spacing: -0.08em;
         }
 
-        .subtitle {
-            margin: 18px 0 28px;
+        #menuMessage {
+            min-height: 22px;
+            margin: 18px 0 26px;
             color: #aaa;
-            font-size: 12px;
+            font-size: 13px;
         }
 
-        .button-stack {
+        .mode-stack {
             display: grid;
             gap: 10px;
         }
 
+        .mode-button {
+            min-height: 52px;
+            border: 2px solid var(--white);
+            border-radius: 8px;
+            background: var(--white);
+            color: #111;
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .mode-button:hover {
+            background: #111;
+            color: var(--white);
+        }
+
+        .mode-button:active {
+            transform: translateY(2px);
+        }
+
         .chaos-setting {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 18px;
-            margin: 22px 0;
-            padding: 16px;
-            border: 1px solid #333;
-            border-radius: 10px;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 20px;
+            border: 1px solid #484848;
+            border-radius: 8px;
+            background: #171717;
+            padding: 14px 16px;
             text-align: left;
         }
 
-        .chaos-setting strong {
+        .chaos-copy strong,
+        .chaos-copy small {
             display: block;
-            margin-bottom: 5px;
-            font-size: 12px;
         }
 
-        .chaos-setting small {
-            display: block;
-            color: #999;
-            font-size: 10px;
-            line-height: 1.6;
+        .chaos-copy strong {
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .chaos-copy small {
+            color: #9a9a9a;
+            font-size: 11px;
+            line-height: 1.5;
         }
 
         .switch {
             position: relative;
-            flex: 0 0 auto;
-            width: 48px;
-            height: 28px;
+            flex: 0 0 58px;
+            width: 58px;
+            height: 32px;
         }
 
         .switch input {
@@ -154,71 +208,56 @@
         .switch-track {
             position: absolute;
             inset: 0;
-            border: 1px solid #555;
+            border: 2px solid #777;
             border-radius: 20px;
-            background: #242424;
+            background: #2b2b2b;
             cursor: pointer;
-            transition: background .2s ease;
         }
 
         .switch-track::after {
             position: absolute;
-            top: 3px;
-            left: 3px;
+            top: 4px;
+            left: 4px;
             width: 20px;
             height: 20px;
             border-radius: 50%;
             background: #aaa;
             content: "";
-            transition: transform .2s ease, background .2s ease;
+            transition: transform 160ms ease, background 160ms ease;
         }
 
         .switch input:checked + .switch-track {
+            border-color: #eee;
             background: #eee;
         }
 
         .switch input:checked + .switch-track::after {
-            transform: translateX(20px);
+            transform: translateX(26px);
             background: #111;
         }
 
         .controls {
-            margin: 22px 0 0;
-            color: #888;
-            font-size: 10px;
+            margin: 20px 0 0;
+            color: #999;
+            font-size: 11px;
             line-height: 2;
         }
 
-        .hud-button {
-            position: fixed;
-            z-index: 2;
-            top: 16px;
-            padding: 10px 12px;
-            border-color: #444;
-            color: #eee;
-            background: #111c;
-            font-size: 10px;
-        }
-
-        #homeButton { left: 16px; display: none; }
-        #homeButton.visible { display: block; }
-        #fullscreenButton { right: 16px; }
-
         #eventToast {
             position: fixed;
-            top: 20px;
+            z-index: 30;
+            top: 18px;
             left: 50%;
-            z-index: 2;
-            max-width: min(500px, calc(100vw - 130px));
-            padding: 12px 16px;
-            border: 1px solid #777;
+            width: min(520px, calc(100vw - 180px));
+            border: 2px solid #777;
             border-radius: 8px;
-            background: #111e;
-            text-align: center;
-            transform: translate(-50%, -16px);
+            background: #151515;
+            padding: 11px 14px;
             opacity: 0;
             pointer-events: none;
-            transition: opacity .25s ease, transform .25s ease;
+            text-align: center;
+            transform: translate(-50%, -15px);
+            transition: opacity 140ms ease, transform 140ms ease;
         }
 
         #eventToast.show {
@@ -226,57 +265,133 @@
             transform: translate(-50%, 0);
         }
 
-        #eventToast strong {
+        #eventToast strong,
+        #eventToast span {
             display: block;
-            margin-bottom: 5px;
-            font-size: 11px;
+        }
+
+        #eventToast strong {
+            font-size: 12px;
+            letter-spacing: 0.08em;
         }
 
         #eventToast span {
-            color: #bbb;
-            font-size: 9px;
+            margin-top: 5px;
+            color: #aaa;
+            font-size: 10px;
         }
 
-        @media (max-height: 600px) {
-            .card { padding: 22px; }
-            .subtitle { margin: 10px 0 16px; }
-            .chaos-setting { margin: 12px 0; padding: 10px; }
-            .controls { margin-top: 12px; }
+        #speedIndicator {
+            position: fixed;
+            z-index: 20;
+            left: 16px;
+            bottom: 14px;
+            display: none;
+            border: 1px solid #444;
+            border-radius: 6px;
+            background: #111;
+            color: #999;
+            padding: 8px 10px;
+            font-size: 10px;
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
+        #speedIndicator.visible {
+            display: block;
+        }
+
+        @media (max-width: 700px) {
+            .hud-button {
+                top: 8px;
+                min-height: 38px;
+                padding: 8px 10px;
+                font-size: 10px;
+            }
+
+            #homeButton {
+                left: 8px;
+            }
+
+            #fullscreenButton {
+                right: 8px;
+            }
+
+            #eventToast {
+                top: 54px;
+                width: calc(100vw - 32px);
+            }
+
+            #speedIndicator {
+                left: 8px;
+                bottom: 8px;
+            }
+
+            .menu-card {
+                width: calc(100vw - 24px);
+                max-height: calc(100vh - 24px);
+                padding: 22px;
+            }
+        }
+
+        @media (max-height: 540px) {
+            .menu-card {
+                padding: 16px 20px;
+            }
+
+            #menuMessage {
+                margin: 8px 0 12px;
+            }
+
+            .chaos-setting {
+                margin-top: 12px;
+                padding: 9px 12px;
+            }
+
+            .controls {
+                margin-top: 8px;
+                line-height: 1.6;
             }
         }
     </style>
 </head>
-<body>
-    <canvas id="gameCanvas" aria-label="Pong game"></canvas>
 
-    <button id="homeButton" class="hud-button" type="button">← Menu</button>
+<body>
+    <canvas id="gameCanvas" aria-label="Chaos Pong game"></canvas>
+
+    <button id="homeButton" class="hud-button" type="button">Menu</button>
     <button id="fullscreenButton" class="hud-button" type="button">Fullscreen</button>
+
+    <div id="speedIndicator">Speed ×1.00</div>
+
     <div id="eventToast" role="status" aria-live="polite">
-        <strong></strong><span></span>
+        <strong></strong>
+        <span></span>
     </div>
 
-    <main id="menu" class="menu">
-        <section class="card">
-            <p class="eyebrow">After Hours Edition</p>
+    <main id="menu">
+        <section class="menu-card">
+            <p class="eyebrow">Fast Arena Edition</p>
             <h1 id="menuTitle">PONG</h1>
-            <p id="menuMessage" class="subtitle">A little less predictable.</p>
+            <p id="menuMessage">Choose a mode. The ball starts fast.</p>
 
-            <div class="button-stack">
-                <button id="botButton" type="button">Player vs Bot</button>
-                <button id="twoPlayerButton" type="button">Player vs Player</button>
+            <div class="mode-stack">
+                <button id="botButton" class="mode-button" type="button">
+                    Player vs Bot
+                </button>
+
+                <button id="twoPlayerButton" class="mode-button" type="button">
+                    Player vs Player
+                </button>
             </div>
 
             <div class="chaos-setting">
-                <div>
+                <div class="chaos-copy">
                     <strong>Chaos Mode</strong>
-                    <small>20 wild match events, with animations.</small>
+                    <small>
+                        A new permanent stack arrives every 6–12 seconds.
+                        Chaos only makes the match faster and stranger.
+                    </small>
                 </div>
+
                 <label class="switch" aria-label="Enable Chaos Mode">
                     <input id="chaosToggle" type="checkbox">
                     <span class="switch-track"></span>
@@ -284,16 +399,19 @@
             </div>
 
             <p class="controls">
-                P1 &nbsp; W / S<br>
-                P2 &nbsp; ↑ / ↓<br>
+                Player 1: W / S<br>
+                Player 2: Up / Down<br>
                 First to 10 wins
             </p>
         </section>
     </main>
 
     <script>
+        "use strict";
+
         const canvas = document.getElementById("gameCanvas");
         const ctx = canvas.getContext("2d");
+
         const menu = document.getElementById("menu");
         const menuTitle = document.getElementById("menuTitle");
         const menuMessage = document.getElementById("menuMessage");
@@ -301,499 +419,1286 @@
         const twoPlayerButton = document.getElementById("twoPlayerButton");
         const chaosToggle = document.getElementById("chaosToggle");
         const homeButton = document.getElementById("homeButton");
-        const toast = document.getElementById("eventToast");
+        const fullscreenButton = document.getElementById("fullscreenButton");
+        const eventToast = document.getElementById("eventToast");
+        const speedIndicator = document.getElementById("speedIndicator");
 
-        let W = innerWidth;
-        let H = innerHeight;
-        let dpr = 1;
-        let mode = "bot";
-        let state = "menu";
-        let chaosOn = false;
-        let p1Score = 0;
-        let p2Score = 0;
-        let previousTime = 0;
-        let eventTimer = 5;
-        let toastTimer;
-        let activeEvent = null;
-        let balls = [];
         const keys = Object.create(null);
-        const winScore = 10;
+        const balls = [];
+        const particles = [];
+        const eventStacks = Object.create(null);
 
-        const p1 = { x: 0, y: 0, w: 14, h: 110 };
-        const p2 = { x: 0, y: 0, w: 14, h: 110 };
+        let viewportWidth = window.innerWidth;
+        let viewportHeight = window.innerHeight;
+        let pixelRatio = 1;
 
-        const events = [
-            { key: "surge", name: "HYPERDRIVE", desc: "The ball just found another gear." },
-            { key: "slow", name: "TIME DILATION", desc: "Everything moves like it has a long weekend." },
-            { key: "bigBall", name: "MOON BALL", desc: "That ball has been eating well." },
-            { key: "smallBall", name: "PIXEL? WHAT PIXEL?", desc: "A tiny target, a very large problem." },
-            { key: "smallPaddles", name: "PADDLE DIET", desc: "Those paddles are feeling a bit compact." },
-            { key: "bigPaddles", name: "PADDLE PARTY", desc: "Big paddles. Bigger energy." },
-            { key: "reverse", name: "CONTROLS? REVERSED.", desc: "Up is down. Down is also somehow down." },
-            { key: "gravity", name: "GRAVITY WELLS", desc: "The ball is being pulled toward the middle." },
-            { key: "curve", name: "CURVE BALL", desc: "Straight lines are overrated." },
-            { key: "multiball", name: "DOUBLE TROUBLE", desc: "Two balls. One very busy brain." },
-            { key: "shake", name: "EARTHQUAKE", desc: "The arena has the wobbles." },
-            { key: "spotlight", name: "LIGHTS OUT", desc: "Keep your eye on the spotlight." },
-            { key: "blink", name: "NOW YOU SEE IT", desc: "The ball is playing peekaboo." },
-            { key: "swap", name: "SIDE QUEST", desc: "The paddles have switched sides." },
-            { key: "arena", name: "SQUISH ZONE", desc: "The arena walls are closing in and opening up." },
-            { key: "ricochet", name: "PINBALL MODE", desc: "Paddle hits come back extra spicy." },
-            { key: "doublePoints", name: "DOUBLE OR NOTHING", desc: "Every point is worth two. No pressure." },
-            { key: "magnet", name: "PADDLE MAGNETS", desc: "Nearby balls get tugged toward paddle centers." },
-            { key: "echo", name: "GHOST PARADE", desc: "The ball has left a spectral trail." },
-            { key: "decoy", name: "TRIPLE VISION", desc: "Two fake balls join the real one." }
+        let gameMode = "bot";
+        let gameState = "menu";
+        let chaosEnabled = false;
+        let matchTime = 0;
+        let previousFrameTime = 0;
+        let eventTimer = 7;
+        let toastTimeout = 0;
+        let playerOneScore = 0;
+        let playerTwoScore = 0;
+        let highestBallSpeed = 1;
+
+        const winningScore = 10;
+        const maxBalls = 9;
+        const maxParticles = 240;
+
+        const paddleOne = {
+            x: 0,
+            y: 0,
+            width: 16,
+            height: 110,
+            controlSide: "left"
+        };
+
+        const paddleTwo = {
+            x: 0,
+            y: 0,
+            width: 16,
+            height: 110,
+            controlSide: "right"
+        };
+
+        const chaosEvents = [
+            {
+                key: "surge",
+                name: "HYPERDRIVE",
+                description: "Every ball receives another permanent boost."
+            },
+            {
+                key: "burst",
+                name: "SPEED BURST",
+                description: "A huge base speed spike hits the whole match."
+            },
+            {
+                key: "bigBall",
+                name: "MOON BALL",
+                description: "The balls become enormous."
+            },
+            {
+                key: "tinyBall",
+                name: "NANO BALL",
+                description: "The balls shrink into deadly tiny squares."
+            },
+            {
+                key: "smallPaddles",
+                name: "PADDLE DIET",
+                description: "Both paddles lose height."
+            },
+            {
+                key: "bigPaddles",
+                name: "PADDLE TAKEOVER",
+                description: "Both paddles grow in height."
+            },
+            {
+                key: "reverse",
+                name: "CONTROL BETRAYAL",
+                description: "Both control schemes reverse."
+            },
+            {
+                key: "gravity",
+                name: "GRAVITY WELL",
+                description: "Balls are pulled toward the middle."
+            },
+            {
+                key: "curve",
+                name: "UNHINGED CURVE",
+                description: "Balls continuously swerve and wobble."
+            },
+            {
+                key: "multiball",
+                name: "BALL FACTORY",
+                description: "A second ball enters the arena."
+            },
+            {
+                key: "swarm",
+                name: "BALL SWARM",
+                description: "Three fast balls join the match."
+            },
+            {
+                key: "quake",
+                name: "EARTHQUAKE",
+                description: "The full screen begins to shake."
+            },
+            {
+                key: "spin",
+                name: "SPIN CYCLE",
+                description: "The arena oscillates around its center."
+            },
+            {
+                key: "spotlight",
+                name: "BLACKOUT",
+                description: "The whole arena goes black except for a square."
+            },
+            {
+                key: "blink",
+                name: "PHASE BLINK",
+                description: "All balls rapidly blink in and out."
+            },
+            {
+                key: "swap",
+                name: "SIDE SWITCH",
+                description: "The two controlled paddles swap sides."
+            },
+            {
+                key: "arena",
+                name: "ARENA PANIC",
+                description: "The ceiling and floor race toward each other."
+            },
+            {
+                key: "ricochet",
+                name: "PINBALL PADDLES",
+                description: "Paddle hits become much more aggressive."
+            },
+            {
+                key: "doublePoints",
+                name: "DOUBLE SCORE",
+                description: "All scores now award more points."
+            },
+            {
+                key: "magnet",
+                name: "PADDLE MAGNETS",
+                description: "Balls are pulled toward nearby paddles."
+            },
+            {
+                key: "echo",
+                name: "GHOST PARADE",
+                description: "Every ball leaves a solid-square echo trail."
+            },
+            {
+                key: "rain",
+                name: "SQUARE RAIN",
+                description: "Heavy square particles fall across the arena."
+            },
+            {
+                key: "walls",
+                name: "MOVING WALL",
+                description: "A central wall appears with a moving gap."
+            },
+            {
+                key: "mirror",
+                name: "MIRROR MATCH",
+                description: "The visual arena flips vertically."
+            },
+            {
+                key: "decoy",
+                name: "TRIPLE VISION",
+                description: "Fake square balls appear around real balls."
+            },
+            {
+                key: "storm",
+                name: "CHAOS STORM",
+                description: "Many visual particles burst across the screen."
+            },
+            {
+                key: "hyperGravity",
+                name: "GRAVITY STORM",
+                description: "Gravity becomes extremely unstable."
+            },
+            {
+                key: "zigzag",
+                name: "ZIGZAG PROGRAM",
+                description: "Balls alternate sharp vertical direction changes."
+            },
+            {
+                key: "tunnel",
+                name: "TUNNEL VISION",
+                description: "The safe area rotates around the match."
+            },
+            {
+                key: "jolt",
+                name: "RANDOM JOLT",
+                description: "Strong single-frame jolts push the view around."
+            }
         ];
 
-        function resize() {
-            W = innerWidth;
-            H = innerHeight;
-            dpr = Math.min(devicePixelRatio || 1, 2);
-            canvas.width = Math.round(W * dpr);
-            canvas.height = Math.round(H * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        function clamp(value, minimum, maximum) {
+            return Math.max(minimum, Math.min(maximum, value));
+        }
 
-            p1.w = p2.w = Math.max(12, Math.min(20, W * 0.015));
-            p1.h = p2.h = Math.max(72, Math.min(132, H * 0.18));
-            p1.x = W * 0.045;
-            p2.x = W - p2.w - W * 0.045;
-            p1.y = clamp(p1.y || H / 2 - p1.h / 2, 0, H - p1.h);
-            p2.y = clamp(p2.y || H / 2 - p2.h / 2, 0, H - p2.h);
+        function getStack(key) {
+            return eventStacks[key] || 0;
+        }
 
-            if (balls.length) {
-                for (const ball of balls) {
-                    ball.x = clamp(ball.x, 0, W - ball.size);
-                    ball.y = clamp(ball.y, 0, H - ball.size);
-                }
-            } else {
-                resetBall(Math.random() < 0.5 ? -1 : 1);
+        function hasStack(key) {
+            return getStack(key) > 0;
+        }
+
+        function resizeCanvas() {
+            viewportWidth = window.innerWidth;
+            viewportHeight = window.innerHeight;
+            pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.round(viewportWidth * pixelRatio);
+            canvas.height = Math.round(viewportHeight * pixelRatio);
+
+            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+            paddleOne.width = Math.max(13, Math.min(22, viewportWidth * 0.016));
+            paddleTwo.width = paddleOne.width;
+
+            paddleOne.height = Math.max(76, Math.min(150, viewportHeight * 0.19));
+            paddleTwo.height = paddleOne.height;
+
+            paddleOne.y = clamp(paddleOne.y || viewportHeight / 2 - paddleOne.height / 2,
+                0, viewportHeight - paddleOne.height);
+            paddleTwo.y = clamp(paddleTwo.y || viewportHeight / 2 - paddleTwo.height / 2,
+                0, viewportHeight - paddleTwo.height);
+
+            updatePaddlePositions();
+
+            for (const ball of balls) {
+                ball.x = clamp(ball.x, 0, viewportWidth - ball.size);
+                ball.y = clamp(ball.y, 0, viewportHeight - ball.size);
+            }
+
+            if (balls.length === 0) {
+                resetBalls(Math.random() < 0.5 ? -1 : 1);
             }
         }
 
-        function clamp(value, min, max) {
-            return Math.max(min, Math.min(max, value));
+        function updatePaddlePositions() {
+            const leftPosition = viewportWidth * 0.045;
+            const rightPosition = viewportWidth - paddleOne.width - viewportWidth * 0.045;
+
+            if (getStack("swap") % 2 === 1) {
+                paddleOne.x = rightPosition;
+                paddleOne.controlSide = "right";
+                paddleTwo.x = leftPosition;
+                paddleTwo.controlSide = "left";
+            } else {
+                paddleOne.x = leftPosition;
+                paddleOne.controlSide = "left";
+                paddleTwo.x = rightPosition;
+                paddleTwo.controlSide = "right";
+            }
         }
 
-        function ballSize() {
-            return Math.max(10, Math.min(22, Math.min(W, H) * 0.022));
+        function startingSpeed() {
+            return Math.max(760, Math.min(980, Math.min(viewportWidth, viewportHeight) * 1.18));
         }
 
-        function makeBall(direction = 1, offset = 0) {
-            const size = ballSize();
-            const speed = Math.max(5, Math.min(W, H) * 0.0085);
-            const angle = (Math.random() * 0.7 - 0.35) + offset;
+        function normalBallSize() {
+            return Math.max(12, Math.min(23, Math.min(viewportWidth, viewportHeight) * 0.022));
+        }
+
+        function createBall(direction = 1) {
+            const size = normalBallSize();
+            const speed = startingSpeed();
+            const angle = Math.random() * 0.72 - 0.36;
+
             return {
-                x: W / 2 - size / 2,
-                y: H / 2 - size / 2,
-                size,
+                x: viewportWidth / 2 - size / 2,
+                y: viewportHeight / 2 - size / 2,
+                size: size,
                 dx: direction * speed * Math.cos(angle),
                 dy: speed * Math.sin(angle),
-                trail: []
+                age: 0,
+                trail: [],
+                spinOffset: Math.random() * Math.PI * 2
             };
         }
 
-        function resetBall(direction) {
-            balls = [makeBall(direction)];
-        }
-
-        function startGame(nextMode) {
-            mode = nextMode;
-            chaosOn = chaosToggle.checked;
-            p1Score = 0;
-            p2Score = 0;
-            activeEvent = null;
-            eventTimer = 4 + Math.random() * 3;
-            resetPaddles();
-            resetBall(Math.random() < 0.5 ? -1 : 1);
-            state = "playing";
-            menu.classList.add("hidden");
-            homeButton.classList.add("visible");
-            toast.classList.remove("show");
+        function resetBalls(direction) {
+            balls.length = 0;
+            balls.push(createBall(direction));
+            highestBallSpeed = 1;
         }
 
         function resetPaddles() {
-            p1.y = H / 2 - p1.h / 2;
-            p2.y = H / 2 - p2.h / 2;
+            paddleOne.y = viewportHeight / 2 - paddleOne.height / 2;
+            paddleTwo.y = viewportHeight / 2 - paddleTwo.height / 2;
+            updatePaddlePositions();
         }
 
-        function goHome() {
-            state = "menu";
-            activeEvent = null;
+        function clearParticles() {
+            particles.length = 0;
+        }
+
+        function clearAllChaos() {
+            for (const key of Object.keys(eventStacks)) {
+                delete eventStacks[key];
+            }
+        }
+
+        function startGame(nextMode) {
+            gameMode = nextMode;
+            chaosEnabled = chaosToggle.checked;
+            playerOneScore = 0;
+            playerTwoScore = 0;
+            matchTime = 0;
+            eventTimer = 6 + Math.random() * 6;
+            clearParticles();
+            clearAllChaos();
+            resetPaddles();
+            resetBalls(Math.random() < 0.5 ? -1 : 1);
+
+            gameState = "playing";
+            menu.classList.add("hidden");
+            homeButton.classList.add("visible");
+            speedIndicator.classList.add("visible");
+            eventToast.classList.remove("show");
+        }
+
+        function goToMenu() {
+            gameState = "menu";
+            clearAllChaos();
+            clearParticles();
             menuTitle.textContent = "PONG";
-            menuMessage.textContent = "A little less predictable.";
+            menuMessage.textContent = "Choose a mode. The ball starts fast.";
             botButton.textContent = "Player vs Bot";
             twoPlayerButton.textContent = "Player vs Player";
-            botButton.style.display = "";
-            twoPlayerButton.style.display = "";
             menu.classList.remove("hidden");
             homeButton.classList.remove("visible");
-            toast.classList.remove("show");
+            speedIndicator.classList.remove("visible");
+            eventToast.classList.remove("show");
         }
 
-        function endGame(winner) {
-            state = "gameover";
+        function finishGame(winner) {
+            gameState = "gameover";
             menuTitle.textContent = "GAME OVER";
             menuMessage.textContent = `${winner} wins!`;
             botButton.textContent = "Rematch vs Bot";
             twoPlayerButton.textContent = "Rematch vs Player";
             menu.classList.remove("hidden");
+            speedIndicator.classList.remove("visible");
         }
 
-        function announceEvent(event) {
-            toast.querySelector("strong").textContent = event.name;
-            toast.querySelector("span").textContent = event.desc;
-            toast.classList.add("show");
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+        function announceEvent(eventDefinition) {
+            const stack = getStack(eventDefinition.key);
+            eventToast.querySelector("strong").textContent =
+                `${eventDefinition.name} · STACK ${stack}`;
+            eventToast.querySelector("span").textContent =
+                eventDefinition.description;
+
+            eventToast.classList.add("show");
+            window.clearTimeout(toastTimeout);
+            toastTimeout = window.setTimeout(() => {
+                eventToast.classList.remove("show");
+            }, 2400);
         }
 
-        function beginRandomEvent() {
-            const event = events[Math.floor(Math.random() * events.length)];
-            activeEvent = {
-                ...event,
-                time: 0,
-                duration: 5 + Math.random() * 3,
-                seed: Math.random() * Math.PI * 2
-            };
-            if (event.key === "multiball" && balls.length < 2) {
-                const extra = { ...balls[0], dx: -balls[0].dx, dy: -balls[0].dy, trail: [] };
-                extra.y = clamp(extra.y + H * 0.12, 0, H - extra.size);
-                balls.push(extra);
+        function addExtraBalls(amount) {
+            const existing = balls.slice();
+
+            for (let i = 0; i < amount && balls.length < maxBalls; i++) {
+                const source = existing[i % Math.max(1, existing.length)];
+                const ball = createBall(Math.random() < 0.5 ? -1 : 1);
+
+                if (source) {
+                    ball.x = source.x;
+                    ball.y = source.y;
+                    ball.dx = -source.dx * (1.04 + Math.random() * 0.28);
+                    ball.dy = source.dy + (Math.random() - 0.5) * 520;
+                }
+
+                balls.push(ball);
             }
-            announceEvent(activeEvent);
         }
 
-        function eventOn(key) {
-            return Boolean(activeEvent && activeEvent.key === key);
+        function triggerRandomEvent() {
+            const eventDefinition =
+                chaosEvents[Math.floor(Math.random() * chaosEvents.length)];
+
+            eventStacks[eventDefinition.key] =
+                getStack(eventDefinition.key) + 1;
+
+            if (eventDefinition.key === "multiball") {
+                addExtraBalls(1);
+            }
+
+            if (eventDefinition.key === "swarm") {
+                addExtraBalls(4);
+            }
+
+            if (eventDefinition.key === "swap") {
+                updatePaddlePositions();
+            }
+
+            if (eventDefinition.key === "storm") {
+                spawnStormParticles();
+            }
+
+            announceEvent(eventDefinition);
+        }
+
+        function spawnStormParticles() {
+            for (let i = 0; i < 90 && particles.length < maxParticles; i++) {
+                particles.push({
+                    x: Math.random() * viewportWidth,
+                    y: Math.random() * viewportHeight,
+                    vx: (Math.random() - 0.5) * 900,
+                    vy: (Math.random() - 0.5) * 900,
+                    size: 4 + Math.random() * 13,
+                    life: 2 + Math.random() * 3
+                });
+            }
+        }
+
+        function movePaddles(deltaTime) {
+            const movementSpeed = Math.max(680, viewportHeight * 1.1);
+
+            let paddleOneDirection =
+                (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
+
+            let paddleTwoDirection =
+                (keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0);
+
+            if (getStack("reverse") % 2 === 1) {
+                paddleOneDirection *= -1;
+                paddleTwoDirection *= -1;
+            }
+
+            paddleOne.y += paddleOneDirection * movementSpeed * deltaTime;
+
+            if (gameMode === "twoPlayer") {
+                paddleTwo.y += paddleTwoDirection * movementSpeed * deltaTime;
+            } else {
+                const targetBall = balls.reduce((best, ball) => {
+                    if (!best) return ball;
+                    return Math.abs(ball.x - paddleTwo.x) <
+                        Math.abs(best.x - paddleTwo.x)
+                        ? ball
+                        : best;
+                }, null);
+
+                const target = targetBall
+                    ? targetBall.y + targetBall.size / 2 - paddleTwo.height / 2
+                    : viewportHeight / 2 - paddleTwo.height / 2;
+
+                const difference = target - paddleTwo.y;
+                const maximumMove = movementSpeed * 0.82 * deltaTime;
+
+                paddleTwo.y += clamp(difference, -maximumMove, maximumMove);
+            }
+
+            paddleOne.y = clamp(
+                paddleOne.y,
+                0,
+                viewportHeight - paddleOne.height
+            );
+
+            paddleTwo.y = clamp(
+                paddleTwo.y,
+                0,
+                viewportHeight - paddleTwo.height
+            );
         }
 
         function paddleHeight(paddle) {
-            if (eventOn("smallPaddles")) return paddle.h * 0.58;
-            if (eventOn("bigPaddles")) return Math.min(H * 0.42, paddle.h * 1.55);
-            return paddle.h;
+            const shrinkStacks = getStack("smallPaddles");
+            const growStacks = getStack("bigPaddles");
+            const multiplier =
+                1 - shrinkStacks * 0.16 + growStacks * 0.23;
+
+            return clamp(
+                paddle.height * clamp(multiplier, 0.38, 2.5),
+                44,
+                viewportHeight * 0.58
+            );
         }
 
-        function paddleY(paddle) {
-            const h = paddleHeight(paddle);
-            return clamp(paddle.y + (paddle.h - h) / 2, 0, H - h);
+        function paddleTop(paddle) {
+            const height = paddleHeight(paddle);
+            return clamp(
+                paddle.y + (paddle.height - height) / 2,
+                0,
+                viewportHeight - height
+            );
         }
 
-        function movePaddles(dt) {
-            const speed = Math.max(430, H * 0.78);
-            let p1Direction = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
-            let p2Direction = (keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0);
-            if (eventOn("reverse")) {
-                p1Direction *= -1;
-                p2Direction *= -1;
-            }
+        function collideWithPaddle(ball, paddle, direction) {
+            const height = paddleHeight(paddle);
+            const top = paddleTop(paddle);
 
-            p1.y += p1Direction * speed * dt;
-
-            if (mode === "twoPlayer") {
-                p2.y += p2Direction * speed * dt;
-            } else {
-                const target = balls[0] ? balls[0].y - p2.h / 2 : H / 2 - p2.h / 2;
-                const difference = target - p2.y;
-                p2.y += clamp(difference, -speed * 0.68 * dt, speed * 0.68 * dt);
-            }
-
-            p1.y = clamp(p1.y, 0, H - p1.h);
-            p2.y = clamp(p2.y, 0, H - p2.h);
-        }
-
-        function currentBounds() {
-            if (!eventOn("arena")) return { top: 0, bottom: H };
-            const pulse = (Math.sin(activeEvent.time * 2.5) + 1) / 2;
-            const margin = H * (0.04 + pulse * 0.17);
-            return { top: margin, bottom: H - margin };
-        }
-
-        function collidePaddle(ball, paddle, direction) {
-            const h = paddleHeight(paddle);
-            const y = paddleY(paddle);
-            const hit =
-                ball.x < paddle.x + paddle.w &&
+            const overlaps =
+                ball.x < paddle.x + paddle.width &&
                 ball.x + ball.size > paddle.x &&
-                ball.y < y + h &&
-                ball.y + ball.size > y;
+                ball.y < top + height &&
+                ball.y + ball.size > top;
 
-            if (!hit) return false;
+            if (!overlaps) return false;
 
-            const center = y + h / 2;
-            const offset = clamp((ball.y + ball.size / 2 - center) / (h / 2), -1, 1);
-            const oldSpeed = Math.hypot(ball.dx, ball.dy);
-            let speed = oldSpeed;
-            if (eventOn("ricochet")) speed *= 1.3;
+            const impact = clamp(
+                (ball.y + ball.size / 2 - (top + height / 2)) /
+                (height / 2),
+                -1,
+                1
+            );
 
-            const angle = offset * (eventOn("ricochet") ? 1.05 : 0.8);
+            let speed = Math.hypot(ball.dx, ball.dy);
+            const ricochetPower =
+                1 + Math.min(getStack("ricochet"), 8) * 0.19;
+
+            speed *= ricochetPower;
+
+            const angle = impact * 0.92;
             ball.dx = direction * speed * Math.cos(angle);
             ball.dy = speed * Math.sin(angle);
-            ball.x = direction > 0 ? paddle.x + paddle.w : paddle.x - ball.size;
+
+            if (direction > 0) {
+                ball.x = paddle.x + paddle.width;
+            } else {
+                ball.x = paddle.x - ball.size;
+            }
+
             return true;
         }
 
-        function scorePoint(playerNumber) {
-            const points = eventOn("doublePoints") ? 2 : 1;
-            if (playerNumber === 1) p1Score += points;
-            else p2Score += points;
+        function awardPoint(scoringPlayer) {
+            const pointValue = 1 + getStack("doublePoints");
 
-            if (p1Score >= winScore || p2Score >= winScore) {
-                const winner = p1Score >= winScore ? "Player 1" : (mode === "bot" ? "The bot" : "Player 2");
-                endGame(winner);
+            if (scoringPlayer === 1) {
+                playerOneScore += pointValue;
+            } else {
+                playerTwoScore += pointValue;
+            }
+
+            if (playerOneScore >= winningScore ||
+                playerTwoScore >= winningScore) {
+
+                const winner = playerOneScore >= winningScore
+                    ? "Player 1"
+                    : gameMode === "bot"
+                        ? "The bot"
+                        : "Player 2";
+
+                finishGame(winner);
                 return;
             }
 
-            resetBall(playerNumber === 1 ? -1 : 1);
+            resetBalls(scoringPlayer === 1 ? -1 : 1);
         }
 
-        function updateBall(ball, dt, index) {
+        function arenaBounds() {
+            if (!hasStack("arena")) {
+                return {
+                    top: 0,
+                    bottom: viewportHeight
+                };
+            }
+
+            const speed = 2.2 + getStack("arena") * 0.5;
+            const phase = matchTime * speed;
+            const margin =
+                viewportHeight *
+                (0.04 + (Math.sin(phase) + 1) * 0.12);
+
+            return {
+                top: margin,
+                bottom: viewportHeight - margin
+            };
+        }
+
+        function centralWallGap() {
+            const speed = 2.2 + getStack("walls") * 0.48;
+            const phase = matchTime * speed;
+            const gapSize = Math.max(
+                80,
+                viewportHeight *
+                (0.34 - Math.min(getStack("walls"), 5) * 0.035)
+            );
+
+            const center =
+                viewportHeight / 2 +
+                Math.sin(phase) * viewportHeight * 0.25;
+
+            return {
+                top: center - gapSize / 2,
+                bottom: center + gapSize / 2
+            };
+        }
+
+        function updateParticles(deltaTime) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+
+                particle.x += particle.vx * deltaTime;
+                particle.y += particle.vy * deltaTime;
+                particle.life -= deltaTime;
+
+                if (hasStack("rain")) {
+                    particle.vy += 140 * deltaTime;
+                }
+
+                if (particle.life <= 0 ||
+                    particle.x < -40 ||
+                    particle.x > viewportWidth + 40 ||
+                    particle.y < -40 ||
+                    particle.y > viewportHeight + 40) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            if (hasStack("rain")) {
+                const spawnCount =
+                    Math.min(20, 3 + getStack("rain") * 3);
+
+                for (let i = 0; i < spawnCount &&
+                    particles.length < maxParticles; i++) {
+
+                    particles.push({
+                        x: Math.random() * viewportWidth,
+                        y: -15,
+                        vx: (Math.random() - 0.5) * 250,
+                        vy: 420 + Math.random() * 600,
+                        size: 4 + Math.random() * 12,
+                        life: 4 + Math.random() * 3
+                    });
+                }
+            }
+        }
+
+        function moveBall(ball, deltaTime, index) {
+            ball.age += deltaTime;
+
             let speed = Math.hypot(ball.dx, ball.dy);
-            let multiplier = 1;
+            let nextSpeed = Math.min(2800, speed * (1 + 0.085 * deltaTime));
 
-            if (eventOn("surge")) multiplier *= 1.55;
-            if (eventOn("slow")) multiplier *= 0.55;
+            nextSpeed *= 1 + Math.min(getStack("surge"), 10) * 0.14;
+            nextSpeed *= 1 + Math.min(getStack("burst"), 8) * 0.20;
+            nextSpeed *= 1 + Math.min(getStack("swarm"), 5) * 0.04;
 
-            const maxSpeed = Math.max(1050, Math.min(W, H) * 1.45);
-            const gradualSpeed = Math.min(maxSpeed, speed * (1 + 0.035 * dt));
-            const ratio = gradualSpeed / speed;
-            ball.dx *= ratio * multiplier;
-            ball.dy *= ratio * multiplier;
+            nextSpeed = Math.min(4000, nextSpeed);
 
-            if (eventOn("gravity")) {
-                const pull = (H / 2 - (ball.y + ball.size / 2)) * 1.8;
-                ball.dy += pull * dt;
+            const ratio = nextSpeed / Math.max(speed, 1);
+            ball.dx *= ratio;
+            ball.dy *= ratio;
+
+            if (hasStack("gravity")) {
+                const gravityStrength =
+                    1.8 + getStack("gravity") * 0.5;
+                const middle = viewportHeight / 2;
+                ball.dy += (middle - (ball.y + ball.size / 2)) *
+                    gravityStrength * deltaTime;
             }
 
-            if (eventOn("curve")) {
-                ball.dy += Math.sin(activeEvent.time * 8 + index * 2) * H * 0.24 * dt;
+            if (hasStack("hyperGravity")) {
+                const strength =
+                    2500 + getStack("hyperGravity") * 900;
+                const targetX = viewportWidth / 2;
+                const targetY = viewportHeight / 2;
+
+                ball.dx += (targetX - ball.x) *
+                    strength * 0.000015 * deltaTime;
+                ball.dy += (targetY - ball.y) *
+                    strength * 0.000015 * deltaTime;
             }
 
-            if (eventOn("magnet")) {
-                for (const paddle of [p1, p2]) {
-                    const near = Math.abs((ball.x + ball.size / 2) - (paddle.x + paddle.w / 2)) < W * 0.22;
-                    if (near) {
-                        const center = paddleY(paddle) + paddleHeight(paddle) / 2;
-                        ball.dy += (center - (ball.y + ball.size / 2)) * 2.1 * dt;
+            if (hasStack("curve")) {
+                const strength =
+                    0.42 + getStack("curve") * 0.12;
+                ball.dy +=
+                    Math.sin(
+                        ball.age *
+                        (8 + getStack("curve") * 1.8) +
+                        index +
+                        ball.spinOffset
+                    ) *
+                    viewportHeight *
+                    strength *
+                    deltaTime;
+            }
+
+            if (hasStack("zigzag")) {
+                const frequency =
+                    5 + getStack("zigzag") * 2;
+                const direction =
+                    Math.sin(ball.age * frequency + ball.spinOffset) >= 0
+                        ? 1
+                        : -1;
+
+                ball.dy +=
+                    direction *
+                    (180 + getStack("zigzag") * 120) *
+                    deltaTime;
+            }
+
+            if (hasStack("magnet")) {
+                for (const paddle of [paddleOne, paddleTwo]) {
+                    const horizontalDistance =
+                        Math.abs(ball.x - paddle.x);
+
+                    if (horizontalDistance < viewportWidth * 0.28) {
+                        const paddleCenter =
+                            paddleTop(paddle) +
+                            paddleHeight(paddle) / 2;
+
+                        const ballCenter =
+                            ball.y + ball.size / 2;
+
+                        ball.dy +=
+                            (paddleCenter - ballCenter) *
+                            (1.4 + getStack("magnet") * 0.6) *
+                            deltaTime;
                     }
                 }
             }
 
-            if (eventOn("echo")) {
-                ball.trail.push({ x: ball.x, y: ball.y, alpha: 0.5 });
-                if (ball.trail.length > 12) ball.trail.shift();
+            let sizeMultiplier =
+                1 +
+                getStack("bigBall") * 0.38 -
+                getStack("tinyBall") * 0.20;
+
+            sizeMultiplier = clamp(sizeMultiplier, 0.42, 2.8);
+
+            ball.size =
+                normalBallSize() *
+                sizeMultiplier;
+
+            if (hasStack("echo")) {
+                ball.trail.push({
+                    x: ball.x,
+                    y: ball.y
+                });
+
+                const trailLimit =
+                    8 + getStack("echo") * 4;
+
+                if (ball.trail.length > trailLimit) {
+                    ball.trail.shift();
+                }
             } else {
                 ball.trail.length = 0;
             }
 
-            const sizeFactor = eventOn("bigBall") ? 1.75 : eventOn("smallBall") ? 0.55 : 1;
-            ball.size = ballSize() * sizeFactor;
+            // Substeps prevent the high-speed ball from skipping paddles.
+            const approximateSpeed = Math.hypot(ball.dx, ball.dy);
+            const substeps = clamp(
+                Math.ceil(approximateSpeed * deltaTime / 8),
+                1,
+                30
+            );
 
-            ball.x += ball.dx * dt;
-            ball.y += ball.dy * dt;
+            const substepTime = deltaTime / substeps;
 
-            const bounds = currentBounds();
-            if (ball.y <= bounds.top) {
-                ball.y = bounds.top;
-                ball.dy = Math.abs(ball.dy);
-            } else if (ball.y + ball.size >= bounds.bottom) {
-                ball.y = bounds.bottom - ball.size;
-                ball.dy = -Math.abs(ball.dy);
-            }
+            for (let step = 0; step < substeps; step++) {
+                ball.x += ball.dx * substepTime;
+                ball.y += ball.dy * substepTime;
 
-            if (ball.dx < 0) collidePaddle(ball, p1, 1);
-            else collidePaddle(ball, p2, -1);
+                const bounds = arenaBounds();
 
-            if (ball.x + ball.size < 0) {
-                if (balls.length > 1 && eventOn("multiball")) balls.splice(index, 1);
-                else scorePoint(2);
-            } else if (ball.x > W) {
-                if (balls.length > 1 && eventOn("multiball")) balls.splice(index, 1);
-                else scorePoint(1);
+                if (ball.y <= bounds.top) {
+                    ball.y = bounds.top;
+                    ball.dy = Math.abs(ball.dy);
+                } else if (
+                    ball.y + ball.size >= bounds.bottom
+                ) {
+                    ball.y =
+                        bounds.bottom - ball.size;
+                    ball.dy = -Math.abs(ball.dy);
+                }
+
+                if (hasStack("walls")) {
+                    const center = viewportWidth / 2;
+                    const gap = centralWallGap();
+                    const insideGap =
+                        ball.y + ball.size > gap.top &&
+                        ball.y < gap.bottom;
+
+                    if (!insideGap) {
+                        if (
+                            ball.dx > 0 &&
+                            ball.x < center &&
+                            ball.x + ball.size >= center
+                        ) {
+                            ball.x = center - ball.size;
+                            ball.dx = -Math.abs(ball.dx);
+                        } else if (
+                            ball.dx < 0 &&
+                            ball.x > center &&
+                            ball.x <= center
+                        ) {
+                            ball.x = center;
+                            ball.dx = Math.abs(ball.dx);
+                        }
+                    }
+                }
+
+                if (ball.dx < 0) {
+                    const leftPaddle =
+                        paddleOne.controlSide === "left"
+                            ? paddleOne
+                            : paddleTwo;
+                    collideWithPaddle(ball, leftPaddle, 1);
+                } else {
+                    const rightPaddle =
+                        paddleOne.controlSide === "right"
+                            ? paddleOne
+                            : paddleTwo;
+                    collideWithPaddle(ball, rightPaddle, -1);
+                }
+
+                if (ball.x + ball.size < 0) {
+                    if (balls.length > 1) {
+                        balls.splice(index, 1);
+                    } else {
+                        awardPoint(2);
+                    }
+                    return;
+                }
+
+                if (ball.x > viewportWidth) {
+                    if (balls.length > 1) {
+                        balls.splice(index, 1);
+                    } else {
+                        awardPoint(1);
+                    }
+                    return;
+                }
             }
         }
 
-        function update(dt) {
-            if (state !== "playing") return;
+        function updateGame(deltaTime) {
+            if (gameState !== "playing") return;
 
-            if (activeEvent) {
-                activeEvent.time += dt;
-                if (activeEvent.time >= activeEvent.duration) {
-                    if (activeEvent.key === "multiball") resetBall(Math.random() < 0.5 ? -1 : 1);
-                    activeEvent = null;
-                    eventTimer = 4 + Math.random() * 5;
+            matchTime += deltaTime;
+
+            if (chaosEnabled) {
+                eventTimer -= deltaTime;
+
+                if (eventTimer <= 0) {
+                    triggerRandomEvent();
+                    eventTimer = 6 + Math.random() * 6;
                 }
-            } else if (chaosOn) {
-                eventTimer -= dt;
-                if (eventTimer <= 0) beginRandomEvent();
             }
 
-            movePaddles(dt);
+            movePaddles(deltaTime);
+            updateParticles(deltaTime);
 
             for (let i = balls.length - 1; i >= 0; i--) {
-                updateBall(balls[i], dt, i);
-                if (state !== "playing") break;
+                moveBall(balls[i], deltaTime, i);
+
+                if (gameState !== "playing") {
+                    break;
+                }
             }
 
-            if (eventOn("decoy")) {
-                // Decoys are visual only; they never collide or score.
-            }
-        }
+            let maximumSpeed = 1;
 
-        function drawBackground() {
-            ctx.fillStyle = "#080808";
-            ctx.fillRect(0, 0, W, H);
+            for (const ball of balls) {
+                const ballSpeed =
+                    Math.hypot(ball.dx, ball.dy) /
+                    startingSpeed();
 
-            const gradient = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.72);
-            gradient.addColorStop(0, "#171717");
-            gradient.addColorStop(1, "#060606");
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, W, H);
-
-            // Subtle scan-free center divider.
-            ctx.fillStyle = "#ffffff28";
-            ctx.fillRect(W / 2 - 1, 0, 2, H);
-        }
-
-        function drawBall(ball, alpha = 1, size = ball.size) {
-            ctx.globalAlpha = alpha;
-            ctx.fillStyle = "#fff";
-            ctx.shadowColor = "#fff";
-            ctx.shadowBlur = 16;
-            ctx.fillRect(ball.x, ball.y, size, size);
-            ctx.shadowBlur = 0;
-            ctx.globalAlpha = 1;
-        }
-
-        function draw() {
-            ctx.save();
-
-            if (eventOn("shake")) {
-                const shake = 9 * (1 - activeEvent.time / activeEvent.duration);
-                ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+                maximumSpeed = Math.max(
+                    maximumSpeed,
+                    ballSpeed
+                );
             }
 
-            drawBackground();
+            highestBallSpeed = maximumSpeed;
+            speedIndicator.textContent =
+                `Speed ×${highestBallSpeed.toFixed(2)}`;
+        }
 
-            const bounds = currentBounds();
-            if (eventOn("arena")) {
+        function drawSolidBackground() {
+            ctx.fillStyle = "#070707";
+            ctx.fillRect(-40, -40, viewportWidth + 80, viewportHeight + 80);
+
+            ctx.fillStyle = "#2b2b2b";
+            ctx.fillRect(
+                viewportWidth / 2 - 1,
+                0,
+                2,
+                viewportHeight
+            );
+        }
+
+        function drawArenaWalls() {
+            const bounds = arenaBounds();
+
+            if (hasStack("arena")) {
                 ctx.fillStyle = "#ffffff";
-                ctx.fillRect(0, bounds.top - 2, W, 3);
-                ctx.fillRect(0, bounds.bottom - 1, W, 3);
+                ctx.fillRect(
+                    0,
+                    bounds.top - 3,
+                    viewportWidth,
+                    4
+                );
+
+                ctx.fillRect(
+                    0,
+                    bounds.bottom - 1,
+                    viewportWidth,
+                    4
+                );
             }
 
-            // Paddles
-            for (const paddle of [p1, p2]) {
-                const h = paddleHeight(paddle);
-                const y = paddleY(paddle);
-                ctx.fillStyle = "#f4f4f4";
-                ctx.shadowColor = "#fff";
-                ctx.shadowBlur = 12;
-                ctx.fillRect(paddle.x, y, paddle.w, h);
-                ctx.shadowBlur = 0;
+            if (hasStack("walls")) {
+                const wallGap = centralWallGap();
+                const center = viewportWidth / 2;
+
+                ctx.fillStyle = "#eeeeee";
+                ctx.fillRect(
+                    center - 5,
+                    0,
+                    10,
+                    wallGap.top
+                );
+
+                ctx.fillRect(
+                    center - 5,
+                    wallGap.bottom,
+                    10,
+                    viewportHeight - wallGap.bottom
+                );
+            }
+        }
+
+        function drawPaddles() {
+            ctx.fillStyle = "#f4f4f4";
+
+            for (const paddle of [paddleOne, paddleTwo]) {
+                ctx.fillRect(
+                    paddle.x,
+                    paddleTop(paddle),
+                    paddle.width,
+                    paddleHeight(paddle)
+                );
+            }
+        }
+
+        function drawParticles() {
+            for (const particle of particles) {
+                ctx.fillStyle = "#777777";
+                ctx.fillRect(
+                    particle.x,
+                    particle.y,
+                    particle.size,
+                    particle.size
+                );
+            }
+        }
+
+        function drawBall(ball) {
+            let visible = true;
+
+            if (hasStack("blink")) {
+                const period =
+                    Math.max(
+                        35,
+                        100 - getStack("blink") * 12
+                    );
+
+                visible =
+                    Math.floor(performance.now() / period) % 2 === 0;
             }
 
-            // Scores
+            if (!visible) return;
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(
+                ball.x,
+                ball.y,
+                ball.size,
+                ball.size
+            );
+        }
+
+        function drawBallTrails() {
+            for (const ball of balls) {
+                for (let i = 0; i < ball.trail.length; i++) {
+                    const point = ball.trail[i];
+
+                    ctx.fillStyle =
+                        i % 2 === 0
+                            ? "#777777"
+                            : "#444444";
+
+                    ctx.fillRect(
+                        point.x,
+                        point.y,
+                        ball.size * 0.68,
+                        ball.size * 0.68
+                    );
+                }
+            }
+        }
+
+        function drawDecoyBalls() {
+            if (!hasStack("decoy")) return;
+
+            ctx.fillStyle = "#777777";
+
+            for (const ball of balls) {
+                const offset =
+                    Math.sin(performance.now() / 85 + ball.age) * 48;
+
+                ctx.fillRect(
+                    ball.x + offset,
+                    ball.y + 52,
+                    ball.size * 0.78,
+                    ball.size * 0.78
+                );
+
+                ctx.fillRect(
+                    ball.x - offset,
+                    ball.y - 52,
+                    ball.size * 0.78,
+                    ball.size * 0.78
+                );
+            }
+        }
+
+        function drawScores() {
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
-            ctx.fillStyle = "#f5f5f5";
-            ctx.font = `700 ${Math.max(28, Math.min(58, W * 0.065))}px "Space Mono", monospace`;
-            ctx.fillText(p1Score, W * 0.25, 30);
-            ctx.fillText(p2Score, W * 0.75, 30);
+            ctx.fillStyle = "#f4f4f4";
 
-            // Echo trails
-            for (const ball of balls) {
-                ball.trail.forEach((point, index) => {
-                    const alpha = ((index + 1) / ball.trail.length) * 0.24;
-                    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-                    ctx.fillRect(point.x, point.y, ball.size * 0.7, ball.size * 0.7);
-                });
-            }
+            ctx.font =
+                `900 ${Math.max(32, Math.min(62, viewportWidth * 0.065))}px Arial, sans-serif`;
 
-            // Main balls. Blink event fades the ball in and out smoothly.
-            for (const ball of balls) {
-                let alpha = 1;
-                if (eventOn("blink")) alpha = 0.12 + (Math.sin(activeEvent.time * 9) + 1) * 0.44;
-                drawBall(ball, alpha);
-            }
+            ctx.fillText(
+                playerOneScore,
+                viewportWidth * 0.25,
+                28
+            );
 
-            // Decoy balls: animated, harmless echoes.
-            if (eventOn("decoy") && balls[0]) {
-                const ball = balls[0];
-                const pulse = Math.sin(activeEvent.time * 7) * 18;
-                drawBall({ x: ball.x + pulse, y: ball.y + 52, size: ball.size }, 0.4, ball.size * 0.82);
-                drawBall({ x: ball.x - pulse, y: ball.y - 52, size: ball.size }, 0.4, ball.size * 0.82);
-            }
+            ctx.fillText(
+                playerTwoScore,
+                viewportWidth * 0.75,
+                28
+            );
+        }
 
-            // Spotlight / blackout effect.
-            if (eventOn("spotlight") && balls[0]) {
-                const ball = balls[0];
-                const cx = ball.x + ball.size / 2;
-                const cy = ball.y + ball.size / 2;
-                ctx.save();
-                ctx.fillStyle = "rgba(0,0,0,0.88)";
-                ctx.fillRect(0, 0, W, H);
-                ctx.globalCompositeOperation = "destination-out";
-                const light = ctx.createRadialGradient(cx, cy, 24, cx, cy, Math.min(W, H) * 0.24);
-                light.addColorStop(0, "rgba(0,0,0,1)");
-                light.addColorStop(1, "rgba(0,0,0,0)");
-                ctx.fillStyle = light;
-                ctx.beginPath();
-                ctx.arc(cx, cy, Math.min(W, H) * 0.24, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
+        function drawTunnelEffect() {
+            if (!hasStack("tunnel")) return;
 
-            // Animated event rings make the active effect easy to read.
-            if (activeEvent) {
-                const pulse = (Math.sin(activeEvent.time * 6) + 1) / 2;
-                ctx.strokeStyle = `rgba(255,255,255,${0.12 + pulse * 0.2})`;
-                ctx.lineWidth = 1;
-                ctx.strokeRect(12 + pulse * 4, 12 + pulse * 4, W - 24 - pulse * 8, H - 24 - pulse * 8);
-            }
+            const stack = getStack("tunnel");
+            const radius =
+                Math.min(viewportWidth, viewportHeight) *
+                (0.42 - stack * 0.025);
+
+            ctx.fillStyle = "#000000";
+            ctx.beginPath();
+            ctx.rect(0, 0, viewportWidth, viewportHeight);
+            ctx.arc(
+                viewportWidth / 2,
+                viewportHeight / 2,
+                Math.max(40, radius),
+                0,
+                Math.PI * 2,
+                true
+            );
+            ctx.fill("evenodd");
+        }
+
+        function drawSpotlight() {
+            if (!hasStack("spotlight")) return;
+
+            ctx.save();
+            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(
+                0,
+                0,
+                viewportWidth,
+                viewportHeight
+            );
+
+            const target = balls[0] || {
+                x: viewportWidth / 2,
+                y: viewportHeight / 2,
+                size: 12
+            };
+
+            const squareSize =
+                Math.max(
+                    150,
+                    Math.min(viewportWidth, viewportHeight) *
+                    (0.38 + getStack("spotlight") * 0.04)
+                );
+
+            const squareX = clamp(
+                target.x +
+                target.size / 2 -
+                squareSize / 2,
+                0,
+                viewportWidth - squareSize
+            );
+
+            const squareY = clamp(
+                target.y +
+                target.size / 2 -
+                squareSize / 2,
+                0,
+                viewportHeight - squareSize
+            );
+
+            ctx.clearRect(
+                squareX,
+                squareY,
+                squareSize,
+                squareSize
+            );
 
             ctx.restore();
+
+            for (const ball of balls) {
+                drawBall(ball);
+            }
         }
 
-        function frame(time) {
-            const dt = previousTime ? Math.min((time - previousTime) / 1000, 0.04) : 0.016;
-            previousTime = time;
-            update(dt);
-            draw();
-            requestAnimationFrame(frame);
+        function drawGame() {
+            ctx.save();
+
+            if (hasStack("quake")) {
+                const strength =
+                    Math.min(
+                        30,
+                        7 + getStack("quake") * 4
+                    );
+
+                ctx.translate(
+                    (Math.random() - 0.5) * strength,
+                    (Math.random() - 0.5) * strength
+                );
+            }
+
+            if (hasStack("jolt")) {
+                if (Math.random() < 0.035 * getStack("jolt")) {
+                    const strength =
+                        8 + getStack("jolt") * 4;
+
+                    ctx.translate(
+                        (Math.random() - 0.5) * strength,
+                        (Math.random() - 0.5) * strength
+                    );
+                }
+            }
+
+            if (hasStack("spin")) {
+                ctx.translate(
+                    viewportWidth / 2,
+                    viewportHeight / 2
+                );
+
+                const angle =
+                    Math.sin(matchTime * 2.2) *
+                    Math.min(
+                        0.14,
+                        getStack("spin") * 0.035
+                    );
+
+                ctx.rotate(angle);
+
+                ctx.translate(
+                    -viewportWidth / 2,
+                    -viewportHeight / 2
+                );
+            }
+
+            if (hasStack("mirror")) {
+                ctx.translate(0, viewportHeight);
+                ctx.scale(1, -1);
+            }
+
+            drawSolidBackground();
+            drawArenaWalls();
+            drawPaddles();
+            drawParticles();
+            drawBallTrails();
+
+            for (const ball of balls) {
+                drawBall(ball);
+            }
+
+            drawDecoyBalls();
+            drawScores();
+            drawTunnelEffect();
+
+            ctx.restore();
+
+            drawSpotlight();
         }
 
-        botButton.addEventListener("click", () => startGame("bot"));
-        twoPlayerButton.addEventListener("click", () => startGame("twoPlayer"));
-        homeButton.addEventListener("click", goHome);
+        function gameLoop(frameTime) {
+            const deltaTime = previousFrameTime
+                ? Math.min(
+                    (frameTime - previousFrameTime) / 1000,
+                    0.03
+                )
+                : 1 / 60;
 
-        document.getElementById("fullscreenButton").addEventListener("click", async () => {
+            previousFrameTime = frameTime;
+
+            updateGame(deltaTime);
+            drawGame();
+
+            window.requestAnimationFrame(gameLoop);
+        }
+
+        botButton.addEventListener("click", () => {
+            startGame("bot");
+        });
+
+        twoPlayerButton.addEventListener("click", () => {
+            startGame("twoPlayer");
+        });
+
+        homeButton.addEventListener("click", () => {
+            goToMenu();
+        });
+
+        fullscreenButton.addEventListener("click", async () => {
             try {
-                if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-                else await document.exitFullscreen();
+                if (!document.fullscreenElement) {
+                    await document.documentElement.requestFullscreen();
+                } else {
+                    await document.exitFullscreen();
+                }
             } catch (error) {
-                console.warn("Fullscreen is unavailable in this browser.", error);
+                console.warn(
+                    "Fullscreen is unavailable:",
+                    error
+                );
             }
         });
 
-        document.addEventListener("keydown", event => {
+        document.addEventListener("keydown", (event) => {
             const key = event.key.toLowerCase();
-            if (["arrowup", "arrowdown", " "].includes(key)) event.preventDefault();
+
+            if (
+                key === "arrowup" ||
+                key === "arrowdown" ||
+                key === " "
+            ) {
+                event.preventDefault();
+            }
+
             keys[key] = true;
-            if (key === "escape" && state !== "menu") goHome();
+
+            if (
+                key === "escape" &&
+                gameState !== "menu"
+            ) {
+                goToMenu();
+            }
         });
 
-        document.addEventListener("keyup", event => {
-            keys[event.key.toLowerCase()] = false;
+        document.addEventListener("keyup", (event) => {
+            const key = event.key.toLowerCase();
+            keys[key] = false;
         });
 
         window.addEventListener("blur", () => {
-            for (const key of Object.keys(keys)) keys[key] = false;
+            for (const key of Object.keys(keys)) {
+                keys[key] = false;
+            }
         });
 
-        window.addEventListener("resize", resize);
+        window.addEventListener("resize", () => {
+            resizeCanvas();
+        });
 
-        resize();
-        requestAnimationFrame(frame);
+        resizeCanvas();
+        window.requestAnimationFrame(gameLoop);
     </script>
 </body>
 </html>
