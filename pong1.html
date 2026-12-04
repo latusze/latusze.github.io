@@ -8,261 +8,356 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background-color: #222;
-            color: #eee;
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
             font-family: 'Press Start 2P', cursive;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .menu {
+            position: fixed;
+            inset: 0;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            margin: 0;
+            gap: 22px;
+            padding: 24px;
             text-align: center;
+            background: rgba(0, 0, 0, 0.88);
+        }
+
+        .menu.hidden {
+            display: none;
         }
 
         h1 {
-            font-size: 2rem;
-            text-transform: uppercase;
-            color: #fff;
-            margin-bottom: 20px;
-        }
-
-        canvas {
-            background-color: #000;
-            border: 4px solid #fff;
-            border-radius: 8px;
-            width: 90vw;
-            max-width: 800px;
-            aspect-ratio: 4 / 3;
+            margin: 0 0 12px;
+            font-size: clamp(28px, 6vw, 56px);
         }
 
         p {
+            font-size: clamp(9px, 1.5vw, 13px);
+            line-height: 2;
+        }
+
+        button {
+            padding: 16px 20px;
+            border: 2px solid #fff;
+            background: #000;
+            color: #fff;
+            font: inherit;
+            font-size: clamp(10px, 1.5vw, 14px);
+            cursor: pointer;
+        }
+
+        button:hover,
+        button:focus-visible {
+            background: #fff;
+            color: #000;
+        }
+
+        #fullscreenButton,
+        #homeButton {
+            position: fixed;
+            top: 16px;
+            z-index: 2;
+            padding: 12px;
             font-size: 10px;
-            line-height: 1.8;
-            padding: 0 16px;
+        }
+
+        #fullscreenButton {
+            right: 16px;
+        }
+
+        #homeButton {
+            left: 16px;
+            display: none;
+        }
+
+        #homeButton.visible {
+            display: block;
+        }
+
+        .controls {
+            max-width: 700px;
+            opacity: 0.8;
         }
     </style>
 </head>
 <body>
-    <h1>Pong</h1>
-    <canvas id="gameCanvas" aria-label="Pong game"></canvas>
-    <p>Move: W/S or ↑/↓ &nbsp; | &nbsp; Pause: Space</p>
+    <canvas id="gameCanvas"></canvas>
+
+    <button id="fullscreenButton" type="button">Fullscreen</button>
+    <button id="homeButton" type="button">Menu</button>
+
+    <main id="menu" class="menu">
+        <h1 id="menuTitle">Pong</h1>
+        <p id="menuMessage">Choose a game mode</p>
+        <button id="botButton" type="button">Player vs Bot</button>
+        <button id="twoPlayerButton" type="button">Player vs Player</button>
+        <p id="controlsText" class="controls">
+            P1: W / S<br>
+            P2: ↑ / ↓
+        </p>
+    </main>
 
     <script>
-        // --- Game Setup ---
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const menu = document.getElementById('menu');
+        const menuTitle = document.getElementById('menuTitle');
+        const menuMessage = document.getElementById('menuMessage');
+        const botButton = document.getElementById('botButton');
+        const twoPlayerButton = document.getElementById('twoPlayerButton');
+        const controlsText = document.getElementById('controlsText');
+        const homeButton = document.getElementById('homeButton');
 
-        // Set the internal resolution of the canvas
-        const WIDTH = 800;
-        const HEIGHT = 600;
-        canvas.width = WIDTH;
-        canvas.height = HEIGHT;
-
-        // --- Game Constants ---
-        const PADDLE_WIDTH = 14;
-        const PADDLE_HEIGHT = 100;
-        const BALL_SIZE = 14;
-        const PADDLE_SPEED = 7;
-        const WINNING_SCORE = 10;
-
-        // --- Game State Variables ---
-        const keys = {};
+        let WIDTH = window.innerWidth;
+        let HEIGHT = window.innerHeight;
+        let playerMode = 'bot';
+        let gameState = 'menu';
         let playerScore = 0;
         let aiScore = 0;
-        let paused = false;
-        let gameOver = false;
+        let lastFrameTime = 0;
+        const winningScore = 10;
+        const keys = {};
 
-        // --- Game Objects (Factories) ---
-        function createPaddle(x, y) {
-            return {
-                x,
-                y,
-                width: PADDLE_WIDTH,
-                height: PADDLE_HEIGHT,
-                speed: PADDLE_SPEED
+        const player = { x: 0, y: 0, width: 0, height: 0, speed: 8 };
+        const opponent = { x: 0, y: 0, width: 0, height: 0, speed: 8 };
+        let ball;
+
+        function resizeCanvas() {
+            const pixelRatio = window.devicePixelRatio || 1;
+            WIDTH = window.innerWidth;
+            HEIGHT = window.innerHeight;
+
+            canvas.width = Math.round(WIDTH * pixelRatio);
+            canvas.height = Math.round(HEIGHT * pixelRatio);
+            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+            player.width = opponent.width = Math.max(12, WIDTH * 0.018);
+            player.height = opponent.height = Math.max(70, HEIGHT * 0.18);
+            player.x = WIDTH * 0.04;
+            opponent.x = WIDTH - opponent.width - WIDTH * 0.04;
+
+            player.y = Math.min(player.y, HEIGHT - player.height);
+            opponent.y = Math.min(opponent.y, HEIGHT - opponent.height);
+
+            if (!ball) resetBall(Math.random() < 0.5 ? -1 : 1);
+            else ball.size = Math.max(10, Math.min(WIDTH, HEIGHT) * 0.022);
+        }
+
+        function resetPaddles() {
+            player.y = HEIGHT / 2 - player.height / 2;
+            opponent.y = HEIGHT / 2 - opponent.height / 2;
+        }
+
+        function resetBall(direction) {
+            const size = Math.max(10, Math.min(WIDTH, HEIGHT) * 0.022);
+            const angle = (Math.random() * 0.8) - 0.4;
+            const speed = Math.max(5, Math.min(WIDTH, HEIGHT) * 0.009);
+
+            ball = {
+                x: WIDTH / 2 - size / 2,
+                y: HEIGHT / 2 - size / 2,
+                size,
+                dx: direction * speed * Math.cos(angle),
+                dy: speed * Math.sin(angle)
             };
         }
 
-        function createBall() {
-            return {
-                x: WIDTH / 2 - BALL_SIZE / 2,
-                y: HEIGHT / 2 - BALL_SIZE / 2,
-                width: BALL_SIZE,
-                height: BALL_SIZE,
-                dx: 5 * (Math.random() < 0.5 ? -1 : 1),
-                dy: (Math.random() * 4) - 2,
-                speed: 5
-            };
+        function startGame(mode) {
+            playerMode = mode;
+            playerScore = 0;
+            aiScore = 0;
+            resetPaddles();
+            resetBall(Math.random() < 0.5 ? -1 : 1);
+            gameState = 'playing';
+            menu.classList.add('hidden');
+            homeButton.classList.add('visible');
         }
 
-        const player = createPaddle(30, HEIGHT / 2 - PADDLE_HEIGHT / 2);
-        const ai = createPaddle(WIDTH - 30 - PADDLE_WIDTH, HEIGHT / 2 - PADDLE_HEIGHT / 2);
-        let ball = createBall();
+        function showHome() {
+            gameState = 'menu';
+            menuTitle.textContent = 'Pong';
+            menuMessage.textContent = 'Choose a game mode';
+            botButton.style.display = '';
+            twoPlayerButton.style.display = '';
+            controlsText.innerHTML = 'P1: W / S<br>P2: ↑ / ↓';
+            menu.classList.remove('hidden');
+            homeButton.classList.remove('visible');
+        }
 
-        // --- Drawing Functions ---
+        function finishGame(winner) {
+            gameState = 'gameover';
+            menuTitle.textContent = 'Game Over';
+            menuMessage.textContent = `${winner} wins!`;
+            botButton.textContent = 'Play Again vs Bot';
+            twoPlayerButton.textContent = 'Play Again vs Player';
+            controlsText.textContent = 'Choose a rematch or return to the menu';
+            menu.classList.remove('hidden');
+        }
+
         function draw() {
-            // Clear the canvas
             ctx.fillStyle = '#000';
             ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-            // Draw score and middle line
+            // Center line
             ctx.fillStyle = '#fff';
-            ctx.font = '32px "Press Start 2P"';
-            ctx.textAlign = 'center';
-            ctx.fillText(playerScore, WIDTH / 4, 55);
-            ctx.fillText(aiScore, WIDTH * 3 / 4, 55);
-
-            drawDottedLine();
-
-            // Draw player paddle
-            ctx.fillRect(player.x, player.y, player.width, player.height);
-
-            // Draw AI paddle
-            ctx.fillRect(ai.x, ai.y, ai.width, ai.height);
-
-            // Draw ball
-            ctx.fillRect(ball.x, ball.y, ball.width, ball.height);
-
-            if (paused || gameOver) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-                ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-                ctx.fillStyle = '#fff';
-                ctx.font = '24px "Press Start 2P"';
-                ctx.textAlign = 'center';
-                ctx.fillText(gameOver ? 'GAME OVER' : 'PAUSED', WIDTH / 2, HEIGHT / 2 - 15);
-
-                ctx.font = '12px "Press Start 2P"';
-                const message = gameOver
-                    ? 'PRESS ENTER TO RESTART'
-                    : 'PRESS SPACE TO RESUME';
-                ctx.fillText(message, WIDTH / 2, HEIGHT / 2 + 30);
-            }
-        }
-
-        function drawDottedLine() {
-            ctx.fillStyle = '#fff';
-            const lineWidth = 6;
             const dashHeight = 18;
             const gap = 14;
-
             for (let y = 0; y < HEIGHT; y += dashHeight + gap) {
-                ctx.fillRect(WIDTH / 2 - lineWidth / 2, y, lineWidth, dashHeight);
+                ctx.fillRect(WIDTH / 2 - 3, y, 6, dashHeight);
             }
+
+            // Scores
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.font = `${Math.max(20, Math.min(42, WIDTH * 0.05))}px "Press Start 2P", monospace`;
+            ctx.fillText(playerScore, WIDTH / 4, 30);
+            ctx.fillText(aiScore, WIDTH * 3 / 4, 30);
+
+            // Paddles and ball
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.fillRect(opponent.x, opponent.y, opponent.width, opponent.height);
+            ctx.fillRect(ball.x, ball.y, ball.size, ball.size);
         }
 
-        // --- Update Functions ---
-        function update() {
-            if (paused || gameOver) return;
+        function movePaddles(frameScale) {
+            const paddleSpeed = Math.max(5, HEIGHT * 0.012);
 
-            // Move player paddle
-            if (keys['w'] || keys['arrowup']) {
-                player.y -= player.speed;
-            }
-            if (keys['s'] || keys['arrowdown']) {
-                player.y += player.speed;
+            if (keys['w']) player.y -= paddleSpeed * frameScale;
+            if (keys['s']) player.y += paddleSpeed * frameScale;
+
+            if (playerMode === 'twoPlayer') {
+                if (keys['arrowup']) opponent.y -= paddleSpeed * frameScale;
+                if (keys['arrowdown']) opponent.y += paddleSpeed * frameScale;
+            } else {
+                // Bot follows the ball, with a little delay so it can be beaten.
+                const target = ball.y + ball.size / 2 - opponent.height / 2;
+                const difference = target - opponent.y;
+                const botSpeed = paddleSpeed * 0.72;
+
+                if (Math.abs(difference) > 8) {
+                    opponent.y += Math.sign(difference) *
+                        Math.min(Math.abs(difference), botSpeed * frameScale);
+                }
             }
 
-            // Keep the player paddle inside the canvas
             player.y = Math.max(0, Math.min(HEIGHT - player.height, player.y));
-
-            // Move AI paddle toward the ball
-            const aiCenter = ai.y + ai.height / 2;
-            const ballCenter = ball.y + ball.height / 2;
-            const aiSpeed = 4.5;
-
-            if (aiCenter < ballCenter - 12) {
-                ai.y += aiSpeed;
-            } else if (aiCenter > ballCenter + 12) {
-                ai.y -= aiSpeed;
-            }
-            ai.y = Math.max(0, Math.min(HEIGHT - ai.height, ai.y));
-
-            // Move ball
-            ball.x += ball.dx;
-            ball.y += ball.dy;
-
-            // Wall collision (top/bottom)
-            if (ball.y <= 0) {
-                ball.y = 0;
-                ball.dy *= -1;
-            } else if (ball.y + ball.height >= HEIGHT) {
-                ball.y = HEIGHT - ball.height;
-                ball.dy *= -1;
-            }
-
-            // Paddle collision
-            if (isColliding(ball, player) && ball.dx < 0) {
-                bounceOffPaddle(player, 1);
-            } else if (isColliding(ball, ai) && ball.dx > 0) {
-                bounceOffPaddle(ai, -1);
-            }
-
-            // Score check
-            if (ball.x + ball.width < 0) {
-                aiScore++;
-                checkForWinner();
-                if (!gameOver) ball = createBall();
-            } else if (ball.x > WIDTH) {
-                playerScore++;
-                checkForWinner();
-                if (!gameOver) ball = createBall();
-            }
+            opponent.y = Math.max(0, Math.min(HEIGHT - opponent.height, opponent.y));
         }
 
-        function bounceOffPaddle(paddle, direction) {
+        function overlapsPaddle(paddle) {
+            return ball.x < paddle.x + paddle.width &&
+                ball.x + ball.size > paddle.x &&
+                ball.y < paddle.y + paddle.height &&
+                ball.y + ball.size > paddle.y;
+        }
+
+        function bounceFromPaddle(paddle, direction) {
             const paddleCenter = paddle.y + paddle.height / 2;
-            const ballCenter = ball.y + ball.height / 2;
+            const ballCenter = ball.y + ball.size / 2;
             const hitPosition = (ballCenter - paddleCenter) / (paddle.height / 2);
 
-            // Change the ball's angle based on where it hits the paddle
-            ball.dy = hitPosition * 6;
-            ball.speed = Math.min(ball.speed + 0.35, 11);
-            ball.dx = direction * ball.speed;
+            // Preserve the current speed while changing the ball's angle.
+            const currentSpeed = Math.hypot(ball.dx, ball.dy);
+            const angle = hitPosition * 0.85;
+            ball.dx = direction * currentSpeed * Math.cos(angle);
+            ball.dy = currentSpeed * Math.sin(angle);
 
-            // Place the ball just outside the paddle to prevent repeated collisions
-            if (direction > 0) {
-                ball.x = paddle.x + paddle.width;
-            } else {
-                ball.x = paddle.x - ball.width;
+            // Keep the ball just outside the paddle.
+            ball.x = direction > 0
+                ? paddle.x + paddle.width
+                : paddle.x - ball.size;
+        }
+
+        function update(frameScale) {
+            if (gameState !== 'playing') return;
+
+            movePaddles(frameScale);
+
+            // Gradually accelerate the ball over time, up to a speed limit.
+            const speed = Math.hypot(ball.dx, ball.dy);
+            const maxSpeed = Math.max(12, Math.min(WIDTH, HEIGHT) * 0.024);
+            const fasterSpeed = Math.min(maxSpeed, speed * (1 + 0.00035 * frameScale));
+            const speedRatio = fasterSpeed / speed;
+            ball.dx *= speedRatio;
+            ball.dy *= speedRatio;
+
+            ball.x += ball.dx * frameScale;
+            ball.y += ball.dy * frameScale;
+
+            // Top and bottom walls
+            if (ball.y <= 0) {
+                ball.y = 0;
+                ball.dy = Math.abs(ball.dy);
+            } else if (ball.y + ball.size >= HEIGHT) {
+                ball.y = HEIGHT - ball.size;
+                ball.dy = -Math.abs(ball.dy);
+            }
+
+            // Paddle collisions
+            if (ball.dx < 0 && overlapsPaddle(player)) {
+                bounceFromPaddle(player, 1);
+            } else if (ball.dx > 0 && overlapsPaddle(opponent)) {
+                bounceFromPaddle(opponent, -1);
+            }
+
+            // Scoring
+            if (ball.x + ball.size < 0) {
+                aiScore++;
+                if (aiScore >= winningScore) finishGame(
+                    playerMode === 'bot' ? 'The bot' : 'Player 2'
+                );
+                else resetBall(-1);
+            } else if (ball.x > WIDTH) {
+                playerScore++;
+                if (playerScore >= winningScore) finishGame('Player 1');
+                else resetBall(1);
             }
         }
 
-        function checkForWinner() {
-            if (playerScore >= WINNING_SCORE || aiScore >= WINNING_SCORE) {
-                gameOver = true;
-            }
-        }
+        function gameLoop(timestamp) {
+            const frameScale = lastFrameTime
+                ? Math.min((timestamp - lastFrameTime) / 16.67, 2)
+                : 1;
+            lastFrameTime = timestamp;
 
-        // --- Collision Utility ---
-        function isColliding(a, b) {
-            return a.x < b.x + b.width &&
-                   a.x + a.width > b.x &&
-                   a.y < b.y + b.height &&
-                   a.y + a.height > b.y;
-        }
-
-        // --- Game State ---
-        function restartGame() {
-            playerScore = 0;
-            aiScore = 0;
-            player.y = HEIGHT / 2 - player.height / 2;
-            ai.y = HEIGHT / 2 - ai.height / 2;
-            ball = createBall();
-            paused = false;
-            gameOver = false;
-        }
-
-        // --- Main Game Loop ---
-        function gameLoop() {
-            update();
+            update(frameScale);
             draw();
             requestAnimationFrame(gameLoop);
         }
 
-        // --- Event Listeners ---
+        botButton.addEventListener('click', () => startGame('bot'));
+        twoPlayerButton.addEventListener('click', () => startGame('twoPlayer'));
+        homeButton.addEventListener('click', showHome);
+
+        document.getElementById('fullscreenButton').addEventListener('click', async () => {
+            try {
+                if (!document.fullscreenElement) {
+                    await document.documentElement.requestFullscreen();
+                } else {
+                    await document.exitFullscreen();
+                }
+            } catch (error) {
+                console.warn('Fullscreen mode is not available:', error);
+            }
+        });
+
         document.addEventListener('keydown', (event) => {
             const key = event.key.toLowerCase();
 
@@ -272,12 +367,8 @@
 
             keys[key] = true;
 
-            if (key === ' ' && !gameOver) {
-                paused = !paused;
-            }
-
-            if (key === 'enter' && gameOver) {
-                restartGame();
+            if (key === 'escape' && gameState !== 'menu') {
+                showHome();
             }
         });
 
@@ -285,8 +376,10 @@
             keys[event.key.toLowerCase()] = false;
         });
 
-        // --- Start Game ---
-        gameLoop();
+        window.addEventListener('resize', resizeCanvas);
+
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
     </script>
 </body>
 </html>
