@@ -8234,34 +8234,25 @@
             }
         );
 
-        document.addEventListener(
+             document.addEventListener(
             "keydown",
             event => {
                 const key =
                     event.key.toLowerCase();
 
                 if (
-                    key ===
-                    "arrowup" ||
-                    key ===
-                    "arrowdown" ||
-                    key ===
-                    " "
+                    key === "arrowup" ||
+                    key === "arrowdown" ||
+                    key === " "
                 ) {
-                    event.preventEvent();
                     event.preventDefault();
                 }
 
-                keys[
-                    key
-                ] =
-                    true;
+                keys[key] = true;
 
                 if (
-                    key ===
-                    "escape" &&
-                    gameState !==
-                    "menu"
+                    key === "escape" &&
+                    gameState !== "menu"
                 ) {
                     returnToMenu();
                 }
@@ -8273,24 +8264,15 @@
             event => {
                 keys[
                     event.key.toLowerCase()
-                ] =
-                    false;
+                ] = false;
             }
         );
 
         window.addEventListener(
             "blur",
             () => {
-                for (
-                    const key
-                    of Object.keys(
-                        keys
-                    )
-                ) {
-                    keys[
-                        key
-                    ] =
-                        false;
+                for (const key of Object.keys(keys)) {
+                    keys[key] = false;
                 }
             }
         );
@@ -8303,13 +8285,9 @@
         resizeCanvas();
         resetMatchEffects();
         resetPaddles();
-        resetBalls(
-            randomDirection()
-        );
+        resetBalls(randomDirection());
 
-        window.requestAnimationFrame(
-            gameLoop
-        );
+        window.requestAnimationFrame(gameLoop);
     </script>
 </body>
 </html>
