@@ -1,1621 +1,2338 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Chaos Pong</title>
-    <style>
-        :root {
-            color-scheme: dark;
-            --black: #050505;
-            --panel: #111111;
-            --white: #f4f4f4;
-            --gray: #888888;
-            --line: #3d3d3d;
+<script>
+    /*
+     * CHAOS PONG — ADDITIVE MEGA CHAOS PACK
+     *
+     * Paste this script after the existing game script.
+     * It extends the existing game without removing its HTML or JavaScript.
+     *
+     * Additions:
+     *   - Much more dramatic Zigzag.
+     *   - Lighter spotlight and tunnel visibility effects.
+     *   - Stationary white Pong-ball ghosts from the Echo trail.
+     *   - Permanent Mega Chaos events every 40–50 seconds.
+     *   - Shark animations, shark ball impacts, permanent paddle bites.
+     *   - Meteor impacts, moving bumpers, pulsing laser hazards.
+     *   - Black-hole and tornado forces.
+     *   - Extra walls that collide from either direction.
+     *   - More persistent shaking, debris, waves, and screen effects.
+     *   - Ball duplicates remain in play and continue to score.
+     */
+
+    const megaChaosEventDefinitions = [
+        {
+            key: "megaSharks",
+            name: "SHARK ATTACK",
+            description: "Sharks knock balls around and take permanent paddle bites."
+        },
+        {
+            key: "megaMeteor",
+            name: "METEOR STAMPEDE",
+            description: "Animated meteors crash through the arena and bounce balls."
+        },
+        {
+            key: "megaBlackHole",
+            name: "BLACK HOLE",
+            description: "A roaming black hole pulls and twists every ball."
+        },
+        {
+            key: "megaTide",
+            name: "TIDAL WAVE",
+            description: "A giant animated wave pushes balls off course."
+        },
+        {
+            key: "megaBumpers",
+            name: "BUMPER ARMAGEDDON",
+            description: "Moving square bumpers turn the arena into a pinball table."
+        },
+        {
+            key: "megaLasers",
+            name: "LASER CROSSHAIR",
+            description: "Moving laser bars bounce balls across the entire arena."
+        },
+        {
+            key: "megaTornado",
+            name: "TORNADO",
+            description: "A roaming vortex pulls balls into twisting paths."
+        },
+        {
+            key: "megaClone",
+            name: "CLONE ARMAGEDDON",
+            description: "Every ball splits into scoring duplicates."
+        },
+        {
+            key: "megaTwinWalls",
+            name: "WALLS EVERYWHERE",
+            description: "Two additional moving barriers make a shifting maze."
+        },
+        {
+            key: "megaQuake",
+            name: "MEGA EARTHQUAKE",
+            description: "The entire screen shakes and lurches for the match."
+        },
+        {
+            key: "megaPaddleMutiny",
+            name: "PADDLE MUTINY",
+            description: "Paddles jitter and fight against their players."
+        },
+        {
+            key: "megaSpeed",
+            name: "MEGA SPEED",
+            description: "Every current and future ball gets a permanent speed boost."
+        },
+        {
+            key: "megaDebris",
+            name: "DEBRIS APOCALYPSE",
+            description: "A storm of animated blocks fills the arena."
+        },
+        {
+            key: "megaOrbit",
+            name: "ORBITAL CHAOS",
+            description: "A rotating force bends every ball's path."
+        },
+        {
+            key: "megaBlackout",
+            name: "BLACKOUT PARADE",
+            description: "Huge black panels sweep across the screen."
+        },
+        {
+            key: "megaCrossfire",
+            name: "CROSS-FIRE",
+            description: "Moving bars carve shifting lanes through the arena."
+        },
+        {
+            key: "megaPaddleChomp",
+            name: "PADDLE CHOMPER",
+            description: "A snapping animated creature permanently bites paddles."
+        },
+        {
+            key: "megaBallRain",
+            name: "BALL RAIN",
+            description: "A stream of extra scoring balls pours into the match."
+        },
+        {
+            key: "megaShockwave",
+            name: "SHOCKWAVE",
+            description: "Expanding square shockwaves smack balls around."
+        },
+        {
+            key: "megaReverseOrbit",
+            name: "REVERSE ORBIT",
+            description: "The whole arena begins rotating while balls curve wildly."
+        }
+    ];
+
+    const megaStaticGhostBalls = [];
+    const megaMeteors = [];
+    const megaShockwaves = [];
+    const megaPaddleBites = new Map();
+    const megaBallCollisionCooldowns = new WeakMap();
+
+    let megaMatchClock = 0;
+    let megaEventCountdown = 44;
+    let megaGhostSpawnTimer = 0;
+    let megaMeteorSpawnTimer = 0;
+    let megaDebrisSpawnTimer = 0;
+    let megaBallRainTimer = 0;
+    let megaShockwaveTimer = 0;
+    let megaPaddleChompTimer = 0;
+    let megaBlackoutPhase = 0;
+
+    const megaMaximumGhostBalls = 180;
+    const megaMaximumMeteors = 36;
+    const megaMaximumShockwaves = 18;
+
+    const megaOriginalDrawGame = drawGame;
+    const megaOriginalUpdateGame = updateGame;
+    const megaOriginalMoveBall = moveBall;
+    const megaOriginalApplyBallForces = applyBallForces;
+    const megaOriginalCurrentPaddleHeight = currentPaddleHeight;
+    const megaOriginalDrawSpotlightMask = drawSpotlightMask;
+    const megaOriginalDrawTunnelMask = drawTunnelMask;
+    const megaOriginalDrawBackground = drawBackground;
+    const megaOriginalStartGame = startGame;
+    const megaOriginalReturnToMenu = returnToMenu;
+    const megaOriginalCreateBall = createBall;
+
+    function megaCount(key) {
+        return eventStacks[key] || 0;
+    }
+
+    function megaHas(key) {
+        return megaCount(key) > 0;
+    }
+
+    function megaLimit(value, minimum, maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function megaRangeRandom(minimum, maximum) {
+        return minimum + Math.random() * (maximum - minimum);
+    }
+
+    function megaNextEventDelay() {
+        return megaRangeRandom(40, 50);
+    }
+
+    function megaGetBallCooldowns(ball) {
+        let cooldowns = megaBallCollisionCooldowns.get(ball);
+
+        if (!cooldowns) {
+            cooldowns = new Map();
+            megaBallCollisionCooldowns.set(ball, cooldowns);
         }
 
-        * { box-sizing: border-box; }
+        return cooldowns;
+    }
 
-        html, body {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            overflow: hidden;
-            background: var(--black);
-            color: var(--white);
-            font-family: Arial, Helvetica, sans-serif;
+    function megaMayHitBall(ball, key, cooldownSeconds = 0.4) {
+        const cooldowns = megaGetBallCooldowns(ball);
+        const readyAt = cooldowns.get(key) || 0;
+
+        if (megaMatchClock < readyAt) {
+            return false;
         }
 
-        button, input { font: inherit; }
-        button { cursor: pointer; }
+        cooldowns.set(key, megaMatchClock + cooldownSeconds);
+        return true;
+    }
 
-        button:focus-visible,
-        input:focus-visible + .switch-track {
-            outline: 3px solid var(--white);
-            outline-offset: 4px;
-        }
+    function megaBoxesOverlap(first, second) {
+        return first.x < second.x + second.width &&
+            first.x + first.width > second.x &&
+            first.y < second.y + second.height &&
+            first.y + first.height > second.y;
+    }
 
-        #gameCanvas {
-            position: fixed;
-            inset: 0;
-            display: block;
-            width: 100vw;
-            height: 100vh;
-            background: var(--black);
-        }
-
-        .hud-button {
-            position: fixed;
-            z-index: 20;
-            top: 16px;
-            min-height: 42px;
-            border: 1px solid #666;
-            border-radius: 7px;
-            background: #111;
-            color: var(--white);
-            padding: 10px 14px;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        .hud-button:hover {
-            background: var(--white);
-            color: var(--black);
-        }
-
-        #homeButton {
-            left: 16px;
-            display: none;
-        }
-
-        #homeButton.visible { display: block; }
-        #fullscreenButton { right: 16px; }
-
-        #menu {
-            position: fixed;
-            z-index: 10;
-            inset: 0;
-            display: grid;
-            place-items: center;
-            padding: 20px;
-            background: #050505f5;
-        }
-
-        #menu.hidden { display: none; }
-
-        .menu-card {
-            width: min(560px, calc(100vw - 40px));
-            max-height: calc(100vh - 40px);
-            overflow-y: auto;
-            border: 1px solid #4a4a4a;
-            border-radius: 14px;
-            background: #101010;
-            padding: clamp(24px, 5vw, 42px);
-            text-align: center;
-            box-shadow: 12px 12px 0 #000;
-        }
-
-        .eyebrow {
-            margin: 0 0 12px;
-            color: #999;
-            font-size: 11px;
-            font-weight: 900;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-        }
-
-        #menuTitle {
-            margin: 0;
-            font-size: clamp(44px, 10vw, 78px);
-            line-height: 0.95;
-            letter-spacing: -0.08em;
-        }
-
-        #menuMessage {
-            min-height: 22px;
-            margin: 18px 0 26px;
-            color: #aaa;
-            font-size: 13px;
-        }
-
-        .mode-stack {
-            display: grid;
-            gap: 10px;
-        }
-
-        .mode-button {
-            min-height: 52px;
-            border: 2px solid var(--white);
-            border-radius: 8px;
-            background: var(--white);
-            color: #111;
-            font-size: 14px;
-            font-weight: 900;
-        }
-
-        .mode-button:hover {
-            background: #111;
-            color: var(--white);
-        }
-
-        .mode-button:active { transform: translateY(2px); }
-
-        .chaos-setting {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin-top: 20px;
-            border: 1px solid #484848;
-            border-radius: 8px;
-            background: #171717;
-            padding: 14px 16px;
-            text-align: left;
-        }
-
-        .chaos-copy strong,
-        .chaos-copy small { display: block; }
-
-        .chaos-copy strong {
-            margin-bottom: 5px;
-            font-size: 13px;
-        }
-
-        .chaos-copy small {
-            color: #9a9a9a;
-            font-size: 11px;
-            line-height: 1.5;
-        }
-
-        .switch {
-            position: relative;
-            flex: 0 0 58px;
-            width: 58px;
-            height: 32px;
-        }
-
-        .switch input {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
-        }
-
-        .switch-track {
-            position: absolute;
-            inset: 0;
-            border: 2px solid #777;
-            border-radius: 20px;
-            background: #2b2b2b;
-            cursor: pointer;
-        }
-
-        .switch-track::after {
-            position: absolute;
-            top: 4px;
-            left: 4px;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #aaa;
-            content: "";
-            transition: transform 160ms ease, background 160ms ease;
-        }
-
-        .switch input:checked + .switch-track {
-            border-color: #eee;
-            background: #eee;
-        }
-
-        .switch input:checked + .switch-track::after {
-            transform: translateX(26px);
-            background: #111;
-        }
-
-        .controls {
-            margin: 20px 0 0;
-            color: #999;
-            font-size: 11px;
-            line-height: 2;
-        }
-
-        #eventToast {
-            position: fixed;
-            z-index: 30;
-            top: 18px;
-            left: 50%;
-            width: min(520px, calc(100vw - 180px));
-            border: 2px solid #777;
-            border-radius: 8px;
-            background: #151515;
-            padding: 11px 14px;
-            opacity: 0;
-            pointer-events: none;
-            text-align: center;
-            transform: translate(-50%, -15px);
-            transition: opacity 140ms ease, transform 140ms ease;
-        }
-
-        #eventToast.show {
-            opacity: 1;
-            transform: translate(-50%, 0);
-        }
-
-        #eventToast strong,
-        #eventToast span { display: block; }
-
-        #eventToast strong {
-            font-size: 12px;
-            letter-spacing: 0.08em;
-        }
-
-        #eventToast span {
-            margin-top: 5px;
-            color: #aaa;
-            font-size: 10px;
-        }
-
-        #speedIndicator {
-            position: fixed;
-            z-index: 20;
-            left: 16px;
-            bottom: 14px;
-            display: none;
-            border: 1px solid #444;
-            border-radius: 6px;
-            background: #111;
-            color: #999;
-            padding: 8px 10px;
-            font-size: 10px;
-        }
-
-        #speedIndicator.visible { display: block; }
-
-        @media (max-width: 700px) {
-            .hud-button {
-                top: 8px;
-                min-height: 38px;
-                padding: 8px 10px;
-                font-size: 10px;
-            }
-
-            #homeButton { left: 8px; }
-            #fullscreenButton { right: 8px; }
-
-            #eventToast {
-                top: 54px;
-                width: calc(100vw - 32px);
-            }
-
-            #speedIndicator {
-                left: 8px;
-                bottom: 8px;
-            }
-
-            .menu-card {
-                width: calc(100vw - 24px);
-                max-height: calc(100vh - 24px);
-                padding: 22px;
-            }
-        }
-
-        @media (max-height: 540px) {
-            .menu-card { padding: 16px 20px; }
-            #menuMessage { margin: 8px 0 12px; }
-            .chaos-setting { margin-top: 12px; padding: 9px 12px; }
-            .controls { margin-top: 8px; line-height: 1.6; }
-        }
-    </style>
-</head>
-<body>
-    <canvas id="gameCanvas" aria-label="Chaos Pong game"></canvas>
-
-    <button id="homeButton" class="hud-button" type="button">Menu</button>
-    <button id="fullscreenButton" class="hud-button" type="button">Fullscreen</button>
-
-    <div id="speedIndicator">Speed ×1.00</div>
-
-    <div id="eventToast" role="status" aria-live="polite">
-        <strong></strong>
-        <span></span>
-    </div>
-
-    <main id="menu">
-        <section class="menu-card">
-            <p class="eyebrow">Fast Arena Edition</p>
-            <h1 id="menuTitle">PONG</h1>
-            <p id="menuMessage">Choose a mode. The ball starts fast.</p>
-
-            <div class="mode-stack">
-                <button id="botButton" class="mode-button" type="button">
-                    Player vs Bot
-                </button>
-                <button id="twoPlayerButton" class="mode-button" type="button">
-                    Player vs Player
-                </button>
-            </div>
-
-            <div class="chaos-setting">
-                <div class="chaos-copy">
-                    <strong>Chaos Mode</strong>
-                    <small>
-                        Permanent effects stack every 6–12 seconds.
-                        New MEGA CHAOS events included.
-                    </small>
-                </div>
-
-                <label class="switch" aria-label="Enable Chaos Mode">
-                    <input id="chaosToggle" type="checkbox">
-                    <span class="switch-track"></span>
-                </label>
-            </div>
-
-            <p class="controls">
-                Player 1: W / S<br>
-                Player 2: Up / Down<br>
-                First to 10 wins
-            </p>
-        </section>
-    </main>
-
-    <script>
-        "use strict";
-
-        const canvas = document.getElementById("gameCanvas");
-        const ctx = canvas.getContext("2d");
-
-        const menu = document.getElementById("menu");
-        const menuTitle = document.getElementById("menuTitle");
-        const menuMessage = document.getElementById("menuMessage");
-        const botButton = document.getElementById("botButton");
-        const twoPlayerButton = document.getElementById("twoPlayerButton");
-        const chaosToggle = document.getElementById("chaosToggle");
-        const homeButton = document.getElementById("homeButton");
-        const fullscreenButton = document.getElementById("fullscreenButton");
-        const eventToast = document.getElementById("eventToast");
-        const speedIndicator = document.getElementById("speedIndicator");
-
-        const keys = Object.create(null);
-        const balls = [];
-        const particles = [];
-        const eventStacks = Object.create(null);
-
-        let viewportWidth = window.innerWidth;
-        let viewportHeight = window.innerHeight;
-        let pixelRatio = 1;
-
-        let gameMode = "bot";
-        let gameState = "menu";
-        let chaosEnabled = false;
-        let matchTime = 0;
-        let previousFrameTime = 0;
-        let eventTimer = 7;
-        let toastTimeout = 0;
-        let playerOneScore = 0;
-        let playerTwoScore = 0;
-        let highestBallSpeed = 1;
-
-        const winningScore = 10;
-        const maxBalls = 12;
-        const maxParticles = 320;
-
-        const paddleOne = {
-            x: 0,
-            y: 0,
-            width: 16,
-            height: 110,
-            controlSide: "left",
-            visualJitter: 0
+    function megaBallBounds(ball) {
+        return {
+            x: ball.x,
+            y: ball.y,
+            width: ball.size,
+            height: ball.size
         };
+    }
 
-        const paddleTwo = {
-            x: 0,
-            y: 0,
-            width: 16,
-            height: 110,
-            controlSide: "right",
-            visualJitter: 0
+    function megaAddStack(key) {
+        eventStacks[key] = megaCount(key) + 1;
+    }
+
+    function megaResetMatchState() {
+        megaMatchClock = 0;
+        megaEventCountdown = megaNextEventDelay();
+        megaGhostSpawnTimer = 0;
+        megaMeteorSpawnTimer = 0;
+        megaDebrisSpawnTimer = 0;
+        megaBallRainTimer = 0;
+        megaShockwaveTimer = 0;
+        megaPaddleChompTimer = 0;
+        megaBlackoutPhase = Math.random() * Math.PI * 2;
+
+        megaStaticGhostBalls.length = 0;
+        megaMeteors.length = 0;
+        megaShockwaves.length = 0;
+        megaPaddleBites.clear();
+    }
+
+    function megaSpawnMeteor() {
+        const startFromLeft = Math.random() < 0.5;
+        const size = megaRangeRandom(20, 42);
+
+        return {
+            x: startFromLeft
+                ? -size - 10
+                : viewportWidth + 10,
+            y: megaRangeRandom(-viewportHeight * 0.1, viewportHeight * 0.9),
+            size,
+            vx: startFromLeft
+                ? megaRangeRandom(260, 440)
+                : -megaRangeRandom(260, 440),
+            vy: megaRangeRandom(-150, 280),
+            rotation: Math.random() * Math.PI * 2,
+            spin: megaRangeRandom(-7, 7),
+            impactPower: megaRangeRandom(1.1, 1.45)
         };
+    }
 
-        const chaosEvents = [
-            { key: "surge", name: "HYPERDRIVE", description: "Every ball gets a permanent speed boost." },
-            { key: "burst", name: "SPEED BURST", description: "A huge permanent speed boost hits every ball." },
-            { key: "bigBall", name: "MOON BALL", description: "The balls become enormous." },
-            { key: "tinyBall", name: "NANO BALL", description: "The balls shrink into tiny squares." },
-            { key: "smallPaddles", name: "PADDLE DIET", description: "Paddles lose height." },
-            { key: "bigPaddles", name: "PADDLE TAKEOVER", description: "Paddles grow taller." },
-            { key: "reverse", name: "CONTROL BETRAYAL", description: "Player movement controls reverse." },
-            { key: "gravity", name: "GRAVITY WELL", description: "Balls are pulled toward the middle." },
-            { key: "curve", name: "UNHINGED CURVE", description: "Balls continuously swerve and wobble." },
-            { key: "multiball", name: "BALL FACTORY", description: "Another scoring ball joins the match." },
-            { key: "swarm", name: "BALL SWARM", description: "Several scoring balls join the match." },
-            { key: "quake", name: "EARTHQUAKE", description: "The screen shakes for the rest of the match." },
-            { key: "spin", name: "SPIN CYCLE", description: "The arena tilts and spins." },
-            { key: "spotlight", name: "BLACKOUT", description: "A square window is cut into a black screen." },
-            { key: "blink", name: "PHASE BLINK", description: "Balls blink rapidly in and out." },
-            { key: "swap", name: "SIDE SWITCH", description: "The player paddles swap sides." },
-            { key: "arena", name: "ARENA PANIC", description: "The ceiling and floor move inward and outward." },
-            { key: "ricochet", name: "PINBALL PADDLES", description: "Paddle hits launch balls faster." },
-            { key: "doublePoints", name: "DOUBLE SCORE", description: "Each scoring ball awards more points." },
-            { key: "magnet", name: "PADDLE MAGNETS", description: "Nearby balls are pulled toward paddles." },
-            { key: "echo", name: "GHOST PARADE", description: "Every ball leaves a square trail." },
-            { key: "rain", name: "SQUARE RAIN", description: "Blocks continuously fall across the arena." },
-            { key: "walls", name: "MOVING WALL", description: "A central wall appears with a moving gap." },
-            { key: "mirror", name: "MIRROR MATCH", description: "The playfield flips vertically." },
-            { key: "decoy", name: "TRIPLE VISION", description: "Fake squares distract the players." },
-            { key: "storm", name: "CHAOS STORM", description: "A continuous storm of solid square debris begins." },
-            { key: "hyperGravity", name: "GRAVITY STORM", description: "The center exerts a powerful pull." },
-            { key: "zigzag", name: "ZIGZAG PROGRAM", description: "Balls get extreme alternating vertical force." },
-            { key: "tunnel", name: "TUNNEL VISION", description: "A moving square tunnel masks the arena." },
-            { key: "jolt", name: "RANDOM JOLT", description: "The arena gets sharp, repeated screen jolts." },
+    function megaSpawnShockwave() {
+        const fromLeft = Math.random() < 0.5;
 
-            // New permanent MEGA CHAOS effects.
-            { key: "megaQuake", name: "MEGA QUAKE", description: "The arena lurches violently in multiple directions." },
-            { key: "megaSplit", name: "MEGA SPLIT", description: "Every ball duplicates. All duplicates can score." },
-            { key: "megaOrbit", name: "MEGA ORBIT", description: "Ball paths twist around invisible orbital centers." },
-            { key: "megaPaddles", name: "PADDLE MUTINY", description: "Paddles jitter, bounce, and slide on their own." },
-            { key: "megaWall", name: "WALLS EVERYWHERE", description: "Two moving barriers create a shifting pinball maze." },
-            { key: "megaStorm", name: "MEGA STORM", description: "A permanent blizzard of square debris fills the arena." },
-            { key: "megaSpeed", name: "MEGA SPEED", description: "Every ball gets an enormous permanent speed jump." }
-        ];
+        return {
+            x: fromLeft ? -40 : viewportWidth + 40,
+            y: megaRangeRandom(viewportHeight * 0.12, viewportHeight * 0.88),
+            size: 28,
+            speed: fromLeft ? 360 : -360,
+            life: 3.2,
+            direction: fromLeft ? 1 : -1,
+            hitBalls: new WeakSet()
+        };
+    }
 
-        function clamp(value, minimum, maximum) {
-            return Math.max(minimum, Math.min(maximum, value));
+    function megaSpawnStaticGhost(x, y, size) {
+        if (megaStaticGhostBalls.length >= megaMaximumGhostBalls) {
+            return;
         }
 
-        function stack(key) {
-            return eventStacks[key] || 0;
+        megaStaticGhostBalls.push({
+            x: megaLimit(x, 0, viewportWidth - size),
+            y: megaLimit(y, 0, viewportHeight - size),
+            size,
+            bornAt: megaMatchClock
+        });
+    }
+
+    function megaSpawnGhostsFromTrails() {
+        if (!active("echo")) {
+            return;
         }
 
-        function active(key) {
-            return stack(key) > 0;
+        if (megaStaticGhostBalls.length >= megaMaximumGhostBalls) {
+            return;
         }
 
-        function resizeCanvas() {
-            viewportWidth = window.innerWidth;
-            viewportHeight = window.innerHeight;
-            pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        const spacing = Math.max(1, Math.floor(
+            (4 + stack("echo")) / 2
+        ));
 
-            canvas.width = Math.round(viewportWidth * pixelRatio);
-            canvas.height = Math.round(viewportHeight * pixelRatio);
-            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-            paddleOne.width = Math.max(13, Math.min(22, viewportWidth * 0.016));
-            paddleTwo.width = paddleOne.width;
-            paddleOne.height = Math.max(76, Math.min(150, viewportHeight * 0.19));
-            paddleTwo.height = paddleOne.height;
-
-            paddleOne.y = clamp(
-                paddleOne.y || viewportHeight / 2 - paddleOne.height / 2,
-                0,
-                viewportHeight - paddleOne.height
-            );
-
-            paddleTwo.y = clamp(
-                paddleTwo.y || viewportHeight / 2 - paddleTwo.height / 2,
-                0,
-                viewportHeight - paddleTwo.height
-            );
-
-            updatePaddlePositions();
-
-            for (const ball of balls) {
-                ball.x = clamp(ball.x, 0, viewportWidth - ball.size);
-                ball.y = clamp(ball.y, 0, viewportHeight - ball.size);
+        for (const ball of balls) {
+            if (!ball.trail || ball.trail.length === 0) {
+                continue;
             }
 
-            if (balls.length === 0) {
-                resetBalls(Math.random() < 0.5 ? -1 : 1);
+            const trailPoint =
+                ball.trail[Math.max(0, ball.trail.length - spacing)];
+
+            if (!trailPoint) {
+                continue;
+            }
+
+            megaSpawnStaticGhost(
+                trailPoint.x,
+                trailPoint.y,
+                Math.max(10, Math.min(20, ball.size))
+            );
+
+            if (megaStaticGhostBalls.length >= megaMaximumGhostBalls) {
+                break;
             }
         }
+    }
 
-        function updatePaddlePositions() {
-            const left = viewportWidth * 0.045;
-            const right = viewportWidth - paddleOne.width - viewportWidth * 0.045;
+    function megaSplitAllBalls() {
+        const initialBalls = balls.slice();
+        const desiredBallLimit = Math.min(maxBalls, 12);
 
-            if (stack("swap") % 2 === 1) {
-                paddleOne.x = right;
-                paddleOne.controlSide = "right";
-                paddleTwo.x = left;
-                paddleTwo.controlSide = "left";
-            } else {
-                paddleOne.x = left;
-                paddleOne.controlSide = "left";
-                paddleTwo.x = right;
-                paddleTwo.controlSide = "right";
+        for (const original of initialBalls) {
+            if (balls.length >= desiredBallLimit) {
+                break;
             }
-        }
 
-        function startingSpeed() {
-            // Intentionally slower starting speed.
-            return Math.max(
-                300,
-                Math.min(
-                    420,
-                    Math.min(viewportWidth, viewportHeight) * 0.55
-                )
-            );
-        }
-
-        function baseBallSize() {
-            return Math.max(
-                12,
-                Math.min(23, Math.min(viewportWidth, viewportHeight) * 0.022)
-            );
-        }
-
-        function currentBallSize() {
-            const increase = stack("bigBall");
-            const decrease = stack("tinyBall");
-            const multiplier = clamp(
-                1 + increase * 0.38 - decrease * 0.20,
-                0.42,
-                2.8
+            const duplicate = createBall(
+                Math.random() < 0.5 ? -1 : 1,
+                original
             );
 
-            return baseBallSize() * multiplier;
+            duplicate.dx *= megaRangeRandom(1.04, 1.18);
+            duplicate.dy += megaRangeRandom(-180, 180);
+            duplicate.trail = [];
+            duplicate.age = original.age;
+            balls.push(duplicate);
         }
+    }
 
-        function currentPermanentSpeedMultiplier() {
-            return (
-                Math.pow(1.13, Math.min(stack("surge"), 10)) *
-                Math.pow(1.18, Math.min(stack("burst"), 8)) *
-                Math.pow(1.55, Math.min(stack("megaSpeed"), 5))
-            );
-        }
+    function megaRainExtraBalls(amount) {
+        const currentLimit = Math.min(maxBalls, 12);
 
-        function createBall(direction = 1, source = null) {
-            const size = currentBallSize();
-            const speed =
-                startingSpeed() *
-                currentPermanentSpeedMultiplier();
-            const angle = Math.random() * 0.72 - 0.36;
-
-            const ball = {
-                x: viewportWidth / 2 - size / 2,
-                y: viewportHeight / 2 - size / 2,
-                size,
-                dx: direction * speed * Math.cos(angle),
-                dy: speed * Math.sin(angle),
-                age: Math.random() * 3,
-                trail: [],
-                phase: Math.random() * Math.PI * 2,
-                lastWallHit: -1,
-                lastPaddleHit: -1,
-                zigzagSign: Math.random() < 0.5 ? -1 : 1
-            };
+        for (let i = 0; i < amount && balls.length < currentLimit; i++) {
+            const direction = Math.random() < 0.5 ? -1 : 1;
+            const source = balls.length
+                ? balls[Math.floor(Math.random() * balls.length)]
+                : null;
+            const ball = createBall(direction, source);
 
             if (source) {
-                ball.x = source.x;
-                ball.y = source.y;
-                ball.dx = -source.dx * (0.95 + Math.random() * 0.22);
-                ball.dy = source.dy + (Math.random() - 0.5) * 300;
-                ball.age = source.age;
-            }
-
-            return ball;
-        }
-
-        function resetBalls(direction) {
-            balls.length = 0;
-            balls.push(createBall(direction));
-        }
-
-        function resetPaddles() {
-            paddleOne.y = viewportHeight / 2 - paddleOne.height / 2;
-            paddleTwo.y = viewportHeight / 2 - paddleTwo.height / 2;
-            paddleOne.visualJitter = 0;
-            paddleTwo.visualJitter = 0;
-            updatePaddlePositions();
-        }
-
-        function clearChaos() {
-            for (const key of Object.keys(eventStacks)) {
-                delete eventStacks[key];
-            }
-        }
-
-        function clearParticles() {
-            particles.length = 0;
-        }
-
-        function startGame(nextMode) {
-            gameMode = nextMode;
-            chaosEnabled = chaosToggle.checked;
-            playerOneScore = 0;
-            playerTwoScore = 0;
-            matchTime = 0;
-            eventTimer = 6 + Math.random() * 6;
-
-            clearChaos();
-            clearParticles();
-            resetPaddles();
-            resetBalls(Math.random() < 0.5 ? -1 : 1);
-
-            gameState = "playing";
-            menu.classList.add("hidden");
-            homeButton.classList.add("visible");
-            speedIndicator.classList.add("visible");
-            eventToast.classList.remove("show");
-        }
-
-        function returnToMenu() {
-            gameState = "menu";
-            clearChaos();
-            clearParticles();
-
-            menuTitle.textContent = "PONG";
-            menuMessage.textContent = "Choose a mode. The ball starts fast.";
-            botButton.textContent = "Player vs Bot";
-            twoPlayerButton.textContent = "Player vs Player";
-
-            menu.classList.remove("hidden");
-            homeButton.classList.remove("visible");
-            speedIndicator.classList.remove("visible");
-            eventToast.classList.remove("show");
-        }
-
-        function endGame(winner) {
-            gameState = "gameover";
-            menuTitle.textContent = "GAME OVER";
-            menuMessage.textContent = `${winner} wins!`;
-            botButton.textContent = "Rematch vs Bot";
-            twoPlayerButton.textContent = "Rematch vs Player";
-            menu.classList.remove("hidden");
-            speedIndicator.classList.remove("visible");
-        }
-
-        function showEvent(event) {
-            eventToast.querySelector("strong").textContent =
-                `${event.name} · STACK ${stack(event.key)}`;
-            eventToast.querySelector("span").textContent =
-                event.description;
-
-            eventToast.classList.add("show");
-            window.clearTimeout(toastTimeout);
-
-            toastTimeout = window.setTimeout(() => {
-                eventToast.classList.remove("show");
-            }, 2400);
-        }
-
-        function addBalls(amount) {
-            for (let i = 0; i < amount && balls.length < maxBalls; i++) {
-                const source = balls[i % Math.max(1, balls.length)];
-                balls.push(createBall(
-                    Math.random() < 0.5 ? -1 : 1,
-                    source || null
-                ));
-            }
-        }
-
-        function splitEveryBall() {
-            const originals = balls.slice();
-            for (const original of originals) {
-                if (balls.length >= maxBalls) break;
-                balls.push(createBall(
-                    Math.random() < 0.5 ? -1 : 1,
-                    original
-                ));
-            }
-        }
-
-        function createStormBurst(amount) {
-            for (let i = 0; i < amount && particles.length < maxParticles; i++) {
-                particles.push({
-                    x: Math.random() * viewportWidth,
-                    y: Math.random() * viewportHeight,
-                    vx: (Math.random() - 0.5) * 900,
-                    vy: (Math.random() - 0.5) * 900,
-                    size: 4 + Math.random() * 13,
-                    life: 3 + Math.random() * 4
-                });
-            }
-        }
-
-        function triggerChaosEvent() {
-            const definition =
-                chaosEvents[Math.floor(Math.random() * chaosEvents.length)];
-
-            eventStacks[definition.key] = stack(definition.key) + 1;
-
-            if (definition.key === "multiball") {
-                addBalls(1);
-            }
-
-            if (definition.key === "swarm") {
-                addBalls(4);
-            }
-
-            if (definition.key === "megaSplit") {
-                splitEveryBall();
-            }
-
-            if (definition.key === "swap") {
-                updatePaddlePositions();
-            }
-
-            if (definition.key === "storm" || definition.key === "megaStorm") {
-                createStormBurst(
-                    definition.key === "megaStorm" ? 150 : 90
+                ball.x = source.x + megaRangeRandom(-40, 40);
+                ball.y = source.y + megaRangeRandom(-60, 60);
+                ball.dx = direction * Math.max(
+                    startingSpeed(),
+                    Math.abs(source.dx) * megaRangeRandom(0.7, 1.2)
                 );
+                ball.dy = source.dy + megaRangeRandom(-160, 160);
             }
 
-            if (
-                definition.key === "surge" ||
-                definition.key === "burst" ||
-                definition.key === "megaSpeed"
-            ) {
-                applyPermanentSpeedBoost(definition.key);
-            }
+            balls.push(ball);
+        }
+    }
 
-            showEvent(definition);
+    function megaAnnounce(eventDefinition) {
+        const stackCount = megaCount(eventDefinition.key);
+
+        if (typeof showEvent === "function") {
+            showEvent({
+                key: eventDefinition.key,
+                name: eventDefinition.name,
+                description:
+                    `${eventDefinition.description} Permanent stack ${stackCount}.`
+            });
+            return;
         }
 
-        function applyPermanentSpeedBoost(eventKey) {
-            let multiplier = 1;
+        if (typeof announceEvent === "function") {
+            announceEvent({
+                key: eventDefinition.key,
+                name: eventDefinition.name,
+                description:
+                    `${eventDefinition.description} Permanent stack ${stackCount}.`
+            });
+        }
+    }
 
-            if (eventKey === "surge") multiplier = 1.13;
-            if (eventKey === "burst") multiplier = 1.18;
-            if (eventKey === "megaSpeed") multiplier = 1.55;
+    function megaTriggerEvent() {
+        const eventDefinition =
+            megaChaosEventDefinitions[
+                Math.floor(Math.random() * megaChaosEventDefinitions.length)
+            ];
+
+        megaAddStack(eventDefinition.key);
+
+        if (eventDefinition.key === "megaClone") {
+            megaSplitAllBalls();
+        }
+
+        if (eventDefinition.key === "megaBallRain") {
+            megaRainExtraBalls(4);
+        }
+
+        if (eventDefinition.key === "megaMeteor") {
+            for (let i = 0; i < 8; i++) {
+                megaMeteors.push(megaSpawnMeteor());
+            }
+        }
+
+        if (eventDefinition.key === "megaShockwave") {
+            megaShockwaves.push(megaSpawnShockwave());
+        }
+
+        if (eventDefinition.key === "megaSpeed") {
+            for (const ball of balls) {
+                ball.dx *= 1.55;
+                ball.dy *= 1.55;
+            }
+        }
+
+        if (eventDefinition.key === "megaSharks") {
+            megaPaddleChompTimer = 0;
+        }
+
+        megaAnnounce(eventDefinition);
+    }
+
+    function megaApplyZigzag(ball, deltaTime, ballIndex) {
+        if (!active("zigzag")) {
+            return;
+        }
+
+        const speed = Math.hypot(ball.dx, ball.dy);
+
+        if (speed < 1) {
+            return;
+        }
+
+        const stacks = stack("zigzag");
+        const frequency = 5.5 + stacks * 2.4;
+        const targetAngle =
+            Math.sin(
+                ball.age * frequency +
+                (ball.phase || 0) +
+                ballIndex * 1.7
+            ) *
+            (1.05 + Math.min(stacks, 5) * 0.15);
+
+        const currentAngle = Math.atan2(ball.dy, ball.dx);
+        let difference = targetAngle - currentAngle;
+
+        while (difference > Math.PI) difference -= Math.PI * 2;
+        while (difference < -Math.PI) difference += Math.PI * 2;
+
+        const turnRate = 3.8 + Math.min(stacks, 8) * 1.2;
+        const angle = currentAngle +
+            megaLimit(difference, -turnRate * deltaTime, turnRate * deltaTime);
+
+        // Rotate the velocity without lowering the ball's speed.
+        ball.dx = Math.cos(angle) * speed;
+        ball.dy = Math.sin(angle) * speed;
+    }
+
+    function megaCurrentShark(index) {
+        const width = 126;
+        const height = 58;
+        const journey = viewportWidth + width * 2;
+        const pace =
+            125 + index * 23 + Math.min(megaMatchClock * 0.8, 90);
+        const cycle = (megaMatchClock * pace + index * 340) % (journey * 2);
+        const isGoingRight = cycle < journey;
+        const distance = isGoingRight
+            ? cycle
+            : journey * 2 - cycle;
+
+        return {
+            x: distance - width,
+            y:
+                viewportHeight * (0.13 + (index % 6) * 0.145) +
+                Math.sin(megaMatchClock * 2.6 + index * 2.1) * 42,
+            width,
+            height,
+            direction: isGoingRight ? 1 : -1,
+            index
+        };
+    }
+
+    function megaDrawShark(shark) {
+        const openJaw =
+            Math.sin(megaMatchClock * 12 + shark.index) * 8;
+        const tailSwing =
+            Math.sin(megaMatchClock * 10 + shark.index) * 13;
+
+        ctx.save();
+        ctx.translate(
+            shark.x + shark.width / 2,
+            shark.y + shark.height / 2
+        );
+        ctx.scale(shark.direction, 1);
+
+        // Shark body is drawn with solid monochrome fills.
+        ctx.fillStyle = "#777777";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(-shark.width / 2, 0);
+        ctx.lineTo(-shark.width * 0.34, -shark.height * 0.31);
+        ctx.lineTo(shark.width * 0.13, -shark.height * 0.46);
+        ctx.lineTo(shark.width / 2, -4);
+        ctx.lineTo(shark.width * 0.36, 0);
+        ctx.lineTo(shark.width / 2, 9 + openJaw);
+        ctx.lineTo(shark.width * 0.13, shark.height * 0.46);
+        ctx.lineTo(-shark.width * 0.34, shark.height * 0.31);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Tail fin.
+        ctx.fillStyle = "#aaaaaa";
+        ctx.beginPath();
+        ctx.moveTo(-shark.width * 0.28, 0);
+        ctx.lineTo(-shark.width * 0.52, -18 + tailSwing);
+        ctx.lineTo(-shark.width * 0.47, 0 + tailSwing);
+        ctx.lineTo(-shark.width * 0.52, 18 + tailSwing);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dorsal fin.
+        ctx.fillStyle = "#888888";
+        ctx.beginPath();
+        ctx.moveTo(-12, -shark.height * 0.3);
+        ctx.lineTo(3, -shark.height * 0.5 - 17);
+        ctx.lineTo(23, -shark.height * 0.28);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eye.
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(shark.width * 0.27, -10, 7, 7);
+
+        // Moving teeth.
+        ctx.fillStyle = "#ffffff";
+
+        for (let tooth = 0; tooth < 6; tooth++) {
+            const toothX = 12 + tooth * 8;
+
+            ctx.beginPath();
+            ctx.moveTo(toothX, 2 + openJaw);
+            ctx.lineTo(toothX + 4, 12 + openJaw);
+            ctx.lineTo(toothX + 8, 2 + openJaw);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function megaSharkBody(shark) {
+        return {
+            x: shark.x + 12,
+            y: shark.y + 11,
+            width: shark.width - 22,
+            height: shark.height - 18
+        };
+    }
+
+    function megaCheckSharkBallHits() {
+        if (!active("megaSharks")) {
+            return;
+        }
+
+        const sharkCount = Math.min(
+            10,
+            2 + megaCount("megaSharks") * 2
+        );
+
+        for (let sharkIndex = 0; sharkIndex < sharkCount; sharkIndex++) {
+            const shark = megaCurrentShark(sharkIndex);
+            const body = megaSharkBody(shark);
 
             for (const ball of balls) {
-                ball.dx *= multiplier;
-                ball.dy *= multiplier;
+                if (!megaBoxesOverlap(megaBallBounds(ball), body)) {
+                    continue;
+                }
+
+                if (!megaMayHitBall(ball, `shark-${sharkIndex}`, 0.65)) {
+                    continue;
+                }
+
+                const speed = Math.max(
+                    400,
+                    Math.hypot(ball.dx, ball.dy) * 1.18
+                );
+
+                ball.dx = shark.direction * speed;
+                ball.dy +=
+                    (ball.y + ball.size / 2 -
+                        (shark.y + shark.height / 2)) *
+                    3.1;
+
+                ball.x += shark.direction * 17;
             }
         }
+    }
 
-        function currentPaddleHeight(paddle) {
-            const shrink = stack("smallPaddles");
-            const grow = stack("bigPaddles");
-            const mega = stack("megaPaddles");
+    function megaPermanentPaddleBite(paddle, sharkIndex, paddleIndex) {
+        const key = `${sharkIndex}-${paddleIndex}`;
+        const readyAt = megaPaddleBites.get(key) || 0;
 
-            const scale = clamp(
-                1 - shrink * 0.15 + grow * 0.21 + mega * 0.12,
-                0.34,
-                2.8
-            );
-
-            return clamp(
-                paddle.height * scale,
-                40,
-                viewportHeight * 0.62
-            );
+        if (megaMatchClock < readyAt) {
+            return;
         }
 
-        function currentPaddleTop(paddle) {
-            const height = currentPaddleHeight(paddle);
-            return clamp(
-                paddle.y + (paddle.height - height) / 2,
-                0,
-                viewportHeight - height
-            );
+        megaPaddleBites.set(key, megaMatchClock + 1.35);
+
+        if (paddleIndex === 0) {
+            megaPaddleBiteOne++;
+        } else {
+            megaPaddleBiteTwo++;
         }
 
-        function paddleCenter(paddle) {
-            return currentPaddleTop(paddle) +
-                currentPaddleHeight(paddle) / 2;
+        megaAnnounce({
+            key: "megaSharks",
+            name: "PADDLE CHOMP",
+            description: "A shark permanently removed a chunk from a paddle."
+        });
+    }
+
+    function megaCheckSharkPaddleHits() {
+        if (!active("megaSharks")) {
+            return;
         }
 
-        function movePaddles(deltaTime) {
-            const speed = Math.max(600, viewportHeight * 1.05);
-            let oneDirection =
-                (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
-            let twoDirection =
-                (keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0);
+        const sharkCount = Math.min(
+            10,
+            2 + megaCount("megaSharks") * 2
+        );
 
-            if (stack("reverse") % 2 === 1) {
-                oneDirection *= -1;
-                twoDirection *= -1;
+        const paddles = [paddleOne, paddleTwo];
+
+        for (let sharkIndex = 0; sharkIndex < sharkCount; sharkIndex++) {
+            const shark = megaCurrentShark(sharkIndex);
+            const body = megaSharkBody(shark);
+
+            for (let paddleIndex = 0; paddleIndex < paddles.length; paddleIndex++) {
+                const paddle = paddles[paddleIndex];
+
+                const paddleBox = {
+                    x: paddle.x,
+                    y: currentPaddleTop(paddle),
+                    width: paddle.width,
+                    height: currentPaddleHeight(paddle)
+                };
+
+                if (megaBoxesOverlap(body, paddleBox)) {
+                    megaPermanentPaddleBite(
+                        paddle,
+                        sharkIndex,
+                        paddleIndex
+                    );
+                }
+            }
+        }
+    }
+
+    function megaPaddleChomperPosition() {
+        const side = Math.sin(megaMatchClock * 0.6) > 0 ? 0 : 1;
+        const paddle = side === 0 ? paddleOne : paddleTwo;
+
+        return {
+            side,
+            x: paddle.x,
+            y:
+                viewportHeight * 0.5 +
+                Math.sin(megaMatchClock * 2.8) *
+                viewportHeight * 0.34,
+            width: 82,
+            height: 70,
+            jaw: Math.sin(megaMatchClock * 14) * 13
+        };
+    }
+
+    function megaDrawPaddleChomper() {
+        if (!active("megaPaddleChomp")) {
+            return;
+        }
+
+        const monster = megaPaddleChomperPosition();
+
+        ctx.save();
+        ctx.translate(
+            monster.x + (monster.side === 0 ? 28 : -28),
+            monster.y
+        );
+        ctx.scale(monster.side === 0 ? 1 : -1, 1);
+
+        ctx.fillStyle = "#666666";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3;
+
+        ctx.beginPath();
+        ctx.moveTo(-30, -28);
+        ctx.lineTo(25, -31);
+        ctx.lineTo(42, -12);
+        ctx.lineTo(22, 0);
+        ctx.lineTo(42, 13 + monster.jaw);
+        ctx.lineTo(25, 31);
+        ctx.lineTo(-30, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+
+        for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.moveTo(12 + i * 7, -4);
+            ctx.lineTo(16 + i * 7, 6 + monster.jaw);
+            ctx.lineTo(20 + i * 7, -4);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function megaCheckPaddleChomper() {
+        if (!active("megaPaddleChomp")) {
+            return;
+        }
+
+        megaPaddleChompTimer -= 1 / 60;
+
+        if (megaPaddleChompTimer > 0) {
+            return;
+        }
+
+        megaPaddleChompTimer =
+            Math.max(1.1, 3.2 - megaCount("megaPaddleChomp") * 0.2);
+
+        const monster = megaPaddleChomperPosition();
+        const targetPaddle =
+            monster.side === 0 ? paddleOne : paddleTwo;
+
+        if (monster.side === 0) {
+            megaPaddleBiteOne++;
+        } else {
+            megaPaddleBiteTwo++;
+        }
+
+        // A bite also nudges the ball near that paddle.
+        for (const ball of balls) {
+            const nearPaddle =
+                Math.abs(ball.x - targetPaddle.x) < viewportWidth * 0.2;
+
+            if (nearPaddle) {
+                ball.dx *= -1.08;
+                ball.dy += megaRangeRandom(-180, 180);
+            }
+        }
+    }
+
+    function megaGetMovingBumpers() {
+        const bumpers = [];
+        const amount = Math.min(
+            10,
+            3 + megaCount("megaBumpers") * 2
+        );
+
+        for (let i = 0; i < amount; i++) {
+            const angle =
+                megaMatchClock * (0.7 + i * 0.09) +
+                i * Math.PI * 2 / amount;
+            const size = 28 + Math.min(megaCount("megaBumpers"), 5) * 6;
+
+            bumpers.push({
+                x: viewportWidth / 2 +
+                    Math.cos(angle) * viewportWidth * 0.28,
+                y: viewportHeight / 2 +
+                    Math.sin(angle * 1.3) * viewportHeight * 0.3,
+                width: size,
+                height: size,
+                index: i
+            });
+        }
+
+        return bumpers;
+    }
+
+    function megaHitBox(ball, box, key, bouncePower = 1.18) {
+        if (!megaBoxesOverlap(megaBallBounds(ball), box)) {
+            return false;
+        }
+
+        if (!megaMayHitBall(ball, key, 0.42)) {
+            return false;
+        }
+
+        const ballCenterX = ball.x + ball.size / 2;
+        const ballCenterY = ball.y + ball.size / 2;
+        const boxCenterX = box.x + box.width / 2;
+        const boxCenterY = box.y + box.height / 2;
+
+        if (Math.abs(ballCenterX - boxCenterX) >
+            Math.abs(ballCenterY - boxCenterY)) {
+            ball.dx *= -bouncePower;
+        } else {
+            ball.dy *= -bouncePower;
+        }
+
+        return true;
+    }
+
+    function megaCheckMeteorHits() {
+        for (const ball of balls) {
+            for (let i = 0; i < megaMeteors.length; i++) {
+                const meteor = megaMeteors[i];
+
+                megaHitBox(
+                    ball,
+                    {
+                        x: meteor.x,
+                        y: meteor.y,
+                        width: meteor.size,
+                        height: meteor.size
+                    },
+                    `meteor-${i}`,
+                    meteor.impactPower
+                );
+            }
+        }
+    }
+
+    function megaCheckBumperHits() {
+        if (!active("megaBumpers")) {
+            return;
+        }
+
+        const bumpers = megaGetMovingBumpers();
+
+        for (const ball of balls) {
+            for (const bumper of bumpers) {
+                megaHitBox(
+                    ball,
+                    bumper,
+                    `bumper-${bumper.index}`,
+                    1.2
+                );
+            }
+        }
+    }
+
+    function megaLaserPositions() {
+        return [
+            viewportWidth * 0.23 +
+                Math.sin(megaMatchClock * 1.7) * viewportWidth * 0.08,
+            viewportWidth * 0.5 +
+                Math.sin(megaMatchClock * 1.7 + 2.1) *
+                viewportWidth * 0.08,
+            viewportWidth * 0.77 +
+                Math.sin(megaMatchClock * 1.7 + 4.2) *
+                viewportWidth * 0.08
+        ];
+    }
+
+    function megaLasersAreOn() {
+        return Math.sin(megaMatchClock * 2.4) > -0.28;
+    }
+
+    function megaCheckLaserHits() {
+        if (!active("megaLasers") || !megaLasersAreOn()) {
+            return;
+        }
+
+        const positions = megaLaserPositions();
+
+        for (const ball of balls) {
+            for (let i = 0; i < positions.length; i++) {
+                const laserX = positions[i];
+
+                if (
+                    Math.abs(ball.x + ball.size / 2 - laserX) < 8 &&
+                    megaMayHitBall(ball, `laser-${i}`, 0.48)
+                ) {
+                    ball.dx *= -1.12;
+                    ball.x += ball.dx > 0 ? 9 : -9;
+                }
+            }
+        }
+    }
+
+    function megaWallGap(index) {
+        const phase =
+            megaMatchClock * (2.1 + index * 0.3) +
+            index * 2.1;
+        const gapSize = Math.max(90, viewportHeight * 0.31);
+        const center =
+            viewportHeight / 2 +
+            Math.sin(phase) * viewportHeight * 0.24;
+
+        return {
+            top: center - gapSize / 2,
+            bottom: center + gapSize / 2
+        };
+    }
+
+    function megaResolveTwinWallCollision(ball, oldX, oldY) {
+        if (!active("megaTwinWalls")) {
+            return;
+        }
+
+        const centers = [
+            viewportWidth * 0.34,
+            viewportWidth * 0.66
+        ];
+
+        for (let index = 0; index < centers.length; index++) {
+            const center = centers[index];
+            const gap = megaWallGap(index);
+            const ballInsideGap =
+                ball.y + ball.size > gap.top &&
+                ball.y < gap.bottom;
+
+            if (ballInsideGap) {
+                continue;
             }
 
-            paddleOne.y += oneDirection * speed * deltaTime;
+            const movedRight = ball.x > oldX;
+            const movedLeft = ball.x < oldX;
 
-            if (gameMode === "twoPlayer") {
-                paddleTwo.y += twoDirection * speed * deltaTime;
-            } else {
-                const targetBall = balls.reduce((closest, ball) => {
-                    if (!closest) return ball;
+            const crossedFromLeft =
+                movedRight &&
+                oldX + ball.size <= center &&
+                ball.x + ball.size >= center;
 
-                    return Math.abs(ball.x - paddleTwo.x) <
-                        Math.abs(closest.x - paddleTwo.x)
-                        ? ball
-                        : closest;
-                }, null);
-
-                const target = targetBall
-                    ? targetBall.y + targetBall.size / 2 -
-                        paddleTwo.height / 2
-                    : viewportHeight / 2 - paddleTwo.height / 2;
-
-                const amount = speed * 0.78 * deltaTime;
-                paddleTwo.y += clamp(target - paddleTwo.y, -amount, amount);
-            }
-
-            if (active("megaPaddles")) {
-                const jitterAmount = Math.min(180, 35 + stack("megaPaddles") * 20);
-                paddleOne.y += Math.sin(matchTime * 16) *
-                    jitterAmount * deltaTime;
-                paddleTwo.y += Math.cos(matchTime * 13) *
-                    jitterAmount * deltaTime;
-            }
-
-            paddleOne.y = clamp(
-                paddleOne.y,
-                0,
-                viewportHeight - paddleOne.height
-            );
-
-            paddleTwo.y = clamp(
-                paddleTwo.y,
-                0,
-                viewportHeight - paddleTwo.height
-            );
-        }
-
-        function movingArenaBounds() {
-            if (!active("arena")) {
-                return { top: 0, bottom: viewportHeight };
-            }
-
-            const phase = matchTime * (2.1 + stack("arena") * 0.45);
-            const margin = viewportHeight *
-                (0.04 + (Math.sin(phase) + 1) * 0.115);
-
-            return {
-                top: margin,
-                bottom: viewportHeight - margin
-            };
-        }
-
-        function movingWallGap(centerX, wallNumber = 0) {
-            const phase =
-                matchTime * (2.3 + stack("walls") * 0.35) +
-                wallNumber * 2.1;
-
-            const gapSize = Math.max(
-                76,
-                viewportHeight *
-                (0.34 - Math.min(stack("walls"), 5) * 0.035)
-            );
-
-            const centerY = viewportHeight / 2 +
-                Math.sin(phase) * viewportHeight * 0.26;
-
-            return {
-                x: centerX,
-                top: centerY - gapSize / 2,
-                bottom: centerY + gapSize / 2
-            };
-        }
-
-        function collideWithPaddle(ball, paddle, direction) {
-            const top = currentPaddleTop(paddle);
-            const height = currentPaddleHeight(paddle);
-
-            const overlaps =
-                ball.x < paddle.x + paddle.width &&
-                ball.x + ball.size > paddle.x &&
-                ball.y < top + height &&
-                ball.y + ball.size > top;
-
-            if (!overlaps) return false;
-
-            // Prevent the same contact from bouncing repeatedly in adjacent substeps.
-            const paddleId = paddle === paddleOne ? 1 : 2;
-            if (ball.lastPaddleHit === paddleId) return false;
-
-            const impact = clamp(
-                (ball.y + ball.size / 2 - (top + height / 2)) /
-                    (height / 2),
-                -1,
-                1
-            );
-
-            let speed = Math.hypot(ball.dx, ball.dy);
-            speed *= 1 + Math.min(stack("ricochet"), 8) * 0.16;
-
-            const angle = impact * (active("ricochet") ? 1.18 : 0.82);
-
-            ball.dx = direction * speed * Math.cos(angle);
-            ball.dy = speed * Math.sin(angle);
-            ball.lastPaddleHit = paddleId;
-
-            if (direction > 0) {
-                ball.x = paddle.x + paddle.width;
-            } else {
-                ball.x = paddle.x - ball.size;
-            }
-
-            return true;
-        }
-
-        function scoringPoints() {
-            return Math.min(8, 1 + stack("doublePoints"));
-        }
-
-        function awardPoint(playerNumber) {
-            const points = scoringPoints();
-
-            if (playerNumber === 1) {
-                playerOneScore += points;
-            } else {
-                playerTwoScore += points;
-            }
+            const crossedFromRight =
+                movedLeft &&
+                oldX >= center &&
+                ball.x <= center;
 
             if (
-                playerOneScore >= winningScore ||
-                playerTwoScore >= winningScore
+                crossedFromLeft &&
+                megaMayHitBall(ball, `twin-wall-${index}`, 0.25)
             ) {
-                const winner = playerOneScore >= winningScore
-                    ? "Player 1"
-                    : gameMode === "bot"
-                        ? "The bot"
-                        : "Player 2";
+                ball.x = center - ball.size;
+                ball.dx = -Math.abs(ball.dx);
+            } else if (
+                crossedFromRight &&
+                megaMayHitBall(ball, `twin-wall-${index}`, 0.25)
+            ) {
+                ball.x = center;
+                ball.dx = Math.abs(ball.dx);
+            }
+        }
+    }
 
-                endGame(winner);
+    function megaCheckShockwaves() {
+        for (const wave of megaShockwaves) {
+            for (const ball of balls) {
+                if (wave.hitBalls.has(ball)) {
+                    continue;
+                }
+
+                const distance = Math.abs(
+                    ball.x + ball.size / 2 - wave.x
+                );
+
+                if (
+                    distance < wave.size + ball.size &&
+                    Math.abs(ball.y + ball.size / 2 - wave.y) < wave.size + 45
+                ) {
+                    wave.hitBalls.add(ball);
+                    ball.dx += wave.direction * 280;
+                    ball.dy += megaRangeRandom(-360, 360);
+                }
+            }
+        }
+    }
+
+    function megaUpdateMeteors(deltaTime) {
+        if (!active("megaMeteor")) {
+            return;
+        }
+
+        megaMeteorSpawnTimer -= deltaTime;
+
+        if (megaMeteorSpawnTimer <= 0) {
+            megaMeteorSpawnTimer = Math.max(
+                0.23,
+                1.1 - megaCount("megaMeteor") * 0.1
+            );
+
+            const amount = Math.min(
+                4,
+                1 + Math.floor(megaCount("megaMeteor") / 3)
+            );
+
+            for (let i = 0; i < amount; i++) {
+                if (megaMeteors.length >= megaMaximumMeteors) {
+                    break;
+                }
+
+                megaMeteors.push(megaSpawnMeteor());
             }
         }
 
-        function respawnBall(ball, direction) {
-            const replacement = createBall(direction);
-            ball.x = replacement.x;
-            ball.y = replacement.y;
-            ball.size = replacement.size;
-            ball.dx = replacement.dx;
-            ball.dy = replacement.dy;
-            ball.age = 0;
-            ball.trail.length = 0;
-            ball.lastWallHit = -1;
-            ball.lastPaddleHit = -1;
-            ball.phase = replacement.phase;
-            ball.zigzagSign = Math.random() < 0.5 ? -1 : 1;
+        for (let i = megaMeteors.length - 1; i >= 0; i--) {
+            const meteor = megaMeteors[i];
+
+            meteor.x += meteor.vx * deltaTime;
+            meteor.y += meteor.vy * deltaTime;
+            meteor.rotation += meteor.spin * deltaTime;
+
+            if (
+                meteor.y > viewportHeight + 80 ||
+                meteor.x < -100 ||
+                meteor.x > viewportWidth + 100
+            ) {
+                megaMeteors.splice(i, 1);
+            }
+        }
+    }
+
+    function megaUpdateShockwaves(deltaTime) {
+        if (!active("megaShockwave")) {
+            return;
         }
 
-        function handleBallExit(ball) {
-            // A ball exiting on the right scores for Player 1.
-            // A ball exiting on the left scores for Player 2.
-            const scoredFor = ball.x > viewportWidth ? 1 : 2;
-            awardPoint(scoredFor);
+        megaShockwaveTimer -= deltaTime;
 
-            // Important: never remove a multiball duplicate on a miss.
-            // Each duplicate scores, then re-enters play as its own ball.
-            if (gameState === "playing") {
-                respawnBall(ball, scoredFor === 1 ? -1 : 1);
+        if (megaShockwaveTimer <= 0) {
+            megaShockwaveTimer = Math.max(
+                0.45,
+                1.8 - megaCount("megaShockwave") * 0.15
+            );
+
+            if (megaShockwaves.length < megaMaximumShockwaves) {
+                megaShockwaves.push(megaSpawnShockwave());
             }
         }
 
-        function currentWallCenters() {
-            const centers = [];
+        for (let i = megaShockwaves.length - 1; i >= 0; i--) {
+            const wave = megaShockwaves[i];
 
-            if (active("walls")) {
-                centers.push(viewportWidth / 2);
+            wave.x += wave.speed * deltaTime;
+            wave.size += 45 * deltaTime;
+            wave.life -= deltaTime;
+
+            if (wave.life <= 0 ||
+                wave.x < -300 ||
+                wave.x > viewportWidth + 300) {
+                megaShockwaves.splice(i, 1);
             }
+        }
+    }
 
-            if (active("megaWall")) {
-                centers.push(viewportWidth * 0.34);
-                centers.push(viewportWidth * 0.66);
-            }
-
-            return centers;
+    function megaUpdateDebris(deltaTime) {
+        if (!active("megaDebris")) {
+            return;
         }
 
-        function collideWithWalls(ball) {
-            for (let i = 0; i < currentWallCenters().length; i++) {
-                const centerX = currentWallCenters()[i];
-                const gap = movingWallGap(centerX, i);
+        megaDebrisSpawnTimer -= deltaTime;
+
+        if (megaDebrisSpawnTimer > 0) {
+            return;
+        }
+
+        megaDebrisSpawnTimer = Math.max(
+            0.05,
+            0.2 - megaCount("megaDebris") * 0.015
+        );
+
+        const pieces = Math.min(
+            10,
+            2 + megaCount("megaDebris")
+        );
+
+        for (let i = 0; i < pieces && particles.length < maxParticles; i++) {
+            particles.push({
+                x: Math.random() * viewportWidth,
+                y: Math.random() * viewportHeight,
+                vx: megaRangeRandom(-500, 500),
+                vy: megaRangeRandom(-500, 500),
+                size: megaRangeRandom(5, 19),
+                life: megaRangeRandom(1.4, 3.5)
+            });
+        }
+    }
+
+    function megaUpdateBallRain(deltaTime) {
+        if (!active("megaBallRain")) {
+            return;
+        }
+
+        megaBallRainTimer -= deltaTime;
+
+        if (megaBallRainTimer <= 0) {
+            megaBallRainTimer = Math.max(
+                1.2,
+                4.2 - megaCount("megaBallRain") * 0.4
+            );
+
+            megaRainExtraBalls(1);
+        }
+    }
+
+    function megaUpdateGhostBalls(deltaTime) {
+        if (!active("echo")) {
+            return;
+        }
+
+        megaGhostSpawnTimer -= deltaTime;
+
+        if (megaGhostSpawnTimer > 0) {
+            return;
+        }
+
+        megaGhostSpawnTimer = Math.max(
+            0.09,
+            0.26 - stack("echo") * 0.025
+        );
+
+        megaSpawnGhostsFromTrails();
+    }
+
+    function megaApplyMovingWallCollisions() {
+        if (!active("megaTwinWalls")) {
+            return;
+        }
+
+        // A second pass catches balls that moved through either wall.
+        for (const ball of balls) {
+            const centers = [
+                viewportWidth * 0.34,
+                viewportWidth * 0.66
+            ];
+
+            for (let index = 0; index < centers.length; index++) {
+                const center = centers[index];
+                const gap = megaWallGap(index);
+                const isInOpening =
+                    ball.y + ball.size > gap.top &&
+                    ball.y < gap.bottom;
+
+                if (isInOpening) {
+                    continue;
+                }
+
+                if (Math.abs(ball.x + ball.size / 2 - center) < 7) {
+                    if (ball.dx > 0 && ball.x < center) {
+                        ball.x = center - ball.size;
+                        ball.dx = -Math.abs(ball.dx);
+                    } else if (ball.dx < 0 && ball.x > center) {
+                        ball.x = center;
+                        ball.dx = Math.abs(ball.dx);
+                    }
+                }
+            }
+        }
+    }
+
+    function megaUpdate(deltaTime) {
+        if (gameState !== "playing") {
+            return;
+        }
+
+        megaMatchClock += deltaTime;
+
+        if (chaosEnabled) {
+            megaEventCountdown -= deltaTime;
+
+            if (megaEventCountdown <= 0) {
+                megaTriggerEvent();
+                megaEventCountdown = megaNextEventDelay();
+            }
+        }
+
+        megaUpdateMeteors(deltaTime);
+        megaUpdateShockwaves(deltaTime);
+        megaUpdateDebris(deltaTime);
+        megaUpdateBallRain(deltaTime);
+        megaUpdateGhostBalls(deltaTime);
+
+        megaCheckSharkBallHits();
+        megaCheckSharkPaddleHits();
+        megaCheckPaddleChomper();
+        megaCheckMeteorHits();
+        megaCheckBumperHits();
+        megaCheckLaserHits();
+        megaCheckShockwaves();
+        megaApplyMovingWallCollisions();
+    }
+
+    /*
+     * Keep the original game update and add the Mega Chaos timer after it.
+     * The original update still controls its existing 6–12 second chaos.
+     */
+    updateGame = function(deltaTime) {
+        megaOriginalUpdateGame(deltaTime);
+
+        if (gameState === "playing") {
+            megaUpdate(deltaTime);
+        }
+    };
+
+    /*
+     * Keep all of the existing ball movement and add effects to its movement.
+     * The extra walls use the old and new positions to detect crossings in both
+     * directions, rather than only detecting balls travelling left-to-right.
+     */
+    moveBall = function(ball, deltaTime, ballIndex) {
+        const previousX = ball.x;
+        const previousY = ball.y;
+
+        megaOriginalMoveBall(ball, deltaTime, ballIndex);
+
+        if (gameState !== "playing") {
+            return;
+        }
+
+        megaResolveTwinWallCollision(
+            ball,
+            previousX,
+            previousY
+        );
+    };
+
+    /*
+     * Make Zigzag dramatically change direction while preserving speed.
+     */
+    applyBallForces = function(ball, deltaTime, ballIndex) {
+        megaOriginalApplyBallForces(ball, deltaTime, ballIndex);
+        megaApplyZigzag(ball, deltaTime, ballIndex);
+        megaApplyForces(ball, deltaTime, ballIndex);
+    };
+
+    function megaApplyForces(ball, deltaTime, ballIndex) {
+        if (megaActive("megaBlackHole")) {
+            const stacks = megaCount("megaBlackHole");
+
+            const centerX =
+                viewportWidth / 2 +
+                Math.sin(megaMatchClock * 0.65) *
+                    viewportWidth * 0.18;
+
+            const centerY =
+                viewportHeight / 2 +
+                Math.cos(megaMatchClock * 0.8) *
+                    viewportHeight * 0.18;
+
+            const dx = centerX - (ball.x + ball.size / 2);
+            const dy = centerY - (ball.y + ball.size / 2);
+            const distance = Math.max(70, Math.hypot(dx, dy));
+            const pull = 0.65 + stacks * 0.12;
+            const orbit = 0.45 + stacks * 0.1;
+
+            ball.dx += dx / distance * pull * 120 * deltaTime;
+            ball.dy += dy / distance * pull * 120 * deltaTime;
+            ball.dx += -dy / distance * orbit * 120 * deltaTime;
+            ball.dy += dx / distance * orbit * 120 * deltaTime;
+        }
+
+        if (megaActive("megaTornado")) {
+            const stacks = megaCount("megaTornado");
+
+            const centerX =
+                viewportWidth *
+                (0.5 + Math.sin(megaMatchClock * 0.42) * 0.24);
+
+            const centerY =
+                viewportHeight *
+                (0.5 + Math.cos(megaMatchClock * 0.73) * 0.23);
+
+            const dx = centerX - (ball.x + ball.size / 2);
+            const dy = centerY - (ball.y + ball.size / 2);
+            const distance = Math.max(70, Math.hypot(dx, dy));
+            const pullStrength = 130 + stacks * 30;
+            const spinStrength = 210 + stacks * 35;
+
+            ball.dx += dx / distance * pullStrength * deltaTime;
+            ball.dy += dy / distance * pullStrength * deltaTime;
+            ball.dx += -dy / distance * spinStrength * deltaTime;
+            ball.dy += dx / distance * spinStrength * deltaTime;
+        }
+
+        if (megaActive("megaOrbit")) {
+            const dx = ball.x + ball.size / 2 - viewportWidth / 2;
+            const dy = ball.y + ball.size / 2 - viewportHeight / 2;
+            const power = 0.16 + megaCount("megaOrbit") * 0.035;
+
+            ball.dx += -dy * power * deltaTime;
+            ball.dy += dx * power * deltaTime;
+        }
+
+        if (megaActive("megaTide")) {
+            const waveCenter =
+                viewportHeight / 2 +
+                Math.sin(megaMatchClock * 2.1) *
+                    viewportHeight * 0.3;
+
+            const distance =
+                Math.abs(ball.y + ball.size / 2 - waveCenter);
+
+            if (
+                distance < 34 &&
+                megaMayHitBall(ball, "mega-tide", 0.58)
+            ) {
+                const shove =
+                    380 + megaCount("megaTide") * 90;
+
+                ball.dy +=
+                    (ball.y < waveCenter ? -shove : shove);
+                ball.dx *= 1.08;
+            }
+        }
+
+        if (megaActive("megaReverseOrbit")) {
+            const dx = ball.x + ball.size / 2 - viewportWidth / 2;
+            const dy = ball.y + ball.size / 2 - viewportHeight / 2;
+            const force =
+                (0.12 + megaCount("megaReverseOrbit") * 0.025) *
+                deltaTime;
+
+            ball.dx += dy * force;
+            ball.dy += -dx * force;
+        }
+
+        if (megaActive("megaCrossfire")) {
+            const bandCount = Math.min(
+                6,
+                2 + megaCount("megaCrossfire")
+            );
+
+            for (let i = 0; i < bandCount; i++) {
+                const centerY =
+                    (i + 1) * viewportHeight / (bandCount + 1) +
+                    Math.sin(megaMatchClock * 2 + i * 2) *
+                        viewportHeight * 0.09;
+
+                if (
+                    Math.abs(ball.y + ball.size / 2 - centerY) < 9 &&
+                    megaMayHitBall(ball, `crossfire-${i}`, 0.45)
+                ) {
+                    ball.dy *= -1.12;
+                    ball.dx *= 1.05;
+                }
+            }
+        }
+
+        if (megaActive("megaShockwave")) {
+            for (const wave of megaShockwaves) {
+                if (wave.hitBalls.has(ball)) {
+                    continue;
+                }
+
+                if (
+                    Math.abs(ball.x + ball.size / 2 - wave.x) <
+                        wave.size + ball.size &&
+                    Math.abs(ball.y + ball.size / 2 - wave.y) <
+                        wave.size + 40
+                ) {
+                    wave.hitBalls.add(ball);
+                    ball.dx += wave.direction * 240;
+                    ball.dy += megaRangeRandom(-300, 300);
+                }
+            }
+        }
+
+        // Keep the new events forceful but prevent numeric runaway.
+        const speed = Math.hypot(ball.dx, ball.dy);
+        const safeMaximum = 3300;
+
+        if (speed > safeMaximum) {
+            const scale = safeMaximum / speed;
+            ball.dx *= scale;
+            ball.dy *= scale;
+        }
+    }
+
+    /*
+     * Add persistent shark bites to the existing paddle sizing.
+     */
+    currentPaddleHeight = function(paddle) {
+        const originalHeight =
+            megaOriginalCurrentPaddleHeight(paddle);
+
+        const bites = paddle === paddleOne
+            ? megaPaddleBiteOne
+            : megaPaddleBiteTwo;
+
+        const sharkScale = Math.pow(0.91, bites);
+
+        return Math.max(
+            28,
+            originalHeight * sharkScale
+        );
+    };
+
+    /*
+     * Ensure future balls receive the stacked Mega Speed event too.
+     */
+    createBall = function(direction = 1, source = null) {
+        const ball = megaOriginalCreateBall(direction, source);
+
+        if (megaCount("megaSpeed") > 0) {
+            const multiplier = Math.pow(
+                1.55,
+                Math.min(megaCount("megaSpeed"), 4)
+            );
+
+            ball.dx *= multiplier;
+            ball.dy *= multiplier;
+        }
+
+        return ball;
+    };
+
+    /*
+     * Ghosts are separate visual objects.
+     * They are stationary, white, and never collide or score.
+     */
+    function megaDrawStaticGhostBalls() {
+        if (megaStaticGhostBalls.length === 0) {
+            return;
+        }
+
+        ctx.fillStyle = "#ffffff";
+
+        for (const ghost of megaStaticGhostBalls) {
+            ctx.fillRect(
+                ghost.x,
+                ghost.y,
+                ghost.size,
+                ghost.size
+            );
+        }
+    }
+
+    /*
+     * Draw the shark, meteor, hazard and other permanent event animations.
+     */
+    function megaDrawMeteors() {
+        for (const meteor of megaMeteors) {
+            ctx.save();
+
+            ctx.translate(
+                meteor.x + meteor.size / 2,
+                meteor.y + meteor.size / 2
+            );
+
+            ctx.rotate(meteor.rotation);
+
+            ctx.fillStyle = "#888888";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(-meteor.size * 0.48, -meteor.size * 0.18);
+            ctx.lineTo(-meteor.size * 0.18, -meteor.size * 0.48);
+            ctx.lineTo(meteor.size * 0.39, -meteor.size * 0.35);
+            ctx.lineTo(meteor.size * 0.48, meteor.size * 0.1);
+            ctx.lineTo(meteor.size * 0.18, meteor.size * 0.48);
+            ctx.lineTo(-meteor.size * 0.4, meteor.size * 0.3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#444444";
+            ctx.fillRect(
+                -meteor.size * 0.13,
+                -meteor.size * 0.12,
+                meteor.size * 0.25,
+                meteor.size * 0.25
+            );
+
+            ctx.restore();
+
+            ctx.fillStyle = "#666666";
+            ctx.fillRect(
+                meteor.x - meteor.vx * 0.04,
+                meteor.y - meteor.vy * 0.04,
+                meteor.size * 0.42,
+                meteor.size * 0.42
+            );
+        }
+    }
+
+    function megaDrawBlackHole() {
+        if (!megaActive("megaBlackHole")) {
+            return;
+        }
+
+        const centerX =
+            viewportWidth / 2 +
+            Math.sin(megaMatchClock * 0.65) *
+                viewportWidth * 0.18;
+
+        const centerY =
+            viewportHeight / 2 +
+            Math.cos(megaMatchClock * 0.8) *
+                viewportHeight * 0.18;
+
+        const radius = 30 + Math.min(
+            90,
+            megaCount("megaBlackHole") * 12
+        );
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(
+            centerX - radius * 0.38,
+            centerY - radius * 0.38,
+            radius * 0.76,
+            radius * 0.76
+        );
+
+        ctx.strokeStyle = "#999999";
+        ctx.lineWidth = 3;
+
+        for (let i = 0; i < 5; i++) {
+            const arcRadius = radius + i * 13;
+            const start = megaMatchClock * (1.3 + i * 0.16) + i;
+
+            ctx.beginPath();
+            ctx.arc(
+                centerX,
+                centerY,
+                arcRadius,
+                start,
+                start + Math.PI * 1.42
+            );
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(centerX - 4, centerY - 4, 8, 8);
+    }
+
+    function megaDrawTide() {
+        if (!megaActive("megaTide")) {
+            return;
+        }
+
+        const waveCenter =
+            viewportHeight / 2 +
+            Math.sin(megaMatchClock * 2.1) *
+                viewportHeight * 0.3;
+
+        const amplitude = 20 + Math.min(
+            megaCount("megaTide") * 8,
+            55
+        );
+
+        ctx.fillStyle = "#555555";
+
+        for (let x = 0; x < viewportWidth; x += 22) {
+            const y =
+                waveCenter +
+                Math.sin(x * 0.026 + megaMatchClock * 8) *
+                    amplitude;
+
+            ctx.fillRect(x, y - 10, 18, 20);
+        }
+
+        ctx.fillStyle = "#aaaaaa";
+        ctx.fillRect(0, waveCenter - 2, viewportWidth, 4);
+    }
+
+    function megaDrawBumpers() {
+        if (!megaActive("megaBumpers")) {
+            return;
+        }
+
+        const bumpers = megaGetMovingBumpers();
+
+        for (const bumper of bumpers) {
+            ctx.save();
+
+            ctx.translate(
+                bumper.x + bumper.width / 2,
+                bumper.y + bumper.height / 2
+            );
+
+            ctx.rotate(
+                megaMatchClock *
+                (bumper.index % 2 === 0 ? 1.8 : -1.8)
+            );
+
+            ctx.fillStyle =
+                bumper.index % 2 === 0 ? "#dddddd" : "#666666";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+
+            ctx.fillRect(
+                -bumper.width / 2,
+                -bumper.height / 2,
+                bumper.width,
+                bumper.height
+            );
+
+            ctx.strokeRect(
+                -bumper.width / 2,
+                -bumper.height / 2,
+                bumper.width,
+                bumper.height
+            );
+
+            ctx.restore();
+        }
+    }
+
+    function megaDrawLasers() {
+        if (!megaActive("megaLasers")) {
+            return;
+        }
+
+        const positions = megaLaserPositions();
+        const visible = megaLasersAreOn();
+
+        ctx.fillStyle = visible ? "#eeeeee" : "#555555";
+
+        for (const x of positions) {
+            ctx.fillRect(x - 3, 0, 6, viewportHeight);
+        }
+    }
+
+    function megaDrawTornado() {
+        if (!megaActive("megaTornado")) {
+            return;
+        }
+
+        const centerX =
+            viewportWidth *
+            (0.5 + Math.sin(megaMatchClock * 0.42) * 0.24);
+
+        const centerY =
+            viewportHeight *
+            (0.5 + Math.cos(megaMatchClock * 0.73) * 0.23);
+
+        ctx.strokeStyle = "#aaaaaa";
+        ctx.lineWidth = 4;
+
+        for (let i = 0; i < 9; i++) {
+            const radius = 12 + i * 12;
+            const start = megaMatchClock * 3 + i * 0.75;
+
+            ctx.beginPath();
+            ctx.arc(
+                centerX,
+                centerY,
+                radius,
+                start,
+                start + Math.PI * 1.3
+            );
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(centerX - 5, centerY - 5, 10, 10);
+    }
+
+    function megaDrawShockwaves() {
+        for (const wave of megaShockwaves) {
+            ctx.strokeStyle = "#aaaaaa";
+            ctx.lineWidth = 5;
+
+            ctx.strokeRect(
+                wave.x - wave.size,
+                wave.y - wave.size,
+                wave.size * 2,
+                wave.size * 2
+            );
+
+            ctx.strokeStyle = "#555555";
+            ctx.lineWidth = 2;
+
+            ctx.strokeRect(
+                wave.x - wave.size * 0.65,
+                wave.y - wave.size * 0.65,
+                wave.size * 1.3,
+                wave.size * 1.3
+            );
+        }
+    }
+
+    function megaDrawDebris() {
+        if (!megaActive("megaDebris")) {
+            return;
+        }
+
+        const amount = Math.min(
+            52,
+            18 + megaCount("megaDebris") * 5
+        );
+
+        for (let i = 0; i < amount; i++) {
+            const x =
+                (i * 97 +
+                    megaMatchClock * (92 + i * 3)) %
+                viewportWidth;
+
+            const y =
+                (i * 61 +
+                    megaMatchClock * (140 + i * 4)) %
+                viewportHeight;
+
+            const size = 5 + (i % 5) * 3;
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(megaMatchClock * (i % 2 ? 2 : -2));
+            ctx.fillStyle = i % 2 ? "#777777" : "#aaaaaa";
+            ctx.fillRect(-size / 2, -size / 2, size, size);
+            ctx.restore();
+        }
+    }
+
+    function megaDrawCrossfire() {
+        if (!megaActive("megaCrossfire")) {
+            return;
+        }
+
+        const count = Math.min(
+            6,
+            2 + megaCount("megaCrossfire")
+        );
+
+        ctx.fillStyle =
+            Math.sin(megaMatchClock * 7) > 0 ? "#aaaaaa" : "#555555";
+
+        for (let i = 0; i < count; i++) {
+            const y =
+                (i + 1) * viewportHeight / (count + 1) +
+                Math.sin(megaMatchClock * 2 + i * 2) *
+                    viewportHeight * 0.09;
+
+            ctx.fillRect(0, y - 2, viewportWidth, 4);
+        }
+    }
+
+    function megaDrawBlackout() {
+        if (!megaActive("megaBlackout")) {
+            return;
+        }
+
+        const panelWidth = viewportWidth * 0.18;
+        const spacing = viewportWidth / 5;
+        const slide =
+            (megaMatchClock * 130) %
+            (viewportWidth + panelWidth);
+
+        ctx.fillStyle = "#000000";
+
+        for (let i = 0; i < 4; i++) {
+            let x = i * spacing + slide;
+
+            while (x > viewportWidth) {
+                x -= viewportWidth + panelWidth;
+            }
+
+            ctx.globalAlpha = 0.3;
+            ctx.fillRect(x, 0, panelWidth, viewportHeight);
+        }
+
+        ctx.globalAlpha = 1;
+    }
+
+    function megaDrawTwinWalls() {
+        if (!megaActive("megaTwinWalls")) {
+            return;
+        }
+
+        const centers = [
+            viewportWidth * 0.34,
+            viewportWidth * 0.66
+        ];
+
+        ctx.fillStyle = "#dddddd";
+
+        centers.forEach((center, index) => {
+            const gap = megaWallGap(index);
+
+            ctx.fillRect(center - 4, 0, 8, gap.top);
+            ctx.fillRect(
+                center - 4,
+                gap.bottom,
+                8,
+                viewportHeight - gap.bottom
+            );
+        });
+    }
+
+    function megaDrawPaddleChomper() {
+        if (!megaActive("megaPaddleChomp")) {
+            return;
+        }
+
+        const targetRight = Math.sin(megaMatchClock * 0.55) > 0;
+        const paddle = targetRight ? paddleTwo : paddleOne;
+        const open = Math.sin(megaMatchClock * 13) * 12;
+        const x = targetRight
+            ? paddle.x - 42
+            : paddle.x + paddle.width + 42;
+        const y =
+            viewportHeight / 2 +
+            Math.sin(megaMatchClock * 2.5) *
+                viewportHeight * 0.34;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(targetRight ? -1 : 1, 1);
+
+        ctx.fillStyle = "#666666";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3;
+
+        ctx.beginPath();
+        ctx.moveTo(-30, -28);
+        ctx.lineTo(20, -32);
+        ctx.lineTo(42, -12);
+        ctx.lineTo(22, 0);
+        ctx.lineTo(42, 12 + open);
+        ctx.lineTo(20, 32);
+        ctx.lineTo(-30, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+
+        for (let i = 0; i < 5; i++) {
+            ctx.beginPath();
+            ctx.moveTo(11 + i * 7, -3);
+            ctx.lineTo(15 + i * 7, 7 + open);
+            ctx.lineTo(19 + i * 7, -3);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function megaDrawSharkBiteMarks() {
+        const biteCounts = [
+            { paddle: paddleOne, bites: megaPaddleBiteOne },
+            { paddle: paddleTwo, bites: megaPaddleBiteTwo }
+        ];
+
+        for (const entry of biteCounts) {
+            if (entry.bites <= 0) {
+                continue;
+            }
+
+            const top = currentPaddleTop(entry.paddle);
+            const height = currentPaddleHeight(entry.paddle);
+            const notchSize = Math.max(5, entry.paddle.width * 0.55);
+
+            ctx.fillStyle = "#050505";
+
+            const count = Math.min(14, entry.bites);
+
+            for (let i = 0; i < count; i++) {
+                const y =
+                    top +
+                    ((i * 41 + 13) % Math.max(1, height));
+
+                ctx.beginPath();
+                ctx.moveTo(entry.paddle.x, y - notchSize);
+                ctx.lineTo(entry.paddle.x + notchSize, y);
+                ctx.lineTo(entry.paddle.x, y + notchSize);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+    }
+
+    function megaDrawAllEffects() {
+        megaDrawMeteors();
+        megaDrawBlackHole();
+        megaDrawTide();
+        megaDrawBumpers();
+        megaDrawLasers();
+        megaDrawTornado();
+        megaDrawShockwaves();
+        megaDrawDebris();
+        megaDrawCrossfire();
+        megaDrawBlackout();
+        megaDrawTwinWalls();
+        megaDrawPaddleChomper();
+        megaDrawSharkBiteMarks();
+
+        if (megaActive("megaSharks")) {
+            const sharkCount = Math.min(
+                10,
+                2 + megaCount("megaSharks") * 2
+            );
+
+            for (let i = 0; i < sharkCount; i++) {
+                megaDrawShark(megaCurrentShark(i));
+            }
+        }
+    }
+
+    /*
+     * The original spotlight made most of the game difficult to see.
+     * This replacement keeps the event active but limits the dark overlay.
+     */
+    drawSpotlightMask = function() {
+        if (!active("spotlight")) {
+            return;
+        }
+
+        const target = balls[0] || {
+            x: viewportWidth / 2,
+            y: viewportHeight / 2,
+            size: 12
+        };
+
+        const openingSize = Math.min(
+            Math.max(240, Math.min(viewportWidth, viewportHeight) * 0.62),
+            Math.max(viewportWidth, viewportHeight)
+        );
+
+        const x = megaLimit(
+            target.x + target.size / 2 - openingSize / 2,
+            0,
+            Math.max(0, viewportWidth - openingSize)
+        );
+
+        const y = megaLimit(
+            target.y + target.size / 2 - openingSize / 2,
+            0,
+            Math.max(0, viewportHeight - openingSize)
+        );
+
+        ctx.save();
+        ctx.globalAlpha = 0.32;
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+        ctx.clearRect(x, y, openingSize, openingSize);
+        ctx.restore();
+
+        // Keep the score, paddles, and ball visible through the effect.
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.fillStyle = "#ffffff";
+
+        for (const ball of balls) {
+            ctx.fillRect(ball.x, ball.y, ball.size, ball.size);
+        }
+
+        ctx.restore();
+    };
+
+    /*
+     * Tunnel remains visible as an effect but no longer hides most of the field.
+     */
+    drawTunnelMask = function() {
+        if (!active("tunnel")) {
+            return;
+        }
+
+        const opening = Math.max(
+            190,
+            Math.min(viewportWidth, viewportHeight) * 0.65
+        );
+
+        const centerX =
+            viewportWidth / 2 +
+            Math.sin(megaMatchClock * 0.8) * viewportWidth * 0.08;
+
+        const centerY =
+            viewportHeight / 2 +
+            Math.cos(megaMatchClock * 0.9) * viewportHeight * 0.08;
+
+        ctx.save();
+        ctx.globalAlpha = 0.2;
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+        ctx.clearRect(
+            centerX - opening / 2,
+            centerY - opening / 2,
+            opening,
+            opening
+        );
+        ctx.restore();
+    };
+
+    /*
+     * Make the decorative center line darker so it does not resemble a wall.
+     */
+    drawBackground = function() {
+        megaOriginalDrawBackground();
+
+        ctx.fillStyle = "#171717";
+        ctx.fillRect(
+            viewportWidth / 2 - 1,
+            0,
+            2,
+            viewportHeight
+        );
+    };
+
+    /*
+     * Draw stationary white square Pong-ball ghosts over the game.
+     * These decoys never enter the physics or scoring arrays.
+     */
+    function megaDrawStationaryGhostBalls() {
+        if (megaStaticGhostBalls.length === 0) {
+            return;
+        }
+
+        ctx.fillStyle = "#ffffff";
+
+        for (const ghost of megaStaticGhostBalls) {
+            ctx.fillRect(
+                ghost.x,
+                ghost.y,
+                ghost.size,
+                ghost.size
+            );
+        }
+    }
+
+    /*
+     * Extend the existing game loop. Original functions remain in place.
+     */
+    updateGame = function(deltaTime) {
+        megaOriginalUpdateGame(deltaTime);
+
+        if (gameState === "playing") {
+            megaUpdate(deltaTime);
+        }
+    };
+
+    /*
+     * Retain original ball physics, then resolve any new Mega Chaos wall
+     * crossed during that update. The collision works left-to-right and
+     * right-to-left, for every ball.
+     */
+    moveBall = function(ball, deltaTime, ballIndex) {
+        const oldX = ball.x;
+        const oldY = ball.y;
+
+        megaOriginalMoveBall(ball, deltaTime, ballIndex);
+
+        if (gameState === "playing" && active("megaTwinWalls")) {
+            for (let index = 0; index < 2; index++) {
+                const center = index === 0
+                    ? viewportWidth * 0.34
+                    : viewportWidth * 0.66;
+
+                const gap = megaWallGap(index);
                 const insideGap =
                     ball.y + ball.size > gap.top &&
                     ball.y < gap.bottom;
 
-                if (insideGap) continue;
+                if (insideGap) {
+                    continue;
+                }
+
+                const movingRight = ball.x > oldX;
+                const movingLeft = ball.x < oldX;
+
+                const crossedFromLeft =
+                    movingRight &&
+                    oldX + ball.size <= center &&
+                    ball.x + ball.size >= center;
+
+                const crossedFromRight =
+                    movingLeft &&
+                    oldX >= center &&
+                    ball.x <= center;
 
                 if (
-                    ball.dx > 0 &&
-                    ball.x < centerX &&
-                    ball.x + ball.size >= centerX
+                    crossedFromLeft &&
+                    megaMayHitBall(ball, `wall-cross-${index}`, 0.25)
                 ) {
-                    ball.x = centerX - ball.size;
+                    ball.x = center - ball.size;
                     ball.dx = -Math.abs(ball.dx);
                 } else if (
-                    ball.dx < 0 &&
-                    ball.x > centerX &&
-                    ball.x <= centerX
+                    crossedFromRight &&
+                    megaMayHitBall(ball, `wall-cross-${index}`, 0.25)
                 ) {
-                    ball.x = centerX;
+                    ball.x = center;
                     ball.dx = Math.abs(ball.dx);
                 }
             }
         }
-
-        function applyBallForces(ball, deltaTime, ballIndex) {
-            if (active("gravity")) {
-                const strength = 1.3 + stack("gravity") * 0.38;
-                ball.dy +=
-                    (viewportHeight / 2 - (ball.y + ball.size / 2)) *
-                    strength *
-                    deltaTime;
-            }
-
-            if (active("hyperGravity")) {
-                const strength = 0.9 + stack("hyperGravity") * 0.3;
-                ball.dx +=
-                    (viewportWidth / 2 - ball.x) *
-                    strength *
-                    deltaTime;
-                ball.dy +=
-                    (viewportHeight / 2 - ball.y) *
-                    strength *
-                    deltaTime;
-            }
-
-            if (active("curve")) {
-                ball.dy +=
-                    Math.sin(
-                        ball.age * (5 + stack("curve")) +
-                        ball.phase +
-                        ballIndex
-                    ) *
-                    viewportHeight *
-                    (0.18 + stack("curve") * 0.035) *
-                    deltaTime;
-            }
-
-            if (active("zigzag")) {
-                const wave = Math.sin(
-                    ball.age * (7 + stack("zigzag") * 1.5) +
-                    ball.phase
-                );
-
-                ball.dy += wave *
-                    (260 + stack("zigzag") * 100) *
-                    deltaTime;
-            }
-
-            if (active("magnet")) {
-                for (const paddle of [paddleOne, paddleTwo]) {
-                    if (Math.abs(ball.x - paddle.x) < viewportWidth * 0.28) {
-                        const pull = paddleCenter(paddle) -
-                            (ball.y + ball.size / 2);
-
-                        ball.dy += pull *
-                            (0.8 + stack("magnet") * 0.35) *
-                            deltaTime;
-                    }
-                }
-            }
-
-            if (active("megaOrbit")) {
-                const cx = viewportWidth / 2;
-                const cy = viewportHeight / 2;
-                const dx = ball.x - cx;
-                const dy = ball.y - cy;
-                const radius = Math.max(100, Math.hypot(dx, dy));
-                const force = (0.25 + stack("megaOrbit") * 0.12) * deltaTime;
-
-                ball.dx += (-dy / radius) * radius * force;
-                ball.dy += (dx / radius) * radius * force;
-            }
-
-            if (active("mirror")) {
-                // A gentle vertical toggle-effect keeps the visual flip playable.
-                if (Math.floor(ball.age * (1 + stack("mirror") * 0.25)) % 2 === 1) {
-                    ball.dy += Math.sign(ball.dy || 1) * 40 * deltaTime;
-                }
-            }
-
-            if (active("megaSpeed")) {
-                const speed = Math.hypot(ball.dx, ball.dy);
-                const cap = 3000;
-                if (speed > cap) {
-                    ball.dx *= cap / speed;
-                    ball.dy *= cap / speed;
-                }
-            }
-        }
-
-        function updateBallSize(ball) {
-            ball.size = currentBallSize();
-        }
-
-        function updateBallTrail(ball) {
-            if (!active("echo")) {
-                ball.trail.length = 0;
-                return;
-            }
-
-            ball.trail.push({ x: ball.x, y: ball.y });
-            const maximumTrailLength = Math.min(50, 8 + stack("echo") * 4);
-
-            if (ball.trail.length > maximumTrailLength) {
-                ball.trail.shift();
-            }
-        }
-
-        function moveBall(ball, deltaTime, ballIndex) {
-            ball.age += deltaTime;
-
-            // Slow, gradual rally acceleration. No chaos event reduces speed.
-            let speed = Math.hypot(ball.dx, ball.dy);
-            const acceleration = 0.018 + stack("surge") * 0.001;
-            const newSpeed = Math.min(2600, speed * (1 + acceleration * deltaTime));
-            const speedRatio = newSpeed / Math.max(speed, 1);
-
-            ball.dx *= speedRatio;
-            ball.dy *= speedRatio;
-
-            applyBallForces(ball, deltaTime, ballIndex);
-            updateBallSize(ball);
-            updateBallTrail(ball);
-
-            const approximateSpeed = Math.hypot(ball.dx, ball.dy);
-            const substeps = clamp(
-                Math.ceil(approximateSpeed * deltaTime / 7),
-                1,
-                48
-            );
-
-            const substepTime = deltaTime / substeps;
-
-            for (let step = 0; step < substeps; step++) {
-                ball.lastPaddleHit = -1;
-                ball.x += ball.dx * substepTime;
-                ball.y += ball.dy * substepTime;
-
-                const bounds = movingArenaBounds();
-
-                if (ball.y <= bounds.top) {
-                    ball.y = bounds.top;
-                    ball.dy = Math.abs(ball.dy);
-                } else if (ball.y + ball.size >= bounds.bottom) {
-                    ball.y = bounds.bottom - ball.size;
-                    ball.dy = -Math.abs(ball.dy);
-                }
-
-                collideWithWalls(ball);
-
-                if (ball.dx < 0) {
-                    const leftPaddle =
-                        paddleOne.controlSide === "left"
-                            ? paddleOne
-                            : paddleTwo;
-
-                    collideWithPaddle(ball, leftPaddle, 1);
-                } else {
-                    const rightPaddle =
-                        paddleOne.controlSide === "right"
-                            ? paddleOne
-                            : paddleTwo;
-
-                    collideWithPaddle(ball, rightPaddle, -1);
-                }
-
-                if (ball.x + ball.size < 0 || ball.x > viewportWidth) {
-                    handleBallExit(ball);
-                    return;
-                }
-            }
-        }
-
-        function updateParticles(deltaTime) {
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const particle = particles[i];
-
-                particle.x += particle.vx * deltaTime;
-                particle.y += particle.vy * deltaTime;
-                particle.life -= deltaTime;
-
-                if (particle.life <= 0 ||
-                    particle.x < -50 ||
-                    particle.x > viewportWidth + 50 ||
-                    particle.y < -50 ||
-                    particle.y > viewportHeight + 50) {
-                    particles.splice(i, 1);
-                }
-            }
-
-            const rainStacks = stack("rain");
-            const stormStacks = stack("storm");
-            const megaStormStacks = stack("megaStorm");
-
-            const spawnCount = Math.min(
-                28,
-                rainStacks * 2 +
-                stormStacks * 3 +
-                megaStormStacks * 7
-            );
-
-            for (let i = 0; i < spawnCount && particles.length < maxParticles; i++) {
-                const mega = megaStormStacks > 0;
-
-                particles.push({
-                    x: Math.random() * viewportWidth,
-                    y: mega ? Math.random() * viewportHeight : -16,
-                    vx: (Math.random() - 0.5) * (mega ? 850 : 300),
-                    vy: mega
-                        ? (Math.random() - 0.5) * 750
-                        : 350 + Math.random() * 550,
-                    size: 4 + Math.random() * (mega ? 18 : 12),
-                    life: 2.5 + Math.random() * 3
-                });
-            }
-        }
-
-        function updateGame(deltaTime) {
-            if (gameState !== "playing") return;
-
-            matchTime += deltaTime;
-
-            if (chaosEnabled) {
-                eventTimer -= deltaTime;
-
-                if (eventTimer <= 0) {
-                    triggerChaosEvent();
-                    eventTimer = 6 + Math.random() * 6;
-                }
-            }
-
-            movePaddles(deltaTime);
-            updateParticles(deltaTime);
-
-            // Each ball moves and scores independently. Duplicates are retained.
-            for (let i = 0; i < balls.length; i++) {
-                moveBall(balls[i], deltaTime, i);
-
-                if (gameState !== "playing") break;
-            }
-
-            let maxSpeedRatio = 1;
-
-            for (const ball of balls) {
-                maxSpeedRatio = Math.max(
-                    maxSpeedRatio,
-                    Math.hypot(ball.dx, ball.dy) / startingSpeed()
-                );
-            }
-
-            highestBallSpeed = maxSpeedRatio;
-            speedIndicator.textContent =
-                `Balls: ${balls.length} · Speed ×${highestBallSpeed.toFixed(2)}`;
-        }
-
-        function drawBackground() {
-            ctx.fillStyle = "#050505";
-            ctx.fillRect(
-                -viewportWidth,
-                -viewportHeight,
-                viewportWidth * 3,
-                viewportHeight * 3
-            );
-
-            ctx.fillStyle = "#282828";
-            ctx.fillRect(
-                viewportWidth / 2 - 1,
-                0,
-                2,
-                viewportHeight
-            );
-        }
-
-        function drawMovingWalls() {
-            const centers = [];
-
-            if (active("walls")) centers.push(viewportWidth / 2);
-            if (active("megaWall")) {
-                centers.push(viewportWidth * 0.34);
-                centers.push(viewportWidth * 0.66);
-            }
-
-            ctx.fillStyle = "#eeeeee";
-
-            centers.forEach((center, index) => {
-                const gap = movingWallGap(center, index);
-
-                ctx.fillRect(center - 5, 0, 10, gap.top);
-                ctx.fillRect(
-                    center - 5,
-                    gap.bottom,
-                    10,
-                    viewportHeight - gap.bottom
-                );
-            });
-        }
-
-        function drawArenaEdges() {
-            if (!active("arena")) return;
-
-            const bounds = movingArenaBounds();
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, bounds.top - 3, viewportWidth, 4);
-            ctx.fillRect(0, bounds.bottom - 1, viewportWidth, 4);
-        }
-
-        function drawPaddles() {
-            ctx.fillStyle = "#f4f4f4";
-
-            for (const paddle of [paddleOne, paddleTwo]) {
-                let x = paddle.x;
-                let y = currentPaddleTop(paddle);
-
-                if (active("megaPaddles")) {
-                    x += Math.sin(matchTime * 15 + paddle.x) *
-                        Math.min(14, stack("megaPaddles") * 4);
-                }
-
-                ctx.fillRect(
-                    x,
-                    y,
-                    paddle.width,
-                    currentPaddleHeight(paddle)
-                );
-            }
-        }
-
-        function drawParticles() {
-            ctx.fillStyle = "#777777";
-
-            for (const particle of particles) {
-                ctx.fillRect(
-                    particle.x,
-                    particle.y,
-                    particle.size,
-                    particle.size
-                );
-            }
-        }
-
-        function drawTrails() {
-            for (const ball of balls) {
-                for (let i = 0; i < ball.trail.length; i++) {
-                    const point = ball.trail[i];
-                    ctx.fillStyle = i % 2 === 0 ? "#777777" : "#444444";
-                    ctx.fillRect(
-                        point.x,
-                        point.y,
-                        ball.size * 0.68,
-                        ball.size * 0.68
-                    );
-                }
-            }
-        }
-
-        function drawBalls() {
-            const blinkPeriod = Math.max(38, 110 - stack("blink") * 10);
-            const blinkVisible =
-                !active("blink") ||
-                Math.floor(performance.now() / blinkPeriod) % 2 === 0;
-
-            if (blinkVisible) {
-                ctx.fillStyle = "#ffffff";
-
-                for (const ball of balls) {
-                    ctx.fillRect(ball.x, ball.y, ball.size, ball.size);
-                }
-            }
-
-            if (active("decoy")) {
-                ctx.fillStyle = "#777777";
-
-                for (const ball of balls) {
-                    const offset =
-                        Math.sin(performance.now() / 90 + ball.age) * 48;
-
-                    ctx.fillRect(
-                        ball.x + offset,
-                        ball.y + 48,
-                        ball.size * 0.78,
-                        ball.size * 0.78
-                    );
-
-                    ctx.fillRect(
-                        ball.x - offset,
-                        ball.y - 48,
-                        ball.size * 0.78,
-                        ball.size * 0.78
-                    );
-                }
-            }
-        }
-
-        function drawScores() {
-            ctx.textAlign = "center";
-            ctx.textBaseline = "top";
-            ctx.fillStyle = "#f4f4f4";
-            ctx.font =
-                `900 ${Math.max(32, Math.min(62, viewportWidth * 0.065))}px Arial, sans-serif`;
-
-            ctx.fillText(playerOneScore, viewportWidth * 0.25, 28);
-            ctx.fillText(playerTwoScore, viewportWidth * 0.75, 28);
-        }
-
-        function drawTunnelMask() {
-            if (!active("tunnel")) return;
-
-            const size = Math.max(
-                100,
-                Math.min(viewportWidth, viewportHeight) *
-                (0.72 - Math.min(stack("tunnel"), 8) * 0.045)
-            );
-
-            const rotation = matchTime * (0.18 + stack("tunnel") * 0.04);
-
-            ctx.save();
-            ctx.translate(viewportWidth / 2, viewportHeight / 2);
-            ctx.rotate(rotation);
-            ctx.fillStyle = "#000000";
-            ctx.beginPath();
-            ctx.rect(
-                -viewportWidth,
-                -viewportHeight,
-                viewportWidth * 2,
-                viewportHeight * 2
-            );
-            ctx.rect(-size / 2, -size / 2, size, size);
-            ctx.fill("evenodd");
-            ctx.restore();
-        }
-
-        function drawSpotlightMask() {
-            if (!active("spotlight")) return;
-
-            const target = balls[0] || {
-                x: viewportWidth / 2,
-                y: viewportHeight / 2,
-                size: 12
-            };
-
-            const size = Math.min(
-                Math.max(150, Math.min(viewportWidth, viewportHeight) * 0.4),
-                Math.max(viewportWidth, viewportHeight)
-            );
-
-            const x = clamp(
-                target.x + target.size / 2 - size / 2,
-                0,
-                Math.max(0, viewportWidth - size)
-            );
-
-            const y = clamp(
-                target.y + target.size / 2 - size / 2,
-                0,
-                Math.max(0, viewportHeight - size)
-            );
-
-            ctx.fillStyle = "#000000";
-            ctx.beginPath();
-            ctx.rect(0, 0, viewportWidth, viewportHeight);
-            ctx.rect(x, y, size, size);
-            ctx.fill("evenodd");
-        }
-
-        function drawMegaQuakeLines() {
-            if (!active("megaQuake")) return;
-
-            const count = Math.min(12, 3 + stack("megaQuake") * 2);
-            ctx.fillStyle = "#333333";
-
-            for (let i = 0; i < count; i++) {
-                const y = (
-                    Math.sin(matchTime * (8 + i) + i * 7) * 0.5 + 0.5
-                ) * viewportHeight;
-
-                ctx.fillRect(0, y, viewportWidth, 2);
-            }
-        }
-
-        function drawGame() {
-            ctx.save();
-
-            if (active("quake") || active("megaQuake") || active("jolt")) {
-                const power =
+    };
+
+    /*
+     * Increase Zigzag after the existing force behavior has run.
+     * Velocity magnitude stays the same during this directional change.
+     */
+    applyBallForces = function(ball, deltaTime, ballIndex) {
+        megaOriginalApplyBallForces(ball, deltaTime, ballIndex);
+        megaApplyZigzag(ball, deltaTime, ballIndex);
+        megaApplyForces(ball, deltaTime, ballIndex);
+    };
+
+    /*
+     * Add persistent bite damage to the existing paddle size calculation.
+     */
+    currentPaddleHeight = function(paddle) {
+        const normalHeight =
+            megaOriginalCurrentPaddleHeight(paddle);
+
+        const bites =
+            paddle === paddleOne
+                ? megaPaddleBiteOne
+                : megaPaddleBiteTwo;
+
+        return Math.max(
+            28,
+            normalHeight * Math.pow(0.91, bites)
+        );
+    };
+
+    /*
+     * Preserve the existing game renderer, then draw Mega Chaos over it.
+     */
+    drawGame = function() {
+        ctx.save();
+
+        if (active("quake") || megaActive("megaQuake")) {
+            const shake =
+                Math.min(
+                    34,
                     stack("quake") * 5 +
-                    stack("megaQuake") * 11 +
-                    stack("jolt") * 7;
-
-                const displacement = Math.min(38, power);
-                const pulse = active("megaQuake")
-                    ? 1 + Math.sin(matchTime * 22) * 0.5
-                    : 1;
-
-                ctx.translate(
-                    (Math.random() - 0.5) * displacement * pulse,
-                    (Math.random() - 0.5) * displacement * pulse
+                    megaCount("megaQuake") * 9
                 );
-            }
 
-            if (active("spin")) {
-                ctx.translate(viewportWidth / 2, viewportHeight / 2);
-                ctx.rotate(
-                    Math.sin(matchTime * 2.1) *
-                    Math.min(0.17, stack("spin") * 0.035)
-                );
-                ctx.translate(-viewportWidth / 2, -viewportHeight / 2);
-            }
+            const pulse = megaActive("megaQuake")
+                ? 1 + Math.sin(megaMatchClock * 21) * 0.5
+                : 1;
 
-            if (active("mirror")) {
-                ctx.translate(0, viewportHeight);
-                ctx.scale(1, -1);
-            }
-
-            drawBackground();
-            drawArenaEdges();
-            drawMovingWalls();
-            drawPaddles();
-            drawParticles();
-            drawTrails();
-            drawBalls();
-            drawScores();
-            drawMegaQuakeLines();
-            drawTunnelMask();
-            drawSpotlightMask();
-
-            ctx.restore();
+            ctx.translate(
+                (Math.random() - 0.5) * shake * pulse,
+                (Math.random() - 0.5) * shake * pulse
+            );
         }
 
-        function gameLoop(timestamp) {
-            const deltaTime = previousFrameTime
-                ? Math.min((timestamp - previousFrameTime) / 1000, 0.03)
-                : 1 / 60;
+        if (megaActive("megaReverseOrbit")) {
+            ctx.translate(
+                viewportWidth / 2,
+                viewportHeight / 2
+            );
 
-            previousFrameTime = timestamp;
-            updateGame(deltaTime);
-            drawGame();
+            ctx.rotate(
+                Math.sin(megaMatchClock * 1.1) *
+                Math.min(0.12, megaCount("megaReverseOrbit") * 0.025)
+            );
 
-            window.requestAnimationFrame(gameLoop);
+            ctx.translate(
+                -viewportWidth / 2,
+                -viewportHeight / 2
+            );
         }
 
-        botButton.addEventListener("click", () => {
-            startGame("bot");
-        });
+        megaOriginalDrawGame();
+        megaDrawAllEffects();
+        megaDrawStationaryGhostBalls();
 
-        twoPlayerButton.addEventListener("click", () => {
-            startGame("twoPlayer");
-        });
+        ctx.restore();
+    };
 
-        homeButton.addEventListener("click", returnToMenu);
+    /*
+     * Reset Mega Chaos timers and its animated objects for new matches.
+     * The existing start and menu functions still run.
+     */
+    startGame = function(nextMode) {
+        megaOriginalStartGame(nextMode);
+        megaResetMatchState();
+    };
 
-        fullscreenButton.addEventListener("click", async () => {
-            try {
-                if (!document.fullscreenElement) {
-                    await document.documentElement.requestFullscreen();
-                } else {
-                    await document.exitFullscreen();
-                }
-            } catch (error) {
-                console.warn("Fullscreen is unavailable:", error);
-            }
-        });
+    returnToMenu = function() {
+        megaOriginalReturnToMenu();
+        megaResetMatchState();
+    };
 
-        document.addEventListener("keydown", event => {
-            const key = event.key.toLowerCase();
+    /*
+     * Add continuous meteor motion and particle effects to the existing
+     * update cycle. Existing chaos and scoring behavior is preserved.
+     */
+    const megaOriginalUpdateParticles = updateParticles;
 
-            if (key === "arrowup" || key === "arrowdown" || key === " ") {
-                event.preventDefault();
-            }
+    updateParticles = function(deltaTime) {
+        megaOriginalUpdateParticles(deltaTime);
 
-            keys[key] = true;
+        megaUpdateMeteors(deltaTime);
+        megaUpdateShockwaves(deltaTime);
+        megaUpdateDebris(deltaTime);
+    };
 
-            if (key === "escape" && gameState !== "menu") {
-                returnToMenu();
-            }
-        });
+    /*
+     * Add a little extra paddle motion for Paddle Mutiny. It never removes
+     * keyboard movement; it adds a permanent animated interference effect.
+     */
+    const megaOriginalMovePaddles = movePaddles;
 
-        document.addEventListener("keyup", event => {
-            keys[event.key.toLowerCase()] = false;
-        });
+    movePaddles = function(deltaTime) {
+        megaOriginalMovePaddles(deltaTime);
 
-        window.addEventListener("blur", () => {
-            for (const key of Object.keys(keys)) {
-                keys[key] = false;
-            }
-        });
+        if (!megaActive("megaPaddleMutiny")) {
+            return;
+        }
 
-        window.addEventListener("resize", resizeCanvas);
+        const strength = Math.min(
+            210,
+            70 + megaCount("megaPaddleMutiny") * 24
+        );
 
-        resizeCanvas();
-        window.requestAnimationFrame(gameLoop);
-    </script>
-</body>
-</html>
+        paddleOne.y +=
+            Math.sin(megaMatchClock * 13.5) *
+            strength *
+            deltaTime;
+
+        paddleTwo.y +=
+            Math.cos(megaMatchClock * 12.2) *
+            strength *
+            deltaTime;
+
+        paddleOne.y = megaLimit(
+            paddleOne.y,
+            0,
+            viewportHeight - paddleOne.height
+        );
+
+        paddleTwo.y = megaLimit(
+            paddleTwo.y,
+            0,
+            viewportHeight - paddleTwo.height
+        );
+    };
+
+    /*
+     * Spawn stationary white Pong-ball decoys from the normal Echo trail.
+     * The objects remain fixed where they were created and do not collide.
+     */
+    const megaOriginalUpdateGameWithGhosts = updateGame;
+
+    updateGame = function(deltaTime) {
+        megaOriginalUpdateGameWithGhosts(deltaTime);
+
+        if (gameState === "playing") {
+            megaUpdateGhostBalls(deltaTime);
+        }
+    };
+
+    /*
+     * Additional obstacle collision pass:
+     * sharks, meteors, bumpers, lasers, shockwaves, twin walls.
+     */
+    const megaOriginalUpdateGameWithHazards = updateGame;
+
+    updateGame = function(deltaTime) {
+        megaOriginalUpdateGameWithHazards(deltaTime);
+
+        if (gameState !== "playing") {
+            return;
+        }
+
+        megaCheckSharkBallHits();
+        megaCheckSharkPaddleHits();
+        megaCheckPaddleChomper();
+        megaCheckMeteorHits();
+        megaCheckBumperHits();
+        megaCheckLaserHits();
+        megaCheckShockwaves();
+    };
+
+    /*
+     * Keep the stationary ghost balls rendered after all normal drawing,
+     * including the original spotlight and tunnel rendering.
+     */
+    const megaOriginalDrawGameWithGhosts = drawGame;
+
+    drawGame = function() {
+        megaOriginalDrawGameWithGhosts();
+
+        if (gameState === "playing") {
+            megaDrawStationaryGhostBalls();
+        }
+    };
+
+    /*
+     * Draw the moving paddle monster alongside the shark pack.
+     */
+    const megaOriginalDrawGameWithChomper = drawGame;
+
+    drawGame = function() {
+        megaOriginalDrawGameWithChomper();
+
+        if (gameState !== "playing") {
+            return;
+        }
+
+        ctx.save();
+        megaDrawPaddleChomper();
+        ctx.restore();
+    };
+
+    /*
+     * Ensure Mega Speed applies to future balls, not only balls already on screen.
+     */
+    createBall = function(direction = 1, source = null) {
+        const ball = megaOriginalCreateBall(direction, source);
+
+        if (megaCount("megaSpeed") > 0) {
+            const multiplier = Math.pow(
+                1.55,
+                Math.min(megaCount("megaSpeed"), 4)
+            );
+
+            ball.dx *= multiplier;
+            ball.dy *= multiplier;
+        }
+
+        return ball;
+    };
+
+    /*
+     * Avoid extra event timers carrying across page visibility changes.
+     */
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && gameState === "playing") {
+            previousFrameTime = performance.now();
+        }
+    });
+
+    /*
+     * Initialize a random mega event delay.
+     * The first event appears 40–50 seconds after starting a match.
+     */
+    megaEventCountdown = megaNextEventDelay();
+</script>
