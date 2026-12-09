@@ -3,213 +3,361 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Octagon Snake — 2 Player</title>
+  <meta name="theme-color" content="#101110" />
+  <title>Snake — Two Player</title>
   <style>
     :root {
-      color-scheme: light;
-      --ink: #111;
-      --paper: #f3f3f1;
-      --white: #fff;
-      --gray: #dededb;
-      --muted: #686865;
+      color-scheme: dark;
+      --bg: #101110;
+      --panel: rgba(25, 27, 25, .88);
+      --line: rgba(255, 255, 255, .09);
+      --text: #ededeb;
+      --muted: #898c88;
+      --p1: #f0f0ec;
+      --p2: #858984;
+      --accent: #d7d9d3;
     }
 
     * { box-sizing: border-box; }
 
-    body {
-      min-height: 100vh;
+    html, body {
+      width: 100%;
+      height: 100%;
       margin: 0;
-      padding: 28px 16px;
-      display: grid;
-      place-items: center;
-      color: var(--ink);
-      background: var(--paper);
-      font-family: system-ui, sans-serif;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
-    .game {
-      width: min(94vw, 600px);
+    button { font: inherit; }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.035), transparent 58%),
+        var(--bg);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .topbar {
+      position: absolute;
+      z-index: 2;
+      top: max(22px, env(safe-area-inset-top));
+      left: max(26px, env(safe-area-inset-left));
+      right: max(26px, env(safe-area-inset-right));
       display: flex;
-      align-items: end;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 14px;
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      border: 1px solid #dfe0db;
+      border-radius: 50%;
+      box-shadow: 0 0 16px rgba(255,255,255,.18);
     }
 
     h1 {
       margin: 0;
-      font-size: clamp(30px, 7vw, 46px);
-      letter-spacing: -.07em;
+      color: #e8e9e5;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .16em;
+      text-transform: uppercase;
     }
 
     .scores {
       display: flex;
-      gap: 20px;
-      font-size: 11px;
-      text-align: right;
+      gap: 9px;
+    }
+
+    .score-card {
+      min-width: 90px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+    }
+
+    .score-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .12em;
       text-transform: uppercase;
+    }
+
+    .score-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--p1);
+    }
+
+    .score-dot.p2 { background: var(--p2); }
+
+    .score-value {
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .bottom-bar {
+      position: absolute;
+      z-index: 2;
+      right: max(26px, env(safe-area-inset-right));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: max(26px, env(safe-area-inset-left));
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      pointer-events: none;
+    }
+
+    .help {
+      color: #777b76;
+      font-size: 11px;
+      line-height: 1.8;
+      letter-spacing: .02em;
+      text-shadow: 0 1px 5px var(--bg);
+    }
+
+    .help strong {
+      color: #b7bab4;
+      font-weight: 600;
+    }
+
+    .game-status {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      color: var(--muted);
+      background: var(--panel);
+      font-size: 10px;
       letter-spacing: .1em;
-    }
-
-    .scores strong {
-      display: block;
-      margin-top: 3px;
-      font-size: 19px;
-      letter-spacing: 0;
-    }
-
-    .p1-score { color: #111; }
-    .p2-score { color: #555; }
-
-    .board-wrap {
-      position: relative;
-      overflow: hidden;
-      border: 2px solid var(--ink);
-      background: var(--white);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, .1);
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      aspect-ratio: 1;
+      text-transform: uppercase;
+      backdrop-filter: blur(12px);
     }
 
     .overlay {
       position: absolute;
+      z-index: 3;
       inset: 0;
       display: grid;
       place-items: center;
-      background: rgba(255, 255, 255, .87);
-      text-align: center;
+      padding: 24px;
+      background: rgba(10, 11, 10, .48);
+      backdrop-filter: blur(5px);
+      transition: opacity .25s ease, visibility .25s ease;
     }
 
     .overlay.hidden {
-      display: none;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
     }
 
-    .overlay-card {
-      padding: 20px;
-    }
-
-    .overlay-card p {
-      max-width: 310px;
-      margin: 0 0 18px;
-      line-height: 1.6;
-    }
-
-    .overlay-card .hint {
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    button {
-      min-height: 42px;
-      padding: 0 18px;
-      border: 1px solid var(--ink);
-      border-radius: 3px;
-      color: var(--white);
-      background: var(--ink);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    button:hover {
-      color: var(--ink);
-      background: var(--white);
-    }
-
-    .touch-controls {
-      display: flex;
-      justify-content: space-between;
-      gap: 20px;
-      margin-top: 16px;
-    }
-
-    .pad-group {
-      flex: 1;
+    .dialog {
+      width: min(390px, 100%);
+      padding: 34px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 7px;
+      background: rgba(24, 26, 24, .96);
+      box-shadow: 0 24px 90px rgba(0,0,0,.4);
       text-align: center;
     }
 
-    .pad-title {
-      margin-bottom: 7px;
-      color: var(--muted);
-      font-size: 10px;
+    .dialog-kicker {
+      margin: 0 0 12px;
+      color: #92958f;
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    .dialog h2 {
+      margin: 0;
+      color: #f1f1ed;
+      font-size: clamp(26px, 6vw, 36px);
+      font-weight: 500;
+      letter-spacing: -.055em;
+    }
+
+    .dialog-copy {
+      margin: 12px 0 23px;
+      color: #92958f;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .start-button {
+      min-width: 145px;
+      min-height: 42px;
+      padding: 0 19px;
+      border: 1px solid #e6e7e2;
+      border-radius: 4px;
+      color: #121312;
+      background: #e6e7e2;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: .12em;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+
+    .start-button:hover {
+      transform: translateY(-1px);
+      background: #fff;
+    }
+
+    .touch-controls {
+      position: absolute;
+      z-index: 2;
+      right: 12px;
+      bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px));
+      left: 12px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .pad-group {
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .pad-label {
+      margin-bottom: 5px;
+      color: #777b76;
+      font-size: 8px;
+      letter-spacing: .1em;
       text-transform: uppercase;
     }
 
     .pad {
       display: grid;
-      grid-template-columns: repeat(3, 42px);
-      grid-template-rows: repeat(3, 42px);
-      justify-content: center;
+      grid-template-columns: repeat(3, 35px);
+      grid-template-rows: repeat(3, 35px);
       gap: 3px;
     }
 
     .pad button {
-      min-height: 0;
-      width: 42px;
-      height: 42px;
+      width: 35px;
+      height: 35px;
       padding: 0;
-      color: var(--ink);
-      background: var(--white);
-      font-size: 17px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 4px;
+      color: #ddd;
+      background: rgba(25,27,25,.86);
+      font-size: 14px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .pad button:active {
-      color: var(--white);
-      background: var(--ink);
+      color: #111;
+      background: #e6e7e2;
     }
 
-    .empty {
+    .pad .empty {
       visibility: hidden;
+      pointer-events: none;
     }
 
-    @media (hover: hover) and (pointer: fine) {
-      .touch-controls { display: none; }
+    @media (pointer: coarse) {
+      .touch-controls { display: flex; }
+      .help { max-width: 40%; font-size: 9px; }
+      .bottom-bar { bottom: max(15px, env(safe-area-inset-bottom)); }
     }
 
-    @media (max-width: 420px) {
-      body { padding-inline: 10px; }
-      .pad { grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(3, 36px); }
-      .pad button { width: 36px; height: 36px; }
-      .touch-controls { gap: 8px; }
+    @media (max-width: 500px) {
+      .topbar {
+        top: max(14px, env(safe-area-inset-top));
+        right: 14px;
+        left: 14px;
+      }
+
+      .score-card {
+        min-width: 69px;
+        padding: 8px 9px;
+      }
+
+      .score-value { font-size: 17px; }
+      h1 { font-size: 11px; }
+      .brand { gap: 8px; }
+      .bottom-bar { right: 14px; left: 14px; }
+      .game-status { font-size: 8px; }
+      .dialog { padding: 28px 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="game">
+  <main class="screen">
+    <canvas id="board" aria-label="Two-player snake game on a square grid"></canvas>
+
     <header class="topbar">
-      <h1>Octagon Snake</h1>
-      <div class="scores">
-        <div class="p1-score">Player 1<strong id="score1">0</strong></div>
-        <div class="p2-score">Player 2<strong id="score2">0</strong></div>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Snake / Two Player</h1>
+      </div>
+
+      <div class="scores" aria-label="Scores">
+        <div class="score-card">
+          <div class="score-label"><span class="score-dot"></span>Player 01</div>
+          <div class="score-value" id="score1">00</div>
+        </div>
+        <div class="score-card">
+          <div class="score-label"><span class="score-dot p2"></span>Player 02</div>
+          <div class="score-value" id="score2">00</div>
+        </div>
       </div>
     </header>
 
-    <div class="board-wrap">
-      <canvas id="board" width="600" height="600" aria-label="Two-player octagon snake game"></canvas>
-      <div class="overlay" id="overlay">
-        <div class="overlay-card">
-          <p id="message">Two snakes. Eight directions. Don't crash.</p>
-          <button id="start">Start game</button>
-          <p class="hint">Player 1: WASD + Q/E/Z/C<br>Player 2: arrows + numpad 7/9/1/3</p>
-        </div>
+    <footer class="bottom-bar">
+      <div class="help">
+        <strong>P1</strong> WASD · Q/E/Z/C diagonals<br />
+        <strong>P2</strong> arrows · numpad 1/3/7/9 diagonals
       </div>
-    </div>
+      <div class="game-status" id="status">Ready</div>
+    </footer>
 
     <div class="touch-controls" aria-label="Touch controls">
       <div class="pad-group">
-        <div class="pad-title">Player 1</div>
+        <div class="pad-label">Player 01</div>
         <div class="pad">
           <button data-player="1" data-dir="NW" aria-label="Player 1 northwest">↖</button>
           <button data-player="1" data-dir="N" aria-label="Player 1 north">↑</button>
@@ -222,9 +370,8 @@
           <button data-player="1" data-dir="SE" aria-label="Player 1 southeast">↘</button>
         </div>
       </div>
-
       <div class="pad-group">
-        <div class="pad-title">Player 2</div>
+        <div class="pad-label">Player 02</div>
         <div class="pad">
           <button data-player="2" data-dir="NW" aria-label="Player 2 northwest">↖</button>
           <button data-player="2" data-dir="N" aria-label="Player 2 north">↑</button>
@@ -238,18 +385,30 @@
         </div>
       </div>
     </div>
+
+    <section class="overlay" id="overlay">
+      <div class="dialog">
+        <p class="dialog-kicker">Local multiplayer</p>
+        <h2 id="dialog-title">Two snakes.<br />One board.</h2>
+        <p class="dialog-copy" id="dialog-copy">
+          Eat the light. Avoid the edges, each other, and your own tail.
+        </p>
+        <button class="start-button" id="start">Start game</button>
+      </div>
+    </section>
   </main>
 
   <script>
     const canvas = document.getElementById("board");
     const ctx = canvas.getContext("2d");
     const overlay = document.getElementById("overlay");
-    const message = document.getElementById("message");
     const startButton = document.getElementById("start");
+    const dialogTitle = document.getElementById("dialog-title");
+    const dialogCopy = document.getElementById("dialog-copy");
+    const status = document.getElementById("status");
 
-    const cells = 20;
-    const cellSize = canvas.width / cells;
-    const stepDuration = 135;
+    const CELL = 28;
+    const STEP_MS = 125;
 
     const vectors = {
       N:  { x:  0, y: -1 },
@@ -262,152 +421,185 @@
       NW: { x: -1, y: -1 }
     };
 
-    let players;
-    let food;
+    let width = 0;
+    let height = 0;
+    let cols = 0;
+    let rows = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let players = [];
+    let food = null;
     let running = false;
-    let lastFrame = 0;
+    let lastTime = 0;
     let accumulator = 0;
-    let animationId;
+    let animationFrame = 0;
 
-    function copyParts(parts) {
-      return parts.map(part => ({ x: part.x, y: part.y }));
+    function copyCells(cells) {
+      return cells.map(cell => ({ x: cell.x, y: cell.y }));
     }
 
-    function makePlayer(number, parts, dir) {
+    function makePlayer(number, cells, direction, color) {
       return {
         number,
-        snake: parts,
-        motionFrom: copyParts(parts),
-        dir: { ...vectors[dir] },
-        nextDir: { ...vectors[dir] },
+        cells,
+        from: copyCells(cells),
+        direction: { ...vectors[direction] },
+        nextDirection: { ...vectors[direction] },
         score: 0,
-        alive: true
+        color
       };
     }
 
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cols = Math.max(12, Math.floor(width / CELL));
+      rows = Math.max(10, Math.floor(height / CELL));
+      offsetX = (width - cols * CELL) / 2;
+      offsetY = (height - rows * CELL) / 2;
+
+      if (players.length) resetGame();
+      else draw(1);
+    }
+
     function resetGame() {
+      const midX = Math.floor(cols / 2);
+      const midY = Math.floor(rows / 2);
+      const spread = Math.max(4, Math.floor(cols * 0.12));
+
       players = [
         makePlayer(1, [
-          { x: 4, y: 8 },
-          { x: 3, y: 8 },
-          { x: 2, y: 8 }
-        ], "E"),
+          { x: midX - spread, y: midY },
+          { x: midX - spread - 1, y: midY },
+          { x: midX - spread - 2, y: midY },
+          { x: midX - spread - 3, y: midY }
+        ], "E", "#f0f0ec"),
         makePlayer(2, [
-          { x: 15, y: 11 },
-          { x: 16, y: 11 },
-          { x: 17, y: 11 }
-        ], "W")
+          { x: midX + spread, y: midY },
+          { x: midX + spread + 1, y: midY },
+          { x: midX + spread + 2, y: midY },
+          { x: midX + spread + 3, y: midY }
+        ], "W", "#858984")
       ];
 
-      document.getElementById("score1").textContent = "0";
-      document.getElementById("score2").textContent = "0";
+      document.getElementById("score1").textContent = "00";
+      document.getElementById("score2").textContent = "00";
       placeFood();
       draw(1);
     }
 
     function placeFood() {
-      const occupied = players.flatMap(player => player.snake);
+      const occupied = players.flatMap(player => player.cells);
 
       do {
         food = {
-          x: Math.floor(Math.random() * cells),
-          y: Math.floor(Math.random() * cells)
+          x: Math.floor(Math.random() * cols),
+          y: Math.floor(Math.random() * rows)
         };
-      } while (occupied.some(part => part.x === food.x && part.y === food.y));
+      } while (occupied.some(cell => cell.x === food.x && cell.y === food.y));
     }
 
-    function octagonPath(x, y, size, cut) {
+    function drawGrid() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Square grid: every tile is a normal square cell.
       ctx.beginPath();
-      ctx.moveTo(x + cut, y);
-      ctx.lineTo(x + size - cut, y);
-      ctx.lineTo(x + size, y + cut);
-      ctx.lineTo(x + size, y + size - cut);
-      ctx.lineTo(x + size - cut, y + size);
-      ctx.lineTo(x + cut, y + size);
-      ctx.lineTo(x, y + size - cut);
-      ctx.lineTo(x, y + cut);
-      ctx.closePath();
-    }
-
-    function drawBoard() {
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      for (let y = 0; y < cells; y++) {
-        for (let x = 0; x < cells; x++) {
-          const inset = 2.5;
-          const px = x * cellSize + inset;
-          const py = y * cellSize + inset;
-          const tileSize = cellSize - inset * 2;
-
-          octagonPath(px, py, tileSize, tileSize * 0.27);
-          ctx.fillStyle = (x + y) % 2 === 0 ? "#f1f1ef" : "#e8e8e5";
-          ctx.fill();
-        }
+      for (let x = 0; x <= cols; x++) {
+        const px = offsetX + x * CELL;
+        ctx.moveTo(px, offsetY);
+        ctx.lineTo(px, offsetY + rows * CELL);
       }
+      for (let y = 0; y <= rows; y++) {
+        const py = offsetY + y * CELL;
+        ctx.moveTo(offsetX, py);
+        ctx.lineTo(offsetX + cols * CELL, py);
+      }
+      ctx.strokeStyle = "rgba(230, 233, 227, .045)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // A restrained board boundary.
+      ctx.strokeStyle = "rgba(230, 233, 227, .11)";
+      ctx.strokeRect(offsetX + .5, offsetY + .5, cols * CELL - 1, rows * CELL - 1);
     }
 
-    function drawFood() {
-      const inset = 7;
-      const x = food.x * cellSize + inset;
-      const y = food.y * cellSize + inset;
-      const size = cellSize - inset * 2;
+    function drawFood(time) {
+      if (!food) return;
+      const pulse = 1 + Math.sin(time / 300) * .08;
+      const cx = offsetX + (food.x + .5) * CELL;
+      const cy = offsetY + (food.y + .5) * CELL;
 
-      octagonPath(x, y, size, size * 0.28);
-      ctx.fillStyle = "#111";
-      ctx.fill();
-
-      const center = cellSize / 2;
+      ctx.save();
+      ctx.shadowColor = "rgba(245, 246, 240, .6)";
+      ctx.shadowBlur = 16;
       ctx.beginPath();
-      ctx.arc(food.x * cellSize + center, food.y * cellSize + center, 3, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 4.2 * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = "#f4f4ef";
+      ctx.fill();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 1.3, 0, Math.PI * 2);
       ctx.fillStyle = "#fff";
       ctx.fill();
     }
 
     function drawPlayer(player, progress) {
-      const isPlayerOne = player.number === 1;
-      const fill = isPlayerOne ? "#111" : "#fff";
-      const stroke = "#111";
-
-      player.snake.forEach((part, index) => {
-        const from = player.motionFrom[index] || part;
-        const x = from.x + (part.x - from.x) * progress;
-        const y = from.y + (part.y - from.y) * progress;
-        const inset = index === 0 ? 3.5 : 4.5;
-        const px = x * cellSize + inset;
-        const py = y * cellSize + inset;
-        const size = cellSize - inset * 2;
-
-        octagonPath(px, py, size, size * 0.27);
-        ctx.fillStyle = fill;
-        ctx.fill();
-        ctx.lineWidth = index === 0 ? 2 : 1.5;
-        ctx.strokeStyle = stroke;
-        ctx.stroke();
-
-        if (index === 0) {
-          drawEyes(player, x, y, isPlayerOne);
-        }
+      const points = player.cells.map((cell, index) => {
+        const from = player.from[index] || cell;
+        return {
+          x: offsetX + (from.x + (cell.x - from.x) * progress + .5) * CELL,
+          y: offsetY + (from.y + (cell.y - from.y) * progress + .5) * CELL
+        };
       });
-    }
 
-    function drawEyes(player, x, y, isPlayerOne) {
-      const dir = player.dir;
-      const centerX = (x + 0.5) * cellSize;
-      const centerY = (y + 0.5) * cellSize;
-      const forwardX = dir.x * 4.3;
-      const forwardY = dir.y * 4.3;
-      const sideX = -dir.y * 4.2;
-      const sideY = dir.x * 4.2;
+      if (!points.length) return;
 
-      ctx.fillStyle = isPlayerOne ? "#fff" : "#111";
+      // Draw a continuous, rounded body rather than a stack of visible blocks.
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
 
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = CELL * .56;
+      ctx.strokeStyle = player.color;
+      ctx.shadowColor = player.number === 1
+        ? "rgba(255,255,255,.13)"
+        : "rgba(210,214,207,.10)";
+      ctx.shadowBlur = 9;
+      ctx.stroke();
+      ctx.restore();
+
+      const head = points[0];
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, CELL * .28, 0, Math.PI * 2);
+      ctx.fillStyle = player.color;
+      ctx.fill();
+
+      // Small contrasting eyes make each moving head easy to read.
+      const dir = player.direction;
+      const forwardX = dir.x * 4.2;
+      const forwardY = dir.y * 4.2;
+      const sideX = -dir.y * 3.2;
+      const sideY = dir.x * 3.2;
+
+      ctx.fillStyle = player.number === 1 ? "#181918" : "#f1f1ed";
       for (const side of [-1, 1]) {
         ctx.beginPath();
         ctx.arc(
-          centerX + forwardX + sideX * side,
-          centerY + forwardY + sideY * side,
-          1.5,
+          head.x + forwardX + sideX * side,
+          head.y + forwardY + sideY * side,
+          1.25,
           0,
           Math.PI * 2
         );
@@ -415,147 +607,135 @@
       }
     }
 
-    function draw(progress = 1) {
-      drawBoard();
-      drawFood();
+    function draw(progress = 1, time = 0) {
+      drawGrid();
+      drawFood(time);
       players.forEach(player => drawPlayer(player, progress));
     }
 
-    function samePosition(a, b) {
+    function sameCell(a, b) {
       return a.x === b.x && a.y === b.y;
     }
 
-    function willEat(player, head) {
-      return samePosition(head, food);
-    }
-
-    function isOutOfBounds(position) {
-      return position.x < 0 || position.x >= cells ||
-             position.y < 0 || position.y >= cells;
-    }
-
-    function collidesWithBody(head, parts, tailWillMove) {
-      const bodyEnd = tailWillMove ? parts.length - 1 : parts.length;
-      for (let i = 0; i < bodyEnd; i++) {
-        if (samePosition(head, parts[i])) return true;
-      }
-      return false;
-    }
-
-    function endGame() {
-      running = false;
-      cancelAnimationFrame(animationId);
-
-      const deadPlayers = players.filter(player => !player.alive);
-      if (deadPlayers.length === 2) {
-        message.textContent = "Both snakes crashed — it's a draw!";
-      } else {
-        const winner = deadPlayers[0].number === 1 ? 2 : 1;
-        message.textContent = `Player ${winner} wins!`;
-      }
-
-      startButton.textContent = "Play again";
-      overlay.classList.remove("hidden");
-    }
-
-    function advance() {
+    function moveOneStep() {
       players.forEach(player => {
-        player.dir = { ...player.nextDir };
+        player.direction = { ...player.nextDirection };
       });
 
       const heads = players.map(player => ({
-        x: player.snake[0].x + player.dir.x,
-        y: player.snake[0].y + player.dir.y
+        x: player.cells[0].x + player.direction.x,
+        y: player.cells[0].y + player.direction.y
       }));
 
-      const grows = players.map((player, index) => willEat(player, heads[index]));
+      const eating = players.map((player, index) => sameCell(heads[index], food));
 
-      const dead = players.map((player, index) => {
-        if (isOutOfBounds(heads[index])) return true;
+      const willDie = players.map((player, index) => {
+        const head = heads[index];
+        if (head.x < 0 || head.x >= cols || head.y < 0 || head.y >= rows) return true;
 
-        // The tail moves away unless that snake is eating this turn.
-        if (collidesWithBody(heads[index], player.snake, !grows[index])) return true;
+        // Tails vacate their cells this step, unless that snake is growing.
+        for (let i = 0; i < player.cells.length - (eating[index] ? 0 : 1); i++) {
+          if (sameCell(head, player.cells[i])) return true;
+        }
 
-        const opponent = players[1 - index];
-        if (collidesWithBody(heads[index], opponent.snake, !grows[1 - index])) return true;
+        const other = players[1 - index];
+        for (let i = 0; i < other.cells.length - (eating[1 - index] ? 0 : 1); i++) {
+          if (sameCell(head, other.cells[i])) return true;
+        }
 
-        // Both heads cannot occupy the same cell.
-        if (samePosition(heads[index], heads[1 - index])) return true;
+        // Head-on collision, including crossing paths.
+        if (sameCell(head, heads[1 - index])) return true;
+        const oldHead = player.cells[0];
+        const otherOldHead = other.cells[0];
+        if (sameCell(head, otherOldHead) && sameCell(heads[1 - index], oldHead)) return true;
 
         return false;
       });
 
-      players.forEach((player, index) => {
-        player.alive = !dead[index];
-      });
-
-      if (dead.some(Boolean)) {
-        endGame();
+      if (willDie[0] || willDie[1]) {
+        finishGame(willDie);
         return;
       }
 
       players.forEach((player, index) => {
-        const oldSnake = copyParts(player.snake);
-        player.motionFrom = player.snake.map((_, partIndex) => {
-          if (partIndex === 0) return oldSnake[0];
-          return oldSnake[Math.min(partIndex - 1, oldSnake.length - 1)];
+        const oldCells = copyCells(player.cells);
+
+        player.from = player.cells.map((_, partIndex) => {
+          return oldCells[Math.max(0, partIndex - 1)];
         });
 
-        player.snake.unshift(heads[index]);
+        player.cells.unshift(heads[index]);
 
-        if (grows[index]) {
+        if (eating[index]) {
           player.score++;
-          document.getElementById(`score${player.number}`).textContent = player.score;
+          document.getElementById(`score${player.number}`).textContent =
+            String(player.score).padStart(2, "0");
         } else {
-          player.snake.pop();
+          player.cells.pop();
         }
       });
 
-      if (grows.some(Boolean)) placeFood();
+      if (eating.some(Boolean)) placeFood();
     }
 
-    function frame(timestamp) {
+    function finishGame(willDie) {
+      running = false;
+      cancelAnimationFrame(animationFrame);
+      status.textContent = "Game over";
+
+      if (willDie[0] && willDie[1]) {
+        dialogTitle.innerHTML = "Both snakes<br />crashed.";
+        dialogCopy.textContent = "It's a draw. Ready for another round?";
+      } else {
+        const winner = willDie[0] ? 2 : 1;
+        dialogTitle.innerHTML = `Player ${winner}<br />wins.`;
+        dialogCopy.textContent = "Clean run. Want to play another round?";
+      }
+
+      startButton.textContent = "Play again";
+      overlay.classList.remove("hidden");
+      draw(1);
+    }
+
+    function frame(time) {
       if (!running) return;
 
-      if (!lastFrame) lastFrame = timestamp;
-      accumulator += Math.min(timestamp - lastFrame, 100);
-      lastFrame = timestamp;
+      if (!lastTime) lastTime = time;
+      const elapsed = Math.min(time - lastTime, 50);
+      lastTime = time;
+      accumulator += elapsed;
 
-      while (accumulator >= stepDuration) {
-        advance();
-        accumulator -= stepDuration;
+      while (accumulator >= STEP_MS) {
+        moveOneStep();
+        accumulator -= STEP_MS;
         if (!running) return;
       }
 
-      // Smoothly slide each octagon between grid positions.
-      const rawProgress = Math.min(accumulator / stepDuration, 1);
-      const progress = rawProgress * rawProgress * (3 - 2 * rawProgress);
-      draw(progress);
-
-      animationId = requestAnimationFrame(frame);
+      // Linear interpolation keeps the snake moving at a steady, smooth speed.
+      draw(accumulator / STEP_MS, time);
+      animationFrame = requestAnimationFrame(frame);
     }
 
     function startGame() {
-      cancelAnimationFrame(animationId);
+      cancelAnimationFrame(animationFrame);
       resetGame();
       running = true;
+      lastTime = 0;
       accumulator = 0;
-      lastFrame = 0;
+      status.textContent = "Playing";
       overlay.classList.add("hidden");
-      animationId = requestAnimationFrame(frame);
+      animationFrame = requestAnimationFrame(frame);
     }
 
     function setDirection(playerNumber, name) {
       if (!running) return;
-
       const player = players[playerNumber - 1];
-      const proposed = vectors[name];
-      if (!player || !proposed) return;
+      const next = vectors[name];
+      if (!player || !next) return;
 
-      // Don't let a snake reverse directly into itself.
-      if (proposed.x === -player.dir.x && proposed.y === -player.dir.y) return;
-
-      player.nextDir = { ...proposed };
+      // Prevent reversing directly into the snake.
+      if (next.x === -player.direction.x && next.y === -player.direction.y) return;
+      player.nextDirection = { ...next };
     }
 
     const playerOneKeys = {
@@ -565,34 +745,29 @@
 
     const playerTwoKeys = {
       ArrowUp: "N",
-      PageUp: "NE",
       ArrowRight: "E",
-      PageDown: "SE",
       ArrowDown: "S",
-      End: "SW",
       ArrowLeft: "W",
-      Home: "NW",
-      "8": "N",
-      "9": "NE",
-      "6": "E",
-      "3": "SE",
-      "2": "S",
-      "1": "SW",
-      "4": "W",
-      "7": "NW"
+      Numpad8: "N",
+      Numpad9: "NE",
+      Numpad6: "E",
+      Numpad3: "SE",
+      Numpad2: "S",
+      Numpad1: "SW",
+      Numpad4: "W",
+      Numpad7: "NW"
     };
 
     window.addEventListener("keydown", event => {
-      const key = event.key;
-      const lower = key.toLowerCase();
-      const p1Direction = playerOneKeys[lower];
-      const p2Direction = playerTwoKeys[key];
+      const key = event.key.toLowerCase();
+      const p1 = playerOneKeys[key];
+      const p2 = playerTwoKeys[event.code];
 
-      if (p1Direction || p2Direction) event.preventDefault();
-      if (p1Direction) setDirection(1, p1Direction);
-      if (p2Direction) setDirection(2, p2Direction);
+      if (p1 || p2) event.preventDefault();
+      if (p1) setDirection(1, p1);
+      if (p2) setDirection(2, p2);
 
-      if ((key === " " || key === "Enter") && !running) {
+      if ((event.code === "Space" || event.code === "Enter") && !running) {
         event.preventDefault();
         startGame();
       }
@@ -606,8 +781,9 @@
     });
 
     startButton.addEventListener("click", startGame);
+    window.addEventListener("resize", resizeCanvas);
 
-    resetGame();
+    resizeCanvas();
   </script>
 </body>
 </html>
