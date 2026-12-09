@@ -1195,7 +1195,7 @@
       </div>
 
       <div class="project-grid">
-        <article class="project" data-name="project one strategy" data-tags="strategy systems">
+        <article class="project" data-name="chaos pong arcade" data-tags="strategy systems">
           <div class="project-art" aria-hidden="true">
             <div class="art-grid"></div>
             <span class="art-label">Project / 001</span>
@@ -1205,15 +1205,15 @@
           </div>
           <div class="project-content">
             <div class="project-heading">
-              <h3>Project One</h3>
-              <span class="project-status">In development</span>
+              <h3>Chaos Pong</h3>
+              <span class="project-status">Playable</span>
             </div>
             <p class="project-description">
-              A systems-led concept built around spatial decisions and measured progression.
+              An unpredictable arcade challenge built around spatial decisions and fast reflexes.
             </p>
             <div class="project-meta">
-              <span class="project-type">Strategy / Systems</span>
-              <button class="project-button" type="button" data-project="Project One">View brief</button>
+              <span class="project-type">Arcade / Systems</span>
+              <a class="project-button" href="https://latusze.github.io/chaos-pong.html">Play game</a>
             </div>
           </div>
         </article>
@@ -1441,7 +1441,11 @@
     categoryFilter.addEventListener("change", filterProjects);
 
     document.querySelectorAll(".project-button").forEach((button) => {
-      button.addEventListener("click", () => showToast(button.dataset.project));
+      button.addEventListener("click", () => {
+        if (button.dataset.project) {
+          showToast(button.dataset.project);
+        }
+      });
     });
   </script>
 </body>
