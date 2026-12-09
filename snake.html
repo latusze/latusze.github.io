@@ -9,8 +9,8 @@
     :root {
       color-scheme: dark;
       --bg: #101110;
-      --panel: rgba(25, 27, 25, .92);
-      --line: rgba(255, 255, 255, .1);
+      --panel: rgba(18, 19, 18, .82);
+      --line: rgba(255, 255, 255, .12);
       --text: #ededeb;
       --muted: #898c88;
       --p1: #f0f0ec;
@@ -35,49 +35,34 @@
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(ellipse at center, rgba(255,255,255,.035), transparent 60%),
+        radial-gradient(ellipse at center, rgba(255,255,255,.025), transparent 65%),
         var(--bg);
     }
 
     canvas {
       position: absolute;
       inset: 0;
-      display: block;
       width: 100%;
       height: 100%;
+      display: block;
     }
 
     .topbar {
       position: absolute;
       z-index: 2;
-      top: max(20px, env(safe-area-inset-top));
-      right: max(24px, env(safe-area-inset-right));
-      left: max(24px, env(safe-area-inset-left));
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      pointer-events: none;
-    }
-
-    .brand {
+      top: max(18px, env(safe-area-inset-top));
+      right: max(20px, env(safe-area-inset-right));
+      left: max(20px, env(safe-area-inset-left));
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding-top: 10px;
-    }
-
-    .brand-mark {
-      width: 9px;
-      height: 9px;
-      border: 1px solid #eee;
-      border-radius: 50%;
-      box-shadow: 0 0 14px rgba(255,255,255,.25);
+      justify-content: space-between;
+      pointer-events: none;
     }
 
     h1 {
       margin: 0;
       color: #e8e9e5;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 650;
       letter-spacing: .16em;
       text-transform: uppercase;
@@ -88,38 +73,25 @@
       gap: 8px;
     }
 
-    .score-card {
-      min-width: 82px;
-      padding: 9px 12px;
+    .score {
+      min-width: 62px;
+      padding: 8px 10px;
       border: 1px solid var(--line);
-      border-radius: 5px;
+      border-radius: 4px;
       background: var(--panel);
-      backdrop-filter: blur(12px);
+      text-align: center;
     }
 
     .score-label {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
       color: var(--muted);
-      font-size: 9px;
-      font-weight: 650;
+      font-size: 8px;
       letter-spacing: .1em;
       text-transform: uppercase;
     }
 
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--p1);
-    }
-
-    .dot.p2 { background: var(--p2); }
-
     .score-value {
-      font-size: 19px;
+      font-size: 17px;
       font-variant-numeric: tabular-nums;
       line-height: 1;
     }
@@ -127,38 +99,35 @@
     .bottom-bar {
       position: absolute;
       z-index: 2;
-      right: max(24px, env(safe-area-inset-right));
-      bottom: max(20px, env(safe-area-inset-bottom));
-      left: max(24px, env(safe-area-inset-left));
+      right: max(20px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(20px, env(safe-area-inset-left));
       display: flex;
       align-items: end;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       pointer-events: none;
     }
 
-    .help {
-      color: #777b76;
-      font-size: 10px;
-      line-height: 1.8;
+    .help, .status {
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.7;
       text-shadow: 0 1px 5px var(--bg);
     }
 
     .help strong {
-      color: #b7bab4;
+      color: #c6c8c2;
       font-weight: 650;
     }
 
     .status {
-      padding: 8px 11px;
+      padding: 6px 9px;
       border: 1px solid var(--line);
       border-radius: 4px;
-      color: var(--muted);
       background: var(--panel);
-      font-size: 9px;
-      letter-spacing: .1em;
+      letter-spacing: .08em;
       text-transform: uppercase;
-      backdrop-filter: blur(12px);
     }
 
     .overlay {
@@ -168,9 +137,9 @@
       display: grid;
       place-items: center;
       padding: 20px;
-      background: rgba(9, 10, 9, .56);
-      backdrop-filter: blur(5px);
-      transition: opacity .25s ease, visibility .25s ease;
+      background: rgba(9, 10, 9, .52);
+      backdrop-filter: blur(4px);
+      transition: opacity .2s ease, visibility .2s ease;
     }
 
     .overlay.hidden {
@@ -180,62 +149,45 @@
     }
 
     .dialog {
-      width: min(390px, 100%);
-      padding: 30px;
-      border: 1px solid rgba(255,255,255,.12);
-      border-radius: 7px;
-      background: rgba(24, 26, 24, .97);
-      box-shadow: 0 24px 90px rgba(0,0,0,.4);
+      width: min(340px, 100%);
+      padding: 25px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: rgba(20, 21, 20, .96);
       text-align: center;
-    }
-
-    .kicker {
-      margin: 0 0 10px;
-      color: #92958f;
-      font-size: 9px;
-      font-weight: 650;
-      letter-spacing: .18em;
-      text-transform: uppercase;
     }
 
     .dialog h2 {
       margin: 0;
-      color: #f1f1ed;
-      font-size: clamp(26px, 6vw, 35px);
+      font-size: 25px;
       font-weight: 500;
-      letter-spacing: -.055em;
+      letter-spacing: -.05em;
     }
 
-    .dialog-copy {
-      margin: 12px 0 22px;
-      color: #92958f;
-      font-size: 12px;
-      line-height: 1.7;
+    .dialog p {
+      margin: 9px 0 18px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
     }
 
     .mode-list {
       display: grid;
-      gap: 8px;
+      gap: 7px;
     }
 
     .mode-button {
-      width: 100%;
-      min-height: 44px;
-      padding: 0 14px;
-      border: 1px solid rgba(255,255,255,.15);
-      border-radius: 4px;
-      color: #e9eae6;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--text);
       background: rgba(255,255,255,.035);
       font-size: 11px;
-      font-weight: 650;
-      letter-spacing: .04em;
       cursor: pointer;
-      transition: background .15s ease, border-color .15s ease, transform .15s ease;
     }
 
     .mode-button:hover {
-      transform: translateY(-1px);
-      border-color: rgba(255,255,255,.5);
+      border-color: rgba(255,255,255,.45);
       background: rgba(255,255,255,.09);
     }
 
@@ -243,7 +195,7 @@
       position: absolute;
       z-index: 3;
       right: 12px;
-      bottom: max(65px, calc(env(safe-area-inset-bottom) + 54px));
+      bottom: max(56px, calc(env(safe-area-inset-bottom) + 48px));
       left: 12px;
       display: none;
       justify-content: space-between;
@@ -256,11 +208,11 @@
     }
 
     .pad-label {
-      margin-bottom: 5px;
-      color: #777b76;
+      margin-bottom: 4px;
+      color: var(--muted);
       font-size: 8px;
-      letter-spacing: .1em;
       text-transform: uppercase;
+      letter-spacing: .08em;
     }
 
     .pad {
@@ -274,44 +226,35 @@
       width: 35px;
       height: 35px;
       padding: 0;
-      border: 1px solid rgba(255,255,255,.13);
+      border: 1px solid var(--line);
       border-radius: 4px;
-      color: #ddd;
-      background: rgba(25,27,25,.9);
+      color: var(--text);
+      background: var(--panel);
       font-size: 14px;
       touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
     }
 
     .pad button:active {
       color: #111;
-      background: #e6e7e2;
+      background: #eee;
     }
 
-    .pad .empty {
+    .empty {
       visibility: hidden;
       pointer-events: none;
     }
 
     @media (pointer: coarse) {
       .touch-controls { display: flex; }
-      .help { max-width: 42%; font-size: 9px; }
-      .bottom-bar { bottom: max(12px, env(safe-area-inset-bottom)); }
+      .help { max-width: 42%; font-size: 8px; }
+      .bottom-bar { bottom: max(10px, env(safe-area-inset-bottom)); }
     }
 
-    @media (max-width: 480px) {
-      .topbar {
-        top: max(12px, env(safe-area-inset-top));
-        right: 12px;
-        left: 12px;
-      }
-
-      .brand { gap: 7px; }
-      h1 { font-size: 10px; }
-      .score-card { min-width: 68px; padding: 8px 9px; }
-      .score-value { font-size: 16px; }
-      .bottom-bar { right: 12px; left: 12px; }
-      .dialog { padding: 25px 19px; }
+    @media (max-width: 420px) {
+      .topbar { top: max(10px, env(safe-area-inset-top)); }
+      .score { min-width: 52px; padding: 7px; }
+      .score-value { font-size: 15px; }
+      .dialog { padding: 22px 18px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -321,37 +264,33 @@
 </head>
 <body>
   <main class="screen">
-    <canvas id="board" aria-label="Snake game played on a hexagonal grid"></canvas>
+    <canvas id="board" aria-label="Snake game on a hexagonal grid"></canvas>
 
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <h1>Hex Snake</h1>
-      </div>
-
+      <h1>Hex Snake</h1>
       <div class="scores">
-        <div class="score-card">
-          <div class="score-label"><span class="dot"></span>Player 1</div>
-          <div class="score-value" id="score1">00</div>
+        <div class="score">
+          <div class="score-label">P1</div>
+          <div class="score-value" id="score1">0</div>
         </div>
-        <div class="score-card" id="score-card-2">
-          <div class="score-label"><span class="dot p2"></span><span id="label2">Player 2</span></div>
-          <div class="score-value" id="score2">00</div>
+        <div class="score" id="score2-card" hidden>
+          <div class="score-label" id="score2-label">P2</div>
+          <div class="score-value" id="score2">0</div>
         </div>
       </div>
     </header>
 
     <footer class="bottom-bar">
       <div class="help" id="help">
-        <strong>P1</strong> ←/→ · Q/E/Z/C diagonals<br />
-        <strong>P2</strong> numpad 4/6 · 7/9/1/3 diagonals
+        <strong>P1</strong> Q/W/E + A/S/D<br />
+        <strong>P2</strong> numpad 7/9/6 + 4/1/3
       </div>
-      <div class="status" id="status">Choose a mode</div>
+      <div class="status" id="status">Choose mode</div>
     </footer>
 
-    <div class="touch-controls" aria-label="Touch controls">
-      <div class="pad-group" id="pad-group-1">
-        <div class="pad-label">Player 1</div>
+    <div class="touch-controls">
+      <div class="pad-group">
+        <div class="pad-label">P1</div>
         <div class="pad">
           <button data-player="1" data-dir="UL" aria-label="Player 1 upper left">↖</button>
           <button data-player="1" data-dir="UR" aria-label="Player 1 upper right">↗</button>
@@ -362,8 +301,8 @@
         </div>
       </div>
 
-      <div class="pad-group" id="pad-group-2">
-        <div class="pad-label">Player 2</div>
+      <div class="pad-group" id="p2-pad">
+        <div class="pad-label">P2</div>
         <div class="pad">
           <button data-player="2" data-dir="UL" aria-label="Player 2 upper left">↖</button>
           <button data-player="2" data-dir="UR" aria-label="Player 2 upper right">↗</button>
@@ -377,15 +316,12 @@
 
     <section class="overlay" id="overlay">
       <div class="dialog">
-        <p class="kicker">Six directions · Hex cells</p>
-        <h2 id="dialog-title">Choose your game</h2>
-        <p class="dialog-copy" id="dialog-copy">
-          Move from hex to neighboring hex. Eat the light and avoid crashing.
-        </p>
+        <h2 id="title">Hex Snake</h2>
+        <p id="copy">Choose a mode. Move between neighboring hexagons and avoid crashing.</p>
         <div class="mode-list">
           <button class="mode-button" data-mode="solo">Solo</button>
-          <button class="mode-button" data-mode="bot">Play against a bot</button>
-          <button class="mode-button" data-mode="versus">Play against another player</button>
+          <button class="mode-button" data-mode="bot">Vs bot</button>
+          <button class="mode-button" data-mode="versus">Vs another player</button>
         </div>
       </div>
     </section>
@@ -395,15 +331,12 @@
     const canvas = document.getElementById("board");
     const ctx = canvas.getContext("2d");
     const overlay = document.getElementById("overlay");
-    const dialogTitle = document.getElementById("dialog-title");
-    const dialogCopy = document.getElementById("dialog-copy");
+    const title = document.getElementById("title");
+    const copy = document.getElementById("copy");
     const status = document.getElementById("status");
-    const HEX_SIZE = 19;
-    const STEP_MS = 145;
 
-    // Axial coordinates for a flat-top hex grid.
-    // These are the six neighboring cells around any hex.
-    const directions = {
+    // Axial coordinates: these are exactly the six neighbors of a hex.
+    const DIRECTIONS = {
       R:  { q:  1, r:  0 },
       UR: { q:  1, r: -1 },
       UL: { q:  0, r: -1 },
@@ -414,111 +347,106 @@
 
     let width = 0;
     let height = 0;
-    let dpr = 1;
-    let boardCells = new Map();
-    let players = [];
+    let radius = 27;
+    let cells = new Map();
+    let snakes = [];
     let food = null;
     let mode = "solo";
     let running = false;
     let lastTime = 0;
     let accumulator = 0;
-    let animationId = 0;
+    let frameId = 0;
 
-    function key(q, r) {
+    const STEP_MS = 135;
+
+    function cellKey(q, r) {
       return `${q},${r}`;
     }
 
-    // Flat-top axial coordinates to screen position.
-    function centerOf(cell) {
+    function center(cell) {
       return {
-        x: width / 2 + HEX_SIZE * 1.5 * cell.q,
-        y: height / 2 + HEX_SIZE * Math.sqrt(3) * (cell.r + cell.q / 2)
+        x: width / 2 + radius * 1.5 * cell.q,
+        y: height / 2 + radius * Math.sqrt(3) * (cell.r + cell.q / 2)
       };
     }
 
-    function resizeCanvas() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
+      radius = Math.max(17, Math.min(29, width / 14, height / 12));
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       buildBoard();
-      if (players.length) resetGame();
+      if (snakes.length) resetRound();
       else draw(1, 0);
     }
 
     function buildBoard() {
-      boardCells = new Map();
-
-      // Generate hex cells across the whole viewport. Only cells whose
-      // centers are within the screen margins are playable.
-      const qLimit = Math.ceil(width / (HEX_SIZE * 1.5)) + 2;
-      const rLimit = Math.ceil(height / (HEX_SIZE * Math.sqrt(3))) + qLimit + 2;
-      const margin = HEX_SIZE * 1.05;
+      cells = new Map();
+      const qLimit = Math.ceil(width / (radius * 1.5)) + 2;
+      const rLimit = Math.ceil(height / (radius * Math.sqrt(3))) + qLimit + 2;
+      const margin = radius * 1.05;
 
       for (let q = -qLimit; q <= qLimit; q++) {
         for (let r = -rLimit; r <= rLimit; r++) {
           const cell = { q, r };
-          const center = centerOf(cell);
+          const point = center(cell);
 
           if (
-            center.x >= margin && center.x <= width - margin &&
-            center.y >= margin && center.y <= height - margin
+            point.x >= margin && point.x <= width - margin &&
+            point.y >= margin && point.y <= height - margin
           ) {
-            boardCells.set(key(q, r), cell);
+            cells.set(cellKey(q, r), cell);
           }
         }
       }
     }
 
-    function makePlayer(number, cells, direction, color) {
+    function makeSnake(number, positions, direction, color) {
       return {
         number,
-        cells,
-        from: cells.map(cell => ({ ...cell })),
-        direction: { ...directions[direction] },
-        nextDirection: { ...directions[direction] },
+        positions,
+        from: positions.map(cell => ({ ...cell })),
+        direction: { ...DIRECTIONS[direction] },
+        nextDirection: { ...DIRECTIONS[direction] },
         color,
         score: 0,
-        isBot: false
+        bot: false
       };
     }
 
-    function resetGame() {
-      const centerQ = 0;
-      const centerR = 0;
-      const spread = Math.max(3, Math.floor(width / (HEX_SIZE * 1.5) * 0.13));
+    function resetRound() {
+      const spread = Math.max(2, Math.floor(width / (radius * 1.5) * .12));
 
-      players = [
-        makePlayer(1, [
-          { q: centerQ - spread, r: centerR },
-          { q: centerQ - spread - 1, r: centerR },
-          { q: centerQ - spread - 2, r: centerR },
-          { q: centerQ - spread - 3, r: centerR }
+      snakes = [
+        makeSnake(1, [
+          { q: -spread, r: 0 },
+          { q: -spread - 1, r: 0 },
+          { q: -spread - 2, r: 0 },
+          { q: -spread - 3, r: 0 }
         ], "R", "#f0f0ec")
       ];
 
       if (mode !== "solo") {
-        const second = makePlayer(2, [
-          { q: centerQ + spread, r: centerR },
-          { q: centerQ + spread + 1, r: centerR },
-          { q: centerQ + spread + 2, r: centerR },
-          { q: centerQ + spread + 3, r: centerR }
+        const second = makeSnake(2, [
+          { q: spread, r: 0 },
+          { q: spread + 1, r: 0 },
+          { q: spread + 2, r: 0 },
+          { q: spread + 3, r: 0 }
         ], "L", "#858984");
 
-        second.isBot = mode === "bot";
-        players.push(second);
+        second.bot = mode === "bot";
+        snakes.push(second);
       }
 
-      document.getElementById("score1").textContent = "00";
-      document.getElementById("score2").textContent = "00";
-      document.getElementById("score-card-2").style.display =
-        mode === "solo" ? "none" : "block";
-      document.getElementById("label2").textContent =
-        mode === "bot" ? "Bot" : "Player 2";
-      document.getElementById("pad-group-2").style.visibility =
+      document.getElementById("score1").textContent = "0";
+      document.getElementById("score2").textContent = "0";
+      document.getElementById("score2-card").hidden = mode === "solo";
+      document.getElementById("p2-pad").style.visibility =
         mode === "versus" ? "visible" : "hidden";
 
       placeFood();
@@ -526,76 +454,65 @@
     }
 
     function placeFood() {
-      const occupied = new Set(players.flatMap(player =>
-        player.cells.map(cell => key(cell.q, cell.r))
-      ));
-      const available = [...boardCells.values()].filter(cell =>
-        !occupied.has(key(cell.q, cell.r))
+      const occupied = new Set(
+        snakes.flatMap(snake => snake.positions.map(cell => cellKey(cell.q, cell.r)))
       );
-
-      food = available[Math.floor(Math.random() * available.length)] || null;
+      const free = [...cells.values()].filter(cell => !occupied.has(cellKey(cell.q, cell.r)));
+      food = free.length ? free[Math.floor(Math.random() * free.length)] : null;
     }
 
-    function drawHex(cell, fill, stroke, lineWidth) {
-      const { x, y } = centerOf(cell);
-      const radius = HEX_SIZE * .94;
+    function hexPath(cell, inset = 0) {
+      const point = center(cell);
+      const size = radius - inset;
 
       ctx.beginPath();
       for (let side = 0; side < 6; side++) {
-        const angle = (Math.PI / 3) * side;
-        const px = x + radius * Math.cos(angle);
-        const py = y + radius * Math.sin(angle);
-        if (side === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+        const angle = side * Math.PI / 3;
+        const x = point.x + size * Math.cos(angle);
+        const y = point.y + size * Math.sin(angle);
+        if (side === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
       ctx.closePath();
-
-      if (fill) {
-        ctx.fillStyle = fill;
-        ctx.fill();
-      }
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lineWidth;
-        ctx.stroke();
-      }
     }
 
     function drawGrid() {
       ctx.clearRect(0, 0, width, height);
 
-      for (const cell of boardCells.values()) {
-        drawHex(
-          cell,
-          "rgba(255,255,255,.012)",
-          "rgba(222,226,219,.09)",
-          1
-        );
+      for (const cell of cells.values()) {
+        hexPath(cell, 1);
+        ctx.fillStyle = "rgba(255,255,255,.012)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(225,228,222,.105)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
       }
     }
 
     function drawFood(time) {
       if (!food) return;
-      const { x, y } = centerOf(food);
-      const pulse = 1 + Math.sin(time / 330) * .08;
+      const point = center(food);
+      const pulse = 1 + Math.sin(time / 300) * .07;
 
       ctx.save();
-      ctx.shadowColor = "rgba(255,255,255,.6)";
-      ctx.shadowBlur = 17;
-      drawHex(food, `rgba(245,245,240,${.85 * pulse})`, "#fff", 1.3);
+      ctx.shadowColor = "rgba(255,255,255,.65)";
+      ctx.shadowBlur = 15;
+      hexPath(food, radius * (1 - .62 * pulse));
+      ctx.fillStyle = "#f4f4ef";
+      ctx.fill();
       ctx.restore();
 
       ctx.beginPath();
-      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+      ctx.arc(point.x, point.y, 1.8, 0, Math.PI * 2);
       ctx.fillStyle = "#171817";
       ctx.fill();
     }
 
-    function drawPlayer(player, progress) {
-      const points = player.cells.map((cell, index) => {
-        const from = player.from[index] || cell;
-        const a = centerOf(from);
-        const b = centerOf(cell);
+    function drawSnake(snake, progress) {
+      const points = snake.positions.map((cell, index) => {
+        const from = snake.from[index] || cell;
+        const a = center(from);
+        const b = center(cell);
         return {
           x: a.x + (b.x - a.x) * progress,
           y: a.y + (b.y - a.y) * progress
@@ -604,114 +521,49 @@
 
       if (!points.length) return;
 
-      // Smooth continuous body; positions interpolate between hex centers.
+      // Rounded continuous body, smoothly interpolated between hex centers.
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
       for (let i = 1; i < points.length; i++) {
         ctx.lineTo(points[i].x, points[i].y);
       }
+      ctx.lineWidth = radius * 1.06;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.lineWidth = HEX_SIZE * 1.05;
-      ctx.strokeStyle = player.color;
-      ctx.shadowColor = player.number === 1
-        ? "rgba(255,255,255,.16)"
-        : "rgba(210,214,207,.12)";
-      ctx.shadowBlur = 10;
+      ctx.strokeStyle = snake.color;
+      ctx.shadowColor = "rgba(255,255,255,.12)";
+      ctx.shadowBlur = 9;
       ctx.stroke();
       ctx.restore();
 
       const head = points[0];
       ctx.beginPath();
-      ctx.arc(head.x, head.y, HEX_SIZE * .5, 0, Math.PI * 2);
-      ctx.fillStyle = player.color;
+      ctx.arc(head.x, head.y, radius * .52, 0, Math.PI * 2);
+      ctx.fillStyle = snake.color;
       ctx.fill();
-
-      // Eyes sit toward the direction of travel.
-      const dir = player.direction;
-      const eyeForward = HEX_SIZE * .14;
-      const eyeSide = HEX_SIZE * .13;
-      const px = dir.q * HEX_SIZE * .58;
-      const py = (dir.r + dir.q / 2) * Math.sqrt(3) * HEX_SIZE * .58;
-      const perpX = -py;
-      const perpY = px;
-      ctx.fillStyle = player.number === 1 ? "#181918" : "#f1f1ed";
-
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.arc(
-          head.x + px * .14 + (perpX / (HEX_SIZE * .58)) * eyeSide * side,
-          head.y + py * .14 + (perpY / (HEX_SIZE * .58)) * eyeSide * side,
-          1.5,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
-      }
     }
 
     function draw(progress = 1, time = 0) {
       drawGrid();
       drawFood(time);
-      players.forEach(player => drawPlayer(player, progress));
+      snakes.forEach(snake => drawSnake(snake, progress));
     }
 
     function sameCell(a, b) {
       return a.q === b.q && a.r === b.r;
     }
 
-    function nextCell(head, direction) {
-      return { q: head.q + direction.q, r: head.r + direction.r };
+    function addDirection(cell, direction) {
+      return { q: cell.q + direction.q, r: cell.r + direction.r };
     }
 
-    function isOccupied(cell, snake, tailMoves) {
-      const limit = snake.length - (tailMoves ? 1 : 0);
+    function hitsSnake(cell, positions, tailMoves) {
+      const limit = positions.length - (tailMoves ? 1 : 0);
       for (let i = 0; i < limit; i++) {
-        if (sameCell(cell, snake[i])) return true;
+        if (sameCell(cell, positions[i])) return true;
       }
       return false;
-    }
-
-    function chooseBotDirection(bot) {
-      if (!food) return;
-
-      const options = Object.entries(directions)
-        .filter(([, dir]) =>
-          !(dir.q === -bot.direction.q && dir.r === -bot.direction.r)
-        )
-        .map(([name, dir]) => {
-          const target = nextCell(bot.cells[0], dir);
-          const isFood = sameCell(target, food);
-          const targetIsOnBoard = boardCells.has(key(target.q, target.r));
-          const ownCollision = isOccupied(target, bot.cells, !isFood);
-          const other = players[0];
-          const otherCollision = other && isOccupied(target, other.cells, true);
-
-          const distance = Math.max(
-            Math.abs(target.q),
-            Math.abs(target.r),
-            Math.abs(target.q + target.r)
-          );
-
-          return {
-            name,
-            dir,
-            target,
-            safe: targetIsOnBoard && !ownCollision && !otherCollision,
-            distance: hexDistance(target, food)
-          };
-        })
-        .filter(option => option.safe)
-        .sort((a, b) => a.distance - b.distance);
-
-      if (options.length) {
-        // Usually choose the best route, with a little variation so the bot
-        // does not feel perfectly predictable.
-        const tied = options.filter(option => option.distance === options[0].distance);
-        const choice = tied[Math.floor(Math.random() * tied.length)];
-        bot.nextDirection = { ...choice.dir };
-      }
     }
 
     function hexDistance(a, b) {
@@ -720,22 +572,50 @@
       return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
     }
 
-    function finishGame(dead) {
+    function steerBot(bot) {
+      if (!food) return;
+
+      const choices = Object.entries(DIRECTIONS)
+        .filter(([, dir]) =>
+          !(dir.q === -bot.direction.q && dir.r === -bot.direction.r)
+        )
+        .map(([name, dir]) => {
+          const target = addDirection(bot.positions[0], dir);
+          const eating = sameCell(target, food);
+
+          let safe = cells.has(cellKey(target.q, target.r));
+          safe &&= !hitsSnake(target, bot.positions, !eating);
+
+          const opponent = snakes.find(snake => snake !== bot);
+          if (opponent) safe &&= !hitsSnake(target, opponent.positions, true);
+
+          return { name, dir, target, safe, distance: hexDistance(target, food) };
+        })
+        .filter(choice => choice.safe)
+        .sort((a, b) => a.distance - b.distance);
+
+      if (choices.length) {
+        const bestDistance = choices[0].distance;
+        const bestChoices = choices.filter(choice => choice.distance === bestDistance);
+        bot.nextDirection = { ...bestChoices[Math.floor(Math.random() * bestChoices.length)].dir };
+      }
+    }
+
+    function endGame(dead) {
       running = false;
-      cancelAnimationFrame(animationId);
-      status.textContent = "Game over";
+      cancelAnimationFrame(frameId);
+      status.textContent = "Finished";
 
       if (mode === "solo") {
-        dialogTitle.textContent = "Run complete";
-        dialogCopy.textContent = `You scored ${players[0].score}. Choose a mode to play again.`;
+        title.textContent = "Game over";
+        copy.textContent = `Score: ${snakes[0].score}. Choose a mode to play again.`;
       } else if (dead[0] && dead[1]) {
-        dialogTitle.textContent = "Draw";
-        dialogCopy.textContent = "Both snakes crashed. Choose a mode for another round.";
+        title.textContent = "Draw";
+        copy.textContent = "Both snakes crashed. Choose a mode to play again.";
       } else {
         const winner = dead[0] ? 2 : 1;
-        const winnerName = winner === 2 && mode === "bot" ? "The bot" : `Player ${winner}`;
-        dialogTitle.textContent = `${winnerName} wins`;
-        dialogCopy.textContent = "Choose a mode to play another round.";
+        title.textContent = winner === 2 && mode === "bot" ? "Bot wins" : `Player ${winner} wins`;
+        copy.textContent = "Choose a mode to play again.";
       }
 
       overlay.classList.remove("hidden");
@@ -743,58 +623,55 @@
     }
 
     function step() {
-      players.forEach(player => {
-        if (player.isBot) chooseBotDirection(player);
-        player.direction = { ...player.nextDirection };
-      });
+      for (const snake of snakes) {
+        if (snake.bot) steerBot(snake);
+        snake.direction = { ...snake.nextDirection };
+      }
 
-      const heads = players.map(player =>
-        nextCell(player.cells[0], player.direction)
-      );
-      const eating = players.map(head => food && sameCell(head, food));
+      const heads = snakes.map(snake => addDirection(snake.positions[0], snake.direction));
+      const eating = heads.map(head => food && sameCell(head, food));
 
-      const dead = players.map((player, index) => {
+      const dead = snakes.map((snake, index) => {
         const head = heads[index];
 
-        if (!boardCells.has(key(head.q, head.r))) return true;
+        if (!cells.has(cellKey(head.q, head.r))) return true;
+        if (hitsSnake(head, snake.positions, !eating[index])) return true;
 
-        if (isOccupied(head, player.cells, !eating[index])) return true;
-
-        for (let otherIndex = 0; otherIndex < players.length; otherIndex++) {
+        for (let otherIndex = 0; otherIndex < snakes.length; otherIndex++) {
           if (otherIndex === index) continue;
-          const other = players[otherIndex];
-          if (isOccupied(head, other.cells, !eating[otherIndex])) return true;
+          if (hitsSnake(head, snakes[otherIndex].positions, !eating[otherIndex])) return true;
+          if (sameCell(head, heads[otherIndex])) return true;
         }
 
-        if (players.length > 1 && sameCell(head, heads[1 - index])) return true;
         return false;
       });
 
       if (dead.some(Boolean)) {
-        finishGame(dead);
+        endGame(dead);
         return;
       }
 
-      players.forEach((player, index) => {
-        const old = player.cells.map(cell => ({ ...cell }));
-        player.from = player.cells.map((_, partIndex) =>
-          old[Math.max(0, partIndex - 1)]
+      snakes.forEach((snake, index) => {
+        const oldPositions = snake.positions.map(cell => ({ ...cell }));
+
+        snake.from = snake.positions.map((_, partIndex) =>
+          oldPositions[Math.max(0, partIndex - 1)]
         );
-        player.cells.unshift(heads[index]);
+
+        snake.positions.unshift(heads[index]);
 
         if (eating[index]) {
-          player.score++;
-          document.getElementById(`score${player.number}`).textContent =
-            String(player.score).padStart(2, "0");
+          snake.score++;
+          document.getElementById(`score${snake.number}`).textContent = snake.score;
         } else {
-          player.cells.pop();
+          snake.positions.pop();
         }
       });
 
       if (eating.some(Boolean)) placeFood();
     }
 
-    function frame(time) {
+    function animate(time) {
       if (!running) return;
 
       if (!lastTime) lastTime = time;
@@ -808,52 +685,59 @@
       }
 
       draw(accumulator / STEP_MS, time);
-      animationId = requestAnimationFrame(frame);
+      frameId = requestAnimationFrame(animate);
     }
 
-    function startGame(selectedMode) {
+    function start(selectedMode) {
       mode = selectedMode;
-      cancelAnimationFrame(animationId);
-      resetGame();
+      cancelAnimationFrame(frameId);
+      resetRound();
       running = true;
       lastTime = 0;
       accumulator = 0;
       status.textContent = mode === "solo" ? "Solo" : mode === "bot" ? "Vs bot" : "Vs player";
       overlay.classList.add("hidden");
-      animationId = requestAnimationFrame(frame);
+      frameId = requestAnimationFrame(animate);
     }
 
     function setDirection(playerNumber, name) {
       if (!running) return;
-      const player = players[playerNumber - 1];
-      const next = directions[name];
-      if (!player || player.isBot || !next) return;
+      const snake = snakes[playerNumber - 1];
+      const next = DIRECTIONS[name];
+      if (!snake || snake.bot || !next) return;
 
-      // Prevent a direct 180-degree reversal.
-      if (next.q === -player.direction.q && next.r === -player.direction.r) return;
-      player.nextDirection = { ...next };
+      // Check against the queued direction too, so rapid key presses can't reverse.
+      if (
+        next.q === -snake.nextDirection.q &&
+        next.r === -snake.nextDirection.r
+      ) return;
+
+      snake.nextDirection = { ...next };
     }
 
+    // Player 1 uses a six-key layout:
+    // Q/W = upper diagonals, E = right, A = left, S/D = lower diagonals.
     const playerOneKeys = {
-      ArrowRight: "R",
-      ArrowLeft: "L",
-      e: "UR",
       q: "UL",
-      c: "DR",
-      z: "DL"
+      w: "UR",
+      e: "R",
+      a: "L",
+      s: "DL",
+      d: "DR"
     };
 
+    // Player 2 uses numpad directions; numpad 5 is unused.
     const playerTwoKeys = {
+      Numpad7: "UL",
+      Numpad9: "UR",
       Numpad6: "R",
       Numpad4: "L",
-      Numpad9: "UR",
-      Numpad7: "UL",
-      Numpad3: "DR",
-      Numpad1: "DL"
+      Numpad1: "DL",
+      Numpad3: "DR"
     };
 
     window.addEventListener("keydown", event => {
-      const p1Direction = playerOneKeys[event.key] || playerOneKeys[event.key.toLowerCase()];
+      const p1Direction = playerOneKeys[event.key.toLowerCase()];
       const p2Direction = playerTwoKeys[event.code];
 
       if (p1Direction || p2Direction) event.preventDefault();
@@ -862,7 +746,7 @@
     });
 
     document.querySelectorAll("[data-mode]").forEach(button => {
-      button.addEventListener("click", () => startGame(button.dataset.mode));
+      button.addEventListener("click", () => start(button.dataset.mode));
     });
 
     document.querySelectorAll("[data-player][data-dir]").forEach(button => {
@@ -872,8 +756,8 @@
       });
     });
 
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
+    window.addEventListener("resize", resize);
+    resize();
   </script>
 </body>
 </html>
