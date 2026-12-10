@@ -1,1 +1,1 @@
-Cool
+Type link play game
