@@ -835,7 +835,7 @@ function dmg(s,n,src,fast,crit){if(s.inv>0||state!=="play")return;if(s.shield>0)
  n*=Math.pow(.78,pk(s,"arm"))*chaosMul()*CMv.dmg;const actual=Math.min(Math.max(0,s.hp),n);s.hp-=n;s.hurtT=T;s.flash=.1;s.st.dmgTaken+=n;
  if(src){src.st.dmgDealt+=actual;src.st.hits++;if(crit)src.st.crits++;if(!src.zombie)addXP(src,actual);}
  if(fast){s.acc=(s.acc||0)+n;if(T>(s.accT||0)){texts.push({x:s.x+rn(-12,12),y:s.y-18,txt:`-${s.acc.toFixed(1)} HP`,c:"#ff5555",t:.7});s.acc=0;s.accT=T+.25}}else texts.push({x:s.x+rn(-14,14),y:s.y-18,txt:`${crit?"CRIT! ":""}-${n.toFixed(1)} HP`,c:crit?"#ffe14a":"#ff5555",t:crit?1.1:.85,big:crit});
- if(crit){sfx("crit");flashA=.3;hs=Math.max(hs,.05)}else sfx(fast?"tick":"hit");
+ if(crit)sfx("crit");else sfx(fast?"tick":"hit");
  shake=Math.max(shake,s.zombie?(fast?1:Math.min(5,2+n)):(fast?3:8+n*2));spark(s.x,s.y,fast?2:6+n*3,380,crit?"#ffe14a":"#f55",5,.5);if(src&&pk(src,"vam"))src.hp=Math.min(src.maxHp,src.hp+n*.20*pk(src,"vam"));if(s.hp<=0)die(s)}
 function clearOfWalls(x,y,r=62){return x>=r&&y>=r&&x<=WW-r&&y<=WH-r&&!map.some(o=>x+r>o[0]&&x-r<o[0]+o[2]&&y+r>o[1]&&y-r<o[1]+o[3])}
 function safePoint(preferredX,preferredY,avoid=[]){if(clearOfWalls(preferredX,preferredY,68)&&avoid.every(q=>Math.hypot(q.x-preferredX,q.y-preferredY)>180))return[preferredX,preferredY];for(let tries=0;tries<1200;tries++){const x=rn(120,WW-120),y=rn(120,WH-120);if(clearOfWalls(x,y,68)&&avoid.every(q=>Math.hypot(q.x-x,q.y-y)>180))return[x,y]}for(let x=100;x<=WW-100;x+=70)for(let y=100;y<=WH-100;y+=70)if(clearOfWalls(x,y,68)&&avoid.every(q=>Math.hypot(q.x-x,q.y-y)>180))return[x,y];return[200,200]}
@@ -977,7 +977,7 @@ function updProj(dt){for(let i=proj.length-1;i>=0;i--){const q=proj[i];q.life-=d
  const oldX=q.x,oldY=q.y;q.x+=q.vx*dt;q.y+=q.vy*dt;let dead=q.life<=0;if(dead&&q.det&&q.bm)boom(q,q.x,q.y);
  for(const e of foes(q.o)){let hitPt=bodyHit(e,q.x,q.y,q.r);const travel=hy(q.x-oldX,q.y-oldY),steps=Math.ceil(travel/5);for(let z=1;!hitPt&&z<steps;z++){const t=z/steps;hitPt=bodyHit(e,oldX+(q.x-oldX)*t,oldY+(q.y-oldY)*t,q.r)}
   if(hitPt&&!q.hit.has(e)){q.hit.add(e);dmg(e,q.d*(q.crit?2:1),q.o,q.fast,q.crit);if(q.burn){e.burn=2.6;e.burnSource=q.o}if(q.poison){e.psn=Math.max(e.psn||0,4.5);e.psnD=Math.max(e.psnD||0,1.6+q.d*.6);e.psnSource=q.o}if(q.frost)e.slow=Math.max(e.slow||0,2.6);if(q.knock){shove(e,Math.atan2(q.vy,q.vx),130);e.stun=Math.max(e.stun||0,.35);shake=Math.max(shake,10)}if(q.hook){e.pull={o:q.o,t:.75};ring(e.x,e.y,50,"#fff")}
-   if(q.crit){hs=.05;zk=Math.max(zk,.6)}spark(q.x,q.y,q.fast?2:8,300,q.col,5,.4);if(q.bm)boom(q,q.x,q.y);if(q.cluster)splitCluster(q);if(!q.pr)dead=true}}
+   spark(q.x,q.y,q.fast?2:8,300,q.col,5,.4);if(q.bm)boom(q,q.x,q.y);if(q.cluster)splitCluster(q);if(!q.pr)dead=true}}
  for(const o of (q.ghost?ARENA_WALLS():[...ARENA_WALLS(),...map]))if(q.x>o[0]&&q.x<o[0]+o[2]&&q.y>o[1]&&q.y<o[1]+o[3]){
   if(q.bn>0){q.bn--;const ox=Math.min(q.x-o[0],o[0]+o[2]-q.x),oy=Math.min(q.y-o[1],o[1]+o[3]-q.y);if(ox<oy)q.vx*=-1;else q.vy*=-1;q.x+=q.vx*dt*2;q.y+=q.vy*dt*2;spark(q.x,q.y,5,200,q.col,3,.3)}else{if(q.bm)boom(q,q.x,q.y);dead=true}}
  if(dead)proj.splice(i,1)}}
