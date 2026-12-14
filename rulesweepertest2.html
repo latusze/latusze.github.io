@@ -1,0 +1,1448 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rulesweeper</title>
+<style>
+:root{color-scheme:dark;--m:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070707;color:#eee;font-family:var(--m);user-select:none}
+canvas{position:fixed;left:0;top:0}
+#hud{position:fixed;top:0;left:0;right:0;height:52px;display:flex;gap:16px;align-items:center;padding:0 14px;border-bottom:2px solid #222;font-weight:900;font-size:12px;white-space:nowrap;overflow:hidden;z-index:2}
+#hud span{color:#777}#hud b{color:#fff}
+#hExtra{margin-left:auto;color:#ffe14a!important}
+button{font:900 13px var(--m);color:#eee;background:#111;border:2px solid #eee;padding:8px 14px;cursor:pointer}
+button:hover,button.on{background:#eee;color:#111}
+#side{position:fixed;top:52px;right:0;bottom:0;width:280px;padding:14px;border-left:2px solid #222;font-size:11px;line-height:1.5;overflow:auto}
+#side h3{margin:0 0 10px;color:#777}
+.rule{border-left:4px solid #eee;padding-left:10px;margin-bottom:12px}
+.rule b{display:block}
+.rule i{color:#999;font-style:normal}
+.ov{position:fixed;inset:0;display:none;place-items:center;background:#070707ee;z-index:5;overflow:auto;padding:16px}
+.ov.show{display:grid}
+.box{width:min(780px,100%);border:2px solid #eee;padding:22px;background:#0c0c0c;text-align:center}
+.box h1{margin:0 0 8px;font-size:clamp(30px,6vw,54px)}
+.box p{color:#999;font-size:12px;line-height:1.7}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.card{padding:18px;border:2px solid #eee;background:#111;text-align:left;cursor:pointer}
+.card b{display:block;margin-bottom:8px}
+.card span{color:#aaa;font-size:12px;line-height:1.5}
+.card:hover{background:#eee;color:#111}
+.card:hover span{color:#333}
+.index{text-align:left;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:14px 0;font-size:11px;color:#999}
+.index div{border-left:3px solid #555;padding-left:8px}
+.index b{display:block;color:#eee}
+.big{min-width:220px;min-height:50px;margin-top:8px;background:#eee;color:#111}
+.big:hover{background:#111;color:#eee}
+#scores{position:fixed;left:12px;top:60px;z-index:2;background:#111;border:1px solid #555;padding:8px 12px;font-size:12px;display:none}
+@media(max-width:760px){
+#side{display:none}
+#hud{gap:8px;font-size:10px;padding:0 6px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+<b id="hBoard">RULESWEEPER</b>
+<span id="hSize"></span>
+<span>MINES <b id="hMines"></b></span>
+<span>TIME <b id="hTime"></b></span>
+<span>CLEARED <b id="hWins">0</b></span>
+<span>BEST <b id="hBest">0</b></span>
+<span id="hExtra"></span>
+<button id="flagBtn">FLAG [F]</button>
+</div>
+<div id="scores"></div>
+<div id="side"><h3>ACTIVE RULES</h3><div id="rules"></div></div>
+
+<div id="menu" class="ov show">
+<div class="box">
+<h1>RULESWEEPER</h1>
+<p>Classic Minesweeper. Every board you clear adds a random rule. Rules stack. One unprotected mine ends the run.</p>
+<div class="index" id="index"></div>
+<p>Left click: reveal · Right click or F + click: flag · Drag: reveal multiple cells · Click a number with enough flags: chord</p>
+<button id="start" class="big">SOLO RUN</button>
+<button id="twoPlayer" class="big">2 PLAYER</button>
+</div>
+</div>
+
+<div id="multiplayer" class="ov">
+<div class="box">
+<h1>2 PLAYER</h1>
+<p>Choose your multiplayer mode.</p>
+<div class="cards">
+<div class="card" id="coopChoice">
+<b>CO-OP</b>
+<span>Work together on one board. Share protection, progress and rules.</span>
+</div>
+<div class="card" id="versusChoice">
+<b>VERSUS</b>
+<span>Race to 100 points. Safe reveals +1, correct flags +3, incorrect flags -1, and mine hits -3. The game continues after mine hits.</span>
+</div>
+</div>
+<button id="multiBack">BACK</button>
+</div>
+</div>
+
+<div id="pick" class="ov">
+<div class="box">
+<h1 id="pickTitle">BOARD CLEARED</h1>
+<p id="pickSub"></p>
+<div id="cards"></div>
+<button id="pickGo" class="big">NEXT BOARD</button>
+</div>
+</div>
+
+<div id="over" class="ov">
+<div class="box">
+<h1 id="overTitle">RUN OVER</h1>
+<p id="overSub"></p>
+<div id="overRules" class="index"></div>
+<button id="again" class="big">NEW RUN</button>
+</div>
+</div>
+</body>
+</html>
+
+<script>
+"use strict";
+
+const C=document.getElementById("c");
+const X=C.getContext("2d");
+const $=id=>document.getElementById(id);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rn=n=>Math.floor(Math.random()*n);
+const MONO="ui-monospace,Menlo,Consolas,monospace";
+
+const CAT={
+good:{n:"GOOD",col:"#7be07b"},
+bad:{n:"BAD",col:"#ff5a5a"},
+rand:{n:"RANDOM",col:"#ffe14a"}
+};
+
+const RULES=[
+{c:"good",k:"shield",n:"SECOND CHANCE",h:-1,d:"The first mine hit on each board is defused."},
+{c:"good",k:"armor",n:"ARMOR PLATING",h:-1,d:"Two extra mine hits are absorbed on every board."},
+{c:"good",k:"lifeline",n:"LIFELINE",h:-1,d:"Once per run, a mine hit is defused."},
+{c:"good",k:"momentum",n:"MOMENTUM",h:-1,d:"Every 30 safe reveals earns one protection."},
+{c:"good",k:"mercy",n:"MERCY",h:-1,d:"The first rule penalty on each board is cancelled."},
+{c:"good",k:"ortho",n:"PLUS SIGN",h:-1,d:"Numbers only count the four orthogonal neighbors.",x:["knight"]},
+{c:"good",k:"sparse",n:"THIN MINES",h:-1,d:"Boards have 15% fewer mines.",x:["dense"]},
+{c:"good",k:"compact",n:"COMPACT BOARDS",h:-1,d:"Boards are two rows and columns smaller.",x:["bigboard"]},
+
+{c:"bad",k:"knight",n:"KNIGHT NUMBERS",h:2,d:"Numbers count chess-knight neighbors instead.",x:["ortho"]},
+{c:"bad",k:"wrap",n:"TORUS",h:2,d:"The edges wrap around the board."},
+{c:"bad",k:"heavy",n:"HEAVY MINES",h:2,d:"Some mines require two flags.",x:["cap","inverted"]},
+{c:"bad",k:"cap",n:"FOGGED SIGHT",h:2,d:"Numbers above 3 appear as 3+. You cannot chord them.",x:["heavy","parity"]},
+{c:"bad",k:"amnesia",n:"AMNESIA",h:2,d:"Numbers fade after five seconds. Hover to read them."},
+{c:"bad",k:"dense",n:"OVERCROWDED",h:2,d:"Boards have 20% more mines.",x:["sparse"]},
+{c:"bad",k:"noflood",n:"NO FLOOD FILL",h:2,d:"Zeros do not automatically reveal their neighbors."},
+{c:"bad",k:"bigboard",n:"BIGGER BOARDS",h:1,d:"Boards are three rows and columns bigger.",x:["compact"]},
+{c:"bad",k:"shy1",n:"SHY ONES",h:1,d:"Numbers that are 1 are hidden."},
+{c:"bad",k:"inverted",n:"INVERTED NUMBERS",h:2,d:"Numbers show safe neighbors instead of mines. No chording.",x:["heavy"]},
+
+{c:"rand",k:"drift",n:"DRIFTING MINES",h:1,d:"Every seven safe reveals, a hidden mine moves."},
+{c:"rand",k:"quake",n:"EARTHQUAKE",h:1,d:"Every 30 seconds, unwatched hidden mines reshuffle."},
+{c:"rand",k:"flip",n:"FUNHOUSE FLIP",h:1,d:"The board periodically flips."},
+{c:"rand",k:"gremlin",n:"GREMLIN",h:1,d:"Every six seconds a gremlin toggles a flag."},
+{c:"rand",k:"flagwind",n:"FLAG WINDS",h:1,d:"Every 20 seconds flags move in a random direction."},
+{c:"rand",k:"flagq",n:"SIX FLAGS",h:1,d:"You can only hold six flags."},
+{c:"rand",k:"tokens",n:"FLAG TOKENS",h:1,d:"Flags cost tokens. Earn one every four safe reveals."},
+{c:"rand",k:"slippery",n:"SLIPPERY FLAGS",h:1,d:"Some flags fall off after three seconds."},
+{c:"rand",k:"rubble",n:"RUBBLE",h:1,d:"Some cells are solid rock and never contain mines."},
+{c:"rand",k:"roulette",n:"SAFE ROULETTE",h:1,d:"Every 22 seconds, one safe cell is automatically revealed."}
+];
+
+let W=0,H=0,cs=30,ox=0,oy=0,T=0,G=null,run=null;
+let hov=-1,flagMode=false,shake=0,flashA=0,last=0,msg=null;
+let activePlayer=0,dragLast=-1,dragging=false;
+let playerCursor=[0,0],held={};
+
+const best=()=>{
+try{return +localStorage.getItem("rsBest")||0}catch(e){return 0}
+};
+
+const has=k=>run&&run.own.has(k);
+
+const shuffle=a=>{
+for(let i=a.length-1;i>0;i--){
+const j=rn(i+1);
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+};
+
+const NCOL=["","#4fd8e8","#7be07b","#ffa54a","#e870e8","#ff5a5a","#ffe14a","#fff","#fff"];
+</script>
+
+<script>
+function newRun(mode="solo"){
+run={
+wins:0,own:new Set(),log:[],lives:0,
+mode,score:[0,0],finished:false
+};
+
+["menu","over","pick","multiplayer"].forEach(i=>
+$(i).classList.remove("show")
+);
+
+activePlayer=0;
+playerCursor=[0,0];
+flagMode=false;
+$("flagBtn").classList.remove("on");
+
+startBoard();
+}
+
+function startBoard(){
+const w=run.wins;
+const adj=(has("bigboard")?3:0)-(has("compact")?2:0);
+const cols=cl(9+w+adj,7,22);
+const rows=cl(9+w+adj,7,15);
+const n=cols*rows;
+
+G={
+cols,rows,n,
+density:Math.min(.26,(.13+.012*w)*(has("dense")?1.2:1)*(has("sparse")?.85:1)),
+mine:new Uint8Array(n),
+num:new Uint8Array(n),
+rev:new Uint8Array(n),
+flag:new Uint8Array(n),
+wall:new Uint8Array(n),
+shown:new Uint8Array(n),
+rt:new Float32Array(n),
+fexp:new Float32Array(n),
+nb:[],
+first:true,state:"play",
+revealed:0,safeTotal:0,
+shield:(has("shield")?1:0)+(has("armor")?2:0),
+mercy:has("mercy")?1:0,
+gr:0,mo:0,drift:0,
+tokens:3,tk:0,
+t0:0,
+limit:Math.round(n*(1.6-Math.min(.4,.03*w))),
+boom:-1,
+flipX:false,flipY:false,
+nextRoulette:0,nextQuake:0,
+nextGremlin:0,nextFlip:0,
+nextWind:0,nextLock:0,
+lock:null,wsU:0,endT:0,
+ft:new Float32Array(n)
+};
+
+buildNb();
+layout();
+rulesPanel();
+msg=null;
+
+playerCursor=[
+Math.floor(cols/2)+Math.floor(rows/2)*cols,
+Math.floor(cols/2)+Math.floor(rows/2)*cols
+];
+}
+
+function buildNb(){
+const offs=has("knight")
+?[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]]
+:has("ortho")
+?[[0,1],[1,0],[0,-1],[-1,0]]
+:[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+
+G.nb=[];
+
+for(let i=0;i<G.n;i++){
+const x=i%G.cols,y=Math.floor(i/G.cols),list=[];
+
+for(const[dx,dy]of offs){
+let a=x+dx,b=y+dy;
+
+if(has("wrap")){
+a=(a+G.cols)%G.cols;
+b=(b+G.rows)%G.rows;
+}else if(a<0||b<0||a>=G.cols||b>=G.rows)continue;
+
+const j=b*G.cols+a;
+if(j!==i&&!list.includes(j))list.push(j);
+}
+
+G.nb.push(list);
+}
+
+}
+
+function recompute(){
+G.num.fill(0);
+
+for(let i=0;i<G.n;i++){
+let s=0;
+for(const j of G.nb[i])s+=G.mine[j];
+G.num[i]=s;
+}
+
+G.units=G.mine.reduce((a,b)=>a+b,0);
+}
+
+function generate(first){
+const safe=new Set([first,...G.nb[first]]);
+
+if(has("rubble")){
+for(let i=0;i<G.n;i++)
+if(!safe.has(i)&&Math.random()<.07)G.wall[i]=1;
+}
+
+const candidates=[];
+
+for(let i=0;i<G.n;i++)
+if(!safe.has(i)&&!G.wall[i])candidates.push(i);
+
+shuffle(candidates);
+
+const count=Math.min(
+candidates.length,
+Math.max(3,Math.round(G.n*G.density))
+);
+
+for(const i of candidates.slice(0,count))
+G.mine[i]=has("heavy")&&Math.random()<.22?2:1;
+
+recompute();
+
+G.safeTotal=0;
+for(let i=0;i<G.n;i++)
+if(!G.wall[i]&&!G.mine[i])G.safeTotal++;
+}
+</script>
+
+<script>
+const VERSUS_TARGET=100;
+
+function versusScore(player,amount,reason){
+if(run.mode!=="versus"||run.finished)return;
+
+run.score[player]+=amount;
+
+message(
+`P${player+1} ${reason} ${amount>0?"+":""}${amount}`
+);
+
+checkVersusWinner();
+}
+
+function checkVersusWinner(){
+if(run.mode!=="versus"||run.finished)return;
+
+for(let p=0;p<2;p++){
+if(run.score[p]>=VERSUS_TARGET){
+run.finished=true;
+G.state="won";
+
+$("overTitle").textContent=`PLAYER ${p+1} WINS!`;
+
+$("overSub").textContent=
+`FIRST TO 100 · P1: ${run.score[0]} · P2: ${run.score[1]}`;
+
+$("overRules").innerHTML=
+`<div><b>VERSUS CHAMPION</b>Player ${p+1} reached 100 points.</div>`;
+
+$("over").classList.add("show");
+return;
+}
+}
+}
+
+function scoreReveal(player){
+if(run.mode==="versus")
+versusScore(player,1,"SAFE REVEAL");
+}
+
+function scoreMineHit(player){
+if(run.mode==="versus")
+versusScore(player,-3,"MINE HIT");
+}
+
+function scoreFlag(player,correct){
+if(run.mode!=="versus")return;
+versusScore(player,correct?3:-1,correct?"CORRECT FLAG":"WRONG FLAG");
+}
+
+function revealSafeCell(i,player){
+G.rev[i]=1;
+G.rt[i]=T;
+G.revealed++;
+G.gr++;
+G.mo++;
+G.drift++;
+
+G.shown[i]=has("inverted")
+?G.nb[i].length-G.num[i]
+:G.num[i];
+
+scoreReveal(player);
+
+if(has("tokens")){
+G.tk++;
+if(G.tk>=4){
+G.tk-=4;
+G.tokens=Math.min(10,G.tokens+1);
+}
+}
+}
+</script>
+
+<script>
+function reveal(i,player=activePlayer){
+const g=G;
+
+if(g.state!=="play"||i<0||g.wall[i]||g.rev[i]||g.flag[i])return;
+
+if(g.first){
+g.first=false;
+generate(i);
+g.t0=T;
+g.nextRoulette=T+22;
+g.nextQuake=T+30;
+g.nextGremlin=T+6;
+g.nextFlip=T+18;
+g.nextWind=T+20;
+g.nextLock=T+40;
+}
+
+const queue=[i];
+const before=g.revealed;
+
+while(queue.length){
+const c=queue.shift();
+
+if(g.rev[c]||g.wall[c]||g.flag[c])continue;
+
+if(g.mine[c]){
+hit(c,player);
+
+if(run.mode==="versus"){
+g.rev[c]=1;
+g.rt[c]=T;
+g.boom=c;
+continue;
+}
+
+return;
+}
+
+revealSafeCell(c,player);
+
+if(g.num[c]===0&&!has("noflood")){
+for(const j of g.nb[c])
+if(!g.rev[j]&&!g.flag[j])queue.push(j);
+}
+
+if(run.finished)return;
+}
+
+const gained=g.revealed-before;
+
+if(has("momentum")&&g.mo>=30){
+while(g.mo>=30){
+g.mo-=30;
+g.shield++;
+message("MOMENTUM: +1 PROTECTION");
+}
+}
+
+if(has("drift")&&g.drift>=7){
+g.drift-=7;
+doDrift();
+}
+
+winCheck();
+}
+
+function hit(i,player=activePlayer){
+const g=G;
+
+if(run.mode==="versus"){
+scoreMineHit(player);
+return;
+}
+
+if(g.shield>0){
+g.shield--;
+g.flag[i]=g.mine[i];
+message("MINE DEFUSED: PROTECTION USED");
+winCheck();
+return;
+}
+
+if(run.lives>0){
+run.lives--;
+g.flag[i]=g.mine[i];
+message("LIFELINE USED");
+winCheck();
+return;
+}
+
+lose(i,"YOU HIT A MINE");
+}
+
+function lose(i,why){
+if(G.state!=="play")return;
+
+G.state="dead";
+G.boom=i;
+G.endT=T-G.t0;
+shake=22;
+flashA=.5;
+run.why=why;
+
+setTimeout(showOver,1200);
+}
+
+function winCheck(){
+const g=G;
+
+if(g.state==="play"&&g.safeTotal>0&&g.revealed>=g.safeTotal){
+g.state="won";
+g.endT=T-g.t0;
+run.wins++;
+
+if(run.wins>best()){
+try{localStorage.setItem("rsBest",run.wins)}catch(e){}
+}
+
+setTimeout(showPick,700);
+}
+}
+</script>
+
+<script>
+function toggleFlag(i,player=activePlayer){
+const g=G;
+
+if(g.state!=="play"||i<0||g.rev[i]||g.wall[i])return;
+
+const old=g.flag[i];
+const max=has("heavy")?2:1;
+const nw=(old+1)%(max+1);
+const diff=nw-old;
+
+if(has("tokens")&&diff>0&&g.tokens<diff){
+message("OUT OF FLAG TOKENS");
+return;
+}
+
+if(has("flagq")&&old===0){
+let count=0,oldest=-1;
+
+for(let k=0;k<g.n;k++){
+if(g.flag[k]){
+count++;
+if(oldest<0||g.ft[k]<g.ft[oldest])oldest=k;
+}
+}
+
+if(count>=6&&oldest>=0){
+g.flag[oldest]=0;
+message("FLAG LIMIT: OLDEST FLAG REMOVED");
+}
+}
+
+if(has("tokens"))g.tokens-=diff;
+
+g.flag[i]=nw;
+g.ft[i]=T;
+
+g.fexp[i]=has("slippery")&&nw>old&&Math.random()<.2
+?T+3:0;
+
+/* Score only newly added flag units. */
+if(run.mode==="versus"&&nw>old){
+for(let unit=old;unit<nw;unit++){
+scoreFlag(player,unit<g.mine[i]);
+if(run.finished)return;
+}
+}
+}
+
+function flagUnits(i){
+let s=0;
+for(const j of G.nb[i])s+=G.flag[j];
+return s;
+}
+
+function chord(i,player=activePlayer){
+const g=G;
+
+if(!g.rev[i]||g.num[i]===0||has("inverted"))return;
+if(has("cap")&&g.num[i]>3)return;
+if(flagUnits(i)!==g.num[i])return;
+
+for(const j of g.nb[i]){
+if(!g.flag[j]&&!g.rev[j]){
+reveal(j,player);
+if(run.finished)return;
+}
+}
+}
+</script>
+
+<script>
+function playerMove(p,dx,dy){
+if(!G||G.state!=="play")return;
+
+const i=playerCursor[p];
+let x=i%G.cols;
+let y=Math.floor(i/G.cols);
+
+x=cl(x+dx,0,G.cols-1);
+y=cl(y+dy,0,G.rows-1);
+
+playerCursor[p]=y*G.cols+x;
+activePlayer=p;
+}
+
+function playerAction(p,mark){
+if(!G||G.state!=="play"||run.finished)return;
+
+activePlayer=p;
+const i=playerCursor[p];
+
+if(mark){
+toggleFlag(i,p);
+}else if(G.rev[i]){
+chord(i,p);
+}else{
+reveal(i,p);
+}
+}
+
+function handlePlayerKeys(e){
+if(!run||run.mode==="solo"||G.state!=="play")return false;
+
+const k=e.key.toLowerCase();
+
+/* PLAYER 1: WASD + C/V */
+if(k==="w"){playerMove(0,0,-1);return true}
+if(k==="s"){playerMove(0,0,1);return true}
+if(k==="a"){playerMove(0,-1,0);return true}
+if(k==="d"){playerMove(0,1,0);return true}
+if(k==="c"){playerAction(0,true);return true}
+if(k==="v"){playerAction(0,false);return true}
+
+/* PLAYER 2: ARROWS + PERIOD/SLASH */
+if(k==="arrowup"){playerMove(1,0,-1);return true}
+if(k==="arrowdown"){playerMove(1,0,1);return true}
+if(k==="arrowleft"){playerMove(1,-1,0);return true}
+if(k==="arrowright"){playerMove(1,1,0);return true}
+if(k==="."){playerAction(1,true);return true}
+if(k==="/"){playerAction(1,false);return true}
+
+return false;
+}
+</script>
+
+<script>
+function inWatch(i){
+for(const j of G.nb[i])
+if(G.rev[j])return true;
+return false;
+}
+
+function doDrift(){
+const g=G,mines=[],safes=[];
+
+for(let i=0;i<g.n;i++){
+if(g.rev[i]||g.wall[i]||g.flag[i]||inWatch(i))continue;
+
+if(g.mine[i])mines.push(i);
+else safes.push(i);
+}
+
+if(!mines.length||!safes.length)return;
+
+const a=mines[rn(mines.length)];
+const b=safes[rn(safes.length)];
+
+g.mine[b]=g.mine[a];
+g.mine[a]=0;
+
+recompute();
+message("A MINE SHIFTED");
+}
+
+function addMine(){
+const g=G,c=[];
+
+for(let i=0;i<g.n;i++){
+if(!g.rev[i]&&!g.wall[i]&&!g.mine[i]&&!g.flag[i]&&!inWatch(i))
+c.push(i);
+}
+
+if(!c.length)return false;
+
+g.mine[c[rn(c.length)]]=1;
+g.safeTotal--;
+recompute();
+
+return true;
+}
+
+function freeSafe(count=1){
+const g=G,c=[];
+
+for(let i=0;i<g.n;i++){
+if(!g.rev[i]&&!g.wall[i]&&!g.mine[i]&&!g.flag[i])
+c.push(i);
+}
+
+shuffle(c);
+
+for(const i of c.slice(0,count))
+reveal(i,activePlayer);
+}
+
+function quake(){
+const g=G;
+const cx=rn(g.cols),cy=rn(g.rows),cells=[];
+
+for(let dy=-2;dy<=2;dy++){
+for(let dx=-2;dx<=2;dx++){
+const x=cx+dx,y=cy+dy;
+
+if(x<0||y<0||x>=g.cols||y>=g.rows)continue;
+
+const i=y*g.cols+x;
+
+if(!g.rev[i]&&!g.wall[i]&&!g.flag[i]&&!inWatch(i))
+cells.push(i);
+}
+}
+
+if(cells.length<4)return;
+
+const values=shuffle(cells.map(i=>g.mine[i]));
+cells.forEach((i,k)=>g.mine[i]=values[k]);
+
+recompute();
+shake=12;
+message("EARTHQUAKE");
+}
+</script>
+
+<script>
+function gremlin(){
+const g=G,c=[];
+
+for(let i=0;i<g.n;i++)
+if(!g.rev[i]&&!g.wall[i])c.push(i);
+
+if(!c.length)return;
+
+const i=c[rn(c.length)];
+g.flag[i]=g.flag[i]?0:1;
+
+message("GREMLIN TOUCHED A FLAG");
+}
+
+function flagWind(){
+const g=G;
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+const[dx,dy]=dirs[rn(4)];
+const flags=[];
+
+for(let i=0;i<g.n;i++){
+if(g.flag[i]){
+flags.push([i,g.flag[i]]);
+g.flag[i]=0;
+}
+}
+
+for(const[i,v]of flags){
+const x=i%g.cols+dx;
+const y=Math.floor(i/g.cols)+dy;
+const j=y*g.cols+x;
+
+if(x<0||y<0||x>=g.cols||y>=g.rows||g.rev[j]||g.wall[j]){
+if(has("tokens"))g.tokens+=v;
+}else{
+g.flag[j]=v;
+g.ft[j]=T;
+}
+}
+
+message("FLAG WINDS");
+}
+
+function penalty(reason){
+const g=G;
+
+if(g.mercy>0){
+g.mercy--;
+message("MERCY: PENALTY CANCELLED");
+return;
+}
+
+if(addMine())message(reason+": A MINE WAS PLANTED");
+else message(reason);
+}
+
+function message(t){
+msg={t:T,txt:t};
+}
+</script>
+
+<script>
+function hardness(){
+return RULES.filter(r=>has(r.k))
+.reduce((a,r)=>a+r.h,0);
+}
+
+function rollRule(){
+const hd=hardness();
+
+const available=RULES.filter(r=>
+!has(r.k)&&
+!(r.x||[]).some(k=>has(k))&&
+hd+r.h<=10
+);
+
+if(!available.length)return null;
+
+const weights={good:3,bad:3,rand:4};
+
+const cats=["good","bad","rand"].filter(c=>
+available.some(r=>r.c===c)
+);
+
+let total=cats.reduce((a,c)=>a+weights[c],0);
+let pick=Math.random()*total;
+let category=cats[0];
+
+for(const c of cats){
+pick-=weights[c];
+if(pick<=0){category=c;break}
+}
+
+const pool=available.filter(r=>r.c===category);
+
+return pool[rn(pool.length)];
+}
+
+function rulesPanel(){
+$("rules").innerHTML=RULES.filter(r=>has(r.k)).map(r=>
+`<div class="rule" style="border-color:${CAT[r.c].col}">
+<b>${r.n} · ${CAT[r.c].n}</b>
+<i>${r.d}</i>
+</div>`
+).join("")||
+'<div class="rule"><b>CLASSIC</b><i>No extra rules yet.</i></div>';
+}
+</script>
+
+<script>
+function showPick(){
+const r=rollRule();
+
+if(!r){
+startBoard();
+return;
+}
+
+run.own.add(r.k);
+run.log.push(r.n);
+
+if(r.k==="lifeline")run.lives++;
+
+$("pickTitle").textContent=`BOARD ${run.wins} CLEARED`;
+$("pickSub").textContent="A random rule is being added...";
+$("pickGo").style.display="none";
+$("pick").classList.add("show");
+
+let n=0;
+
+const tick=()=>{
+if(n++<18){
+const random=RULES[rn(RULES.length)];
+setRoll(random,true);
+setTimeout(tick,65+n*8);
+}else{
+setRoll(r,false);
+$("pickSub").textContent="New rule added for the rest of the run:";
+$("pickGo").style.display="";
+}
+};
+
+tick();
+}
+
+function setRoll(r,spin){
+const col=CAT[r.c].col;
+
+$("cards").innerHTML=
+`<div style="border:3px solid ${col};padding:20px;margin:16px 0">
+<div style="color:${col};font-size:12px">${CAT[r.c].n}</div>
+<b style="display:block;font-size:23px;margin:12px">${r.n}</b>
+${spin?"":`<span style="color:#aaa">${r.d}</span>`}
+</div>`;
+}
+
+function showOver(){
+$("overTitle").textContent="RUN OVER";
+
+let sub=`${run.why||"BOOM"} · Boards cleared: ${run.wins} · Best: ${best()}`;
+
+if(run.mode==="versus"){
+const winner=run.score[0]===run.score[1]
+?"DRAW"
+:run.score[0]>run.score[1]
+?"PLAYER 1 WINS":"PLAYER 2 WINS";
+
+sub+=` · ${winner} · P1: ${run.score[0]} · P2: ${run.score[1]}`;
+}
+
+$("overSub").textContent=sub;
+
+$("overRules").innerHTML=
+RULES.filter(r=>has(r.k)).map(r=>
+`<div style="border-color:${CAT[r.c].col}">
+<b>${r.n} · ${CAT[r.c].n}</b>${r.d}
+</div>`
+).join("")||
+"<div><b>NO RULES</b>No boards cleared.</div>";
+
+$("over").classList.add("show");
+}
+</script>
+
+<script>
+function layout(){
+W=innerWidth;
+H=innerHeight;
+
+const d=Math.min(devicePixelRatio||1,2);
+
+C.width=W*d;
+C.height=H*d;
+C.style.width=W+"px";
+C.style.height=H+"px";
+
+X.setTransform(d,0,0,d,0,0);
+
+if(!G)return;
+
+const sideW=W>760?280:0;
+const availableW=W-sideW-40;
+const availableH=H-90;
+
+cs=Math.floor(cl(
+Math.min(availableW/G.cols,availableH/G.rows),
+14,46
+));
+
+ox=Math.floor((W-sideW-G.cols*cs)/2);
+oy=52+Math.floor((H-52-G.rows*cs)/2);
+}
+
+function cellX(i){
+return ox+(G.flipX?G.cols-1-i%G.cols:i%G.cols)*cs;
+}
+
+function cellY(i){
+return oy+(G.flipY?G.rows-1-Math.floor(i/G.cols):Math.floor(i/G.cols))*cs;
+}
+
+function cellAt(x,y){
+if(!G)return -1;
+
+let c=Math.floor((x-ox)/cs);
+let r=Math.floor((y-oy)/cs);
+
+if(c<0||r<0||c>=G.cols||r>=G.rows)return -1;
+
+if(G.flipX)c=G.cols-1-c;
+if(G.flipY)r=G.rows-1-r;
+
+return r*G.cols+c;
+}
+</script>
+
+<script>
+C.addEventListener("mousemove",e=>{
+const i=cellAt(e.clientX,e.clientY);
+hov=i;
+
+if(dragging&&i>=0&&i!==dragLast){
+dragLast=i;
+
+if(flagMode)toggleFlag(i,0);
+else clickCell(i,0);
+}
+});
+
+C.addEventListener("mouseleave",()=>{
+hov=-1;
+});
+
+C.addEventListener("mousedown",e=>{
+const i=cellAt(e.clientX,e.clientY);
+if(i<0)return;
+
+if(e.button===2){
+toggleFlag(i,0);
+return;
+}
+
+if(e.button===0){
+dragging=true;
+dragLast=i;
+
+if(flagMode)toggleFlag(i,0);
+else clickCell(i,0);
+}
+});
+
+addEventListener("mouseup",()=>{
+dragging=false;
+dragLast=-1;
+});
+
+C.addEventListener("contextmenu",e=>e.preventDefault());
+
+function clickCell(i,p=0){
+if(!G||G.state!=="play"||i<0)return;
+
+activePlayer=p;
+
+if(G.rev[i]){
+chord(i,p);
+}else{
+reveal(i,p);
+}
+}
+
+addEventListener("keydown",e=>{
+const k=e.key.toLowerCase();
+held[k]=true;
+
+if(run&&run.mode!=="solo"&&G&&G.state==="play"){
+if(handlePlayerKeys(e)){
+e.preventDefault();
+return;
+}
+}
+
+if(k==="f"){
+flagMode=!flagMode;
+$("flagBtn").classList.toggle("on",flagMode);
+}
+
+if(k==="escape"){
+if($("multiplayer").classList.contains("show"))
+$("multiplayer").classList.remove("show");
+}
+});
+
+addEventListener("keyup",e=>{
+held[e.key.toLowerCase()]=false;
+});
+
+$("flagBtn").onclick=()=>{
+flagMode=!flagMode;
+$("flagBtn").classList.toggle("on",flagMode);
+};
+</script>
+
+<script>
+function drawPlayerCursors(){
+if(!run||run.mode==="solo"||!G)return;
+
+for(let p=0;p<2;p++){
+const i=playerCursor[p];
+const x=cellX(i),y=cellY(i);
+
+X.strokeStyle=p===0?"#4fd8e8":"#ffe14a";
+X.lineWidth=3;
+X.strokeRect(x+3,y+3,cs-6,cs-6);
+
+X.fillStyle=p===0?"#4fd8e8":"#ffe14a";
+X.font=`900 ${Math.max(9,cs*.25)}px ${MONO}`;
+X.textAlign="left";
+X.textBaseline="top";
+X.fillText(p===0?"P1":"P2",x+4,y+4);
+}
+}
+
+function drawMine(cx,cy,r,v){
+X.fillStyle="#f4f4f4";
+X.strokeStyle="#f4f4f4";
+X.lineWidth=2;
+
+X.beginPath();
+X.arc(cx,cy,r,0,6.283);
+X.fill();
+
+for(let k=0;k<8;k++){
+const a=k*.785;
+
+X.beginPath();
+X.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+X.lineTo(cx+Math.cos(a)*r*1.6,cy+Math.sin(a)*r*1.6);
+X.stroke();
+}
+
+X.fillStyle="#0d0d0d";
+X.beginPath();
+X.arc(cx-r*.3,cy-r*.3,r*.25,0,6.283);
+X.fill();
+
+if(v>1){
+X.fillStyle="#0d0d0d";
+X.font=`900 ${r*1.2}px ${MONO}`;
+X.fillText("2",cx+r*.1,cy+r*.15);
+}
+}
+</script>
+
+<script>
+function draw(){
+X.fillStyle="#070707";
+X.fillRect(0,0,W,H);
+
+if(!G)return;
+
+X.save();
+
+if(shake>0){
+X.translate(
+(Math.random()-.5)*shake,
+(Math.random()-.5)*shake
+);
+}
+
+const g=G;
+
+X.font=`900 ${cs*.56}px ${MONO}`;
+X.textAlign="center";
+X.textBaseline="middle";
+
+for(let i=0;i<g.n;i++){
+const x=cellX(i),y=cellY(i);
+const cx=x+cs/2,cy=y+cs/2;
+
+if(g.wall[i]){
+X.fillStyle="#161616";
+X.fillRect(x+1,y+1,cs-2,cs-2);
+
+X.strokeStyle="#333";
+X.lineWidth=2;
+X.beginPath();
+X.moveTo(x+4,y+cs-4);
+X.lineTo(x+cs-4,y+4);
+X.stroke();
+continue;
+}
+
+if(g.rev[i]){
+X.fillStyle="#0d0d0d";
+X.fillRect(x+1,y+1,cs-2,cs-2);
+
+if(g.mine[i]){
+drawMine(cx,cy,cs*.25,g.mine[i]);
+continue;
+}
+
+const v=g.shown[i];
+
+let visible=true;
+
+if(has("amnesia")&&T-g.rt[i]>5&&i!==hov)
+visible=false;
+
+if(visible&&v>0){
+X.fillStyle=NCOL[Math.min(v,8)];
+
+if(!(has("shy1")&&v===1)){
+let label=String(v);
+
+if(has("cap")&&v>3)label="3+";
+
+X.fillText(label,cx,cy+1);
+}else{
+X.fillStyle="#444";
+X.fillRect(cx-2,cy-2,4,4);
+}
+}else if(!visible){
+X.fillStyle="#333";
+X.fillRect(cx-2,cy-2,4,4);
+}
+
+}else if(g.state==="dead"&&g.mine[i]){
+X.fillStyle="#191919";
+X.fillRect(x+1,y+1,cs-2,cs-2);
+drawMine(cx,cy,cs*.25,g.mine[i]);
+
+}else{
+X.fillStyle=i===hov?"#464646":"#2e2e2e";
+X.fillRect(x+1,y+1,cs-2,cs-2);
+
+X.fillStyle="#555";
+X.fillRect(x+1,y+1,cs-2,2);
+X.fillRect(x+1,y+1,2,cs-2);
+
+if(g.flag[i]){
+X.fillStyle="#eee";
+
+for(let k=0;k<g.flag[i];k++){
+const offset=g.flag[i]>1
+?(k?cs*.14:-cs*.14):0;
+
+X.beginPath();
+X.moveTo(cx+offset-cs*.12,cy-cs*.22);
+X.lineTo(cx+offset+cs*.2,cy-cs*.06);
+X.lineTo(cx+offset-cs*.12,cy+cs*.08);
+X.fill();
+
+X.fillRect(
+cx+offset-cs*.14,
+cy-cs*.22,
+cs*.05,
+cs*.46
+);
+}
+}
+}
+
+if(g.state==="play"&&!g.rev[i]&&!g.wall[i]&&i===hov){
+X.strokeStyle="#888";
+X.lineWidth=1;
+X.strokeRect(x+3,y+3,cs-6,cs-6);
+}
+}
+
+X.strokeStyle="#eee";
+X.lineWidth=3;
+X.strokeRect(ox-2,oy-2,G.cols*cs+4,G.rows*cs+4);
+
+drawPlayerCursors();
+
+X.restore();
+
+if(msg&&T-msg.t<2){
+X.globalAlpha=Math.min(1,2-(T-msg.t));
+X.font=`900 16px ${MONO}`;
+X.textAlign="center";
+X.lineWidth=5;
+X.strokeStyle="#070707";
+X.fillStyle="#ffe14a";
+
+const mx=ox+G.cols*cs/2;
+
+X.strokeText(msg.txt,mx,oy-14);
+X.fillText(msg.txt,mx,oy-14);
+X.globalAlpha=1;
+}
+
+if(flashA>0){
+X.fillStyle=`rgba(255,255,255,${flashA})`;
+X.fillRect(0,0,W,H);
+}
+}
+</script>
+
+<script>
+function update(dt){
+T+=dt;
+
+shake=Math.max(0,shake-dt*40);
+flashA=Math.max(0,flashA-dt*1.6);
+
+if(!G||G.state!=="play"||G.first)return;
+
+const g=G;
+
+if(has("roulette")&&T>g.nextRoulette){
+g.nextRoulette=T+22;
+freeSafe(1);
+message("ROULETTE: FREE SAFE CELL");
+}
+
+if(has("quake")&&T>g.nextQuake){
+g.nextQuake=T+30;
+quake();
+}
+
+if(has("gremlin")&&T>g.nextGremlin){
+g.nextGremlin=T+6;
+gremlin();
+}
+
+if(has("flip")&&T>g.nextFlip){
+g.nextFlip=T+18;
+
+if(Math.random()<.5)g.flipX=!g.flipX;
+else g.flipY=!g.flipY;
+
+message("THE BOARD FLIPPED");
+}
+
+if(has("flagwind")&&T>g.nextWind){
+g.nextWind=T+20;
+flagWind();
+}
+
+if(has("slippery")){
+for(let i=0;i<g.n;i++){
+if(g.fexp[i]&&T>g.fexp[i]){
+g.fexp[i]=0;
+
+if(g.flag[i]){
+g.flag[i]=0;
+message("A FLAG SLIPPED OFF");
+}
+}
+}
+}
+
+if(has("drift")&&g.drift>=7){
+g.drift-=7;
+doDrift();
+}
+
+if(has("growth")&&g.gr>=20){
+g.gr-=20;
+penalty("MINE GROWTH");
+}
+
+if(has("lockdown")&&T>g.nextLock){
+g.nextLock=T+40;
+g.lock={
+r:rn(g.rows),
+c:rn(g.cols),
+until:T+10
+};
+message("LOCKDOWN");
+}
+
+if(has("fuse")&&T-g.t0>=g.limit){
+lose(-1,"THE FUSE RAN OUT");
+return;
+}
+}
+
+function hud(){
+if(!G)return;
+
+const g=G;
+
+$("hBoard").textContent=
+run.mode==="solo"
+?`BOARD ${run.wins+1}`
+:`${run.mode.toUpperCase()} · BOARD ${run.wins+1}`;
+
+$("hSize").textContent=`${g.cols}x${g.rows}`;
+
+let flags=0;
+
+for(let i=0;i<g.n;i++)
+flags+=g.flag[i];
+
+$("hMines").textContent=g.first
+?"?":Math.max(0,g.units-flags);
+
+$("hWins").textContent=run.wins;
+$("hBest").textContent=best();
+
+const elapsed=g.first?0:
+g.state==="play"?T-g.t0:g.endT;
+
+$("hTime").textContent=Math.floor(elapsed)+"s";
+
+const extra=[];
+
+if(g.shield+run.lives>0)
+extra.push("PROTECTION "+(g.shield+run.lives));
+
+if(has("tokens"))
+extra.push("TOKENS "+g.tokens);
+
+if(g.flipX||g.flipY)
+extra.push("FLIPPED");
+
+$("hExtra").textContent=extra.join(" · ");
+
+if(run.mode==="solo"){
+$("scores").style.display="none";
+}else{
+$("scores").style.display="block";
+
+$("scores").innerHTML=`
+<span style="color:#4fd8e8">P1: ${run.score[0]} / 100</span>
+&nbsp; | &nbsp;
+<span style="color:#ffe14a">P2: ${run.score[1]} / 100</span>
+<br>
+<span style="color:#999">
+${run.mode==="coop"?"WORK TOGETHER":"FIRST TO 100 WINS"}
+</span>`;
+}
+}
+
+function loop(t){
+const dt=last?Math.min((t-last)/1000,.05):.016;
+last=t;
+
+update(dt);
+draw();
+hud();
+
+requestAnimationFrame(loop);
+}
+
+/* MENU BUTTONS */
+$("start").onclick=()=>newRun("solo");
+
+$("twoPlayer").onclick=()=>{
+$("multiplayer").classList.add("show");
+};
+
+$("multiBack").onclick=()=>{
+$("multiplayer").classList.remove("show");
+};
+
+$("coopChoice").onclick=()=>newRun("coop");
+
+$("versusChoice").onclick=()=>newRun("versus");
+
+$("pickGo").onclick=()=>{
+$("pick").classList.remove("show");
+startBoard();
+};
+
+$("again").onclick=()=>{
+$("over").classList.remove("show");
+$("menu").classList.add("show");
+};
+
+addEventListener("resize",layout);
+
+/* RULE INDEX */
+$("index").innerHTML=["good","bad","rand"].map(category=>{
+const list=RULES.filter(r=>r.c===category);
+
+return `
+<div style="border-left:3px solid ${CAT[category].col};padding-left:8px">
+<b style="color:${CAT[category].col}">${CAT[category].n}</b>
+${list.map(r=>`
+<div style="margin:8px 0">
+<b>${r.n}</b>
+<span style="color:#999">${r.d}</span>
+</div>
+`).join("")}
+</div>`;
+}).join("");
+
+/* INITIALIZATION */
+layout();
+requestAnimationFrame(loop);
+
+</script>
