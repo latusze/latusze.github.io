@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Rulesweeper</title>
+<style>
+:root{color-scheme:dark;--m:ui-monospace,Menlo,Consolas,Courier New,monospace}*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070707;color:#eee;font-family:var(--m);user-select:none}
+canvas{position:fixed;left:0;top:0}
+#hud{position:fixed;top:0;left:0;right:0;height:52px;display:flex;gap:22px;align-items:center;padding:0 18px;border-bottom:2px solid #222;font-weight:900;font-size:14px;letter-spacing:.06em;white-space:nowrap;overflow:hidden}
+#hud span{color:#777}#hud b{color:#fff}#hExtra{margin-left:auto}#flagBtn{margin-left:12px}
+button{font:900 13px var(--m);color:#eee;background:#111;border:2px solid #eee;padding:8px 14px;cursor:pointer}button:hover,button.on{background:#eee;color:#111}
+#side{position:fixed;top:52px;right:0;bottom:0;width:300px;padding:14px 16px;overflow:auto;border-left:2px solid #222;font-size:12px;line-height:1.5}
+#side h3{margin:0 0 10px;font-size:12px;letter-spacing:.14em;color:#777}.rule{border-left:4px solid #eee;padding:2px 0 2px 10px;margin-bottom:12px}.rule b{display:block;font-size:12px;letter-spacing:.05em}.rule i{color:#9a9a9a;font-style:normal}
+@media(max-width:760px){#side{display:none}}
+.ov{position:fixed;inset:0;display:none;place-items:center;background:#070707ee;z-index:5;overflow:auto;padding:16px}.ov.show{display:grid}
+.box{width:min(780px,100%);border:2px solid #eee;padding:22px;background:#0c0c0c;text-align:center}
+.box h1{margin:0 0 6px;font-size:clamp(30px,6vw,54px);letter-spacing:-.04em}.box p{color:#999;font-size:12px;line-height:1.7;margin:6px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.card{text-align:left;padding:14px;border:2px solid #eee;background:#111;color:#eee}.card b{display:block;font-size:14px;margin-bottom:8px}.card span{font-size:12px;font-weight:400;line-height:1.5;color:#aaa}.card:hover{background:#eee;color:#111}.card:hover span{color:#333}
+.index{text-align:left;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:14px 0;font-size:11px;color:#999}.index div{border-left:3px solid #555;padding-left:8px}.index b{color:#eee;display:block}
+#dockc{left:12px;top:auto;bottom:12px;display:none;border:2px solid #eee;background:#0c0c0c;z-index:3}
+.roll{border:3px solid #eee;padding:20px;margin:16px 0;min-height:150px}.roll b{display:block;font-size:22px;margin:12px 0}.roll span{color:#aaa;font-size:13px;line-height:1.6}.tag{display:inline-block;border:2px solid;padding:2px 10px;font-size:12px;letter-spacing:.14em}.cat h4{margin:14px 0 4px;text-align:left;font-size:12px;letter-spacing:.14em}.cat .index{margin:4px 0}
+.big{min-width:220px;min-height:50px;margin-top:8px;background:#eee;color:#111}.big:hover{background:#111;color:#eee}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><b id="hBoard"></b><span id="hSize"></span><span>MINES <b id="hMines"></b></span><span id="hTimeBox">TIME <b id="hTime"></b></span><span>CLEARED <b id="hWins"></b></span><span>BEST <b id="hBest"></b></span><span id="hExtra" style="color:#ffe14a"></span><button id="flagBtn">FLAG MODE [F]</button></div>
+<canvas id="dockc" width="250" height="110"></canvas>
+<div id="side"><h3>ACTIVE RULES</h3><div id="rules"></div></div>
+<div id="menu" class="ov show"><div class="box"><h1>RULESWEEPER</h1><p>Classic Minesweeper. Every board you clear adds one random rule: Good, Bad or Random. You do not get to choose. Rules stack. One mine ends the run.</p><div class="index" id="index"></div><p>Left click: reveal · Right click or F + click: flag · Click a number with enough flags: chord</p><button id="start" class="big">START RUN</button></div></div>
+<div id="pick" class="ov"><div class="box"><h1 id="pickTitle">BOARD CLEARED</h1><p id="pickSub"></p><div id="cards"></div><button id="pickGo" class="big">NEXT BOARD</button></div></div>
+<div id="over" class="ov"><div class="box"><h1 id="overTitle">RUN OVER</h1><p id="overSub"></p><div class="index" id="overRules"></div><button id="again" class="big">NEW RUN</button></div></div>
+<script>
+"use strict";
+const C=document.getElementById("c"),X=C.getContext("2d"),$=id=>document.getElementById(id);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rn=n=>Math.floor(Math.random()*n),MONO="ui-monospace,Menlo,Consolas,'Courier New',monospace";
+const CAT={good:{n:"GOOD",col:"#7be07b",t:"rules that help you"},bad:{n:"BAD",col:"#ff5a5a",t:"rules that make it harder"},rand:{n:"RANDOM",col:"#ffe14a",t:"something to manage, or something to annoy you"}};
+const RULES=[
+{c:"good",k:"shield",n:"SECOND CHANCE",h:-1,d:"On each board the first mine you hit is defused instead of exploding."},
+{c:"good",k:"armor",n:"ARMOR PLATING",h:-1,d:"Two extra mine hits are absorbed on every board."},
+{c:"good",k:"lifeline",n:"LIFELINE",h:-1,d:"Once per run, a mine you hit is defused. It carries across boards."},
+{c:"good",k:"momentum",n:"MOMENTUM",h:-1,d:"Every 30 safe reveals you earn 1 protection against a mine."},
+{c:"good",k:"mercy",n:"MERCY",h:-1,d:"The first penalty from any rule on each board is cancelled."},
+{c:"good",k:"ortho",n:"PLUS SIGN",h:-1,d:"Numbers only count the 4 orthogonal neighbors, so they are easier to read.",x:["knight"]},
+{c:"good",k:"sparse",n:"THIN MINES",h:-1,d:"Boards have 15% fewer mines.",x:["dense"]},
+{c:"good",k:"compact",n:"COMPACT BOARDS",h:-1,d:"Boards are 2 rows and 2 columns smaller.",x:["bigboard"]},
+{c:"bad",k:"knight",n:"KNIGHT NUMBERS",h:2,d:"Numbers count mines a chess knight's move away, not the 8 neighbors.",x:["ortho"]},
+{c:"bad",k:"wrap",n:"TORUS",h:2,d:"The edges wrap: left touches right, top touches bottom. Numbers wrap too."},
+{c:"bad",k:"heavy",n:"HEAVY MINES",h:2,d:"Some mines are double. Numbers add them up and cells take two flags.",x:["cap","inverted"]},
+{c:"bad",k:"cap",n:"FOGGED SIGHT",h:2,d:"Every number above 3 is shown as 3+, and you can't chord them.",x:["heavy","parity"]},
+{c:"bad",k:"amnesia",n:"AMNESIA",h:2,d:"Numbers fade 5 seconds after you reveal them. Hover a cell to read it again."},
+{c:"bad",k:"fuse",n:"FUSE",h:2,d:"A countdown starts at your first click. When it runs out the board explodes.",x:["doubletap","lag","swap","bigboard"]},
+{c:"bad",k:"dense",n:"OVERCROWDED",h:2,d:"Boards have 20% more mines.",x:["sparse","growth"]},
+{c:"bad",k:"noflood",n:"NO FLOOD FILL",h:2,d:"Zeros no longer open their neighbors. Every cell needs a click.",x:["bigboard"]},
+{c:"bad",k:"bigboard",n:"BIGGER BOARDS",h:1,d:"Boards are 3 rows and 3 columns bigger.",x:["compact","noflood","fuse"]},
+{c:"bad",k:"parity",n:"PARITY ROWS",h:2,d:"On every third row, numbers only tell you odd (o) or even (e).",x:["cap"]},
+{c:"bad",k:"shy1",n:"SHY ONES",h:1,d:"Numbers that are 1 are not shown. They appear as a tiny dot."},
+{c:"bad",k:"inverted",n:"INVERTED NUMBERS",h:2,d:"Numbers show how many neighbors are SAFE, not how many are mines. You can't chord.",x:["heavy"]},
+{c:"bad",k:"growth",n:"MINE GROWTH",h:2,d:"Every 20 safe reveals a new mine grows on a cell no number is watching.",x:["dense"]},
+{c:"rand",k:"drift",n:"DRIFTING MINES",h:1,d:"Every 7 safe reveals, a hidden mine slides to another cell that no number is watching."},
+{c:"rand",k:"quake",n:"EARTHQUAKE",h:1,d:"Every 30 seconds a patch of the board shakes and its unwatched hidden mines reshuffle."},
+{c:"rand",k:"flip",n:"FUNHOUSE FLIP",h:1,d:"Every 18 seconds the whole board flips left-right or up-down."},
+{c:"rand",k:"gremlin",n:"GREMLIN",h:1,d:"Every 6 seconds a gremlin sneaks onto a cell and toggles its flag."},
+{c:"rand",k:"lockdown",n:"LOCKDOWN",h:1,d:"Every 40 seconds a random row and column are locked for 10 seconds."},
+{c:"rand",k:"fog",n:"FOG BANK",h:1,d:"Every 30 seconds a 5x5 patch is fogged and its numbers vanish for 12 seconds."},
+{c:"rand",k:"flagwind",n:"FLAG WINDS",h:1,d:"Every 20 seconds a wind blows all your flags one cell in a random direction."},
+{c:"rand",k:"flagq",n:"SIX FLAGS",h:1,d:"You can only hold 6 flags. Placing another removes your oldest."},
+{c:"rand",k:"tokens",n:"FLAG TOKENS",h:1,d:"Flags cost tokens. You start with 3 and earn 1 for every 4 safe reveals."},
+{c:"rand",k:"swap",n:"BUTTON SWAP",h:1,d:"Every 25 seconds your left and right mouse buttons trade jobs.",x:["fuse"]},
+{c:"rand",k:"doubletap",n:"DOUBLE TAP",h:1,d:"Hidden cells need two clicks within 2 seconds to reveal.",x:["fuse"]},
+{c:"rand",k:"lag",n:"LAGGY CLICKS",h:1,d:"Every click takes effect 0.7 seconds after you make it.",x:["fuse"]},
+{c:"rand",k:"slippery",n:"SLIPPERY FLAGS",h:1,d:"Some flags fall off 3 seconds after you place them."},
+{c:"rand",k:"rubble",n:"RUBBLE",h:1,d:"Solid rock blocks parts of the board. It never holds mines and never counts."},
+{c:"rand",k:"mg_heat",n:"MULTITASK: REACTOR",h:2,d:"A reactor beside the board heats up. Click COOL DOWN before it melts down. Fail and a mine is planted on the board."},
+{c:"rand",k:"mg_mole",n:"MULTITASK: WHACK-A-MOLE",h:2,d:"Moles pop up beside the board. Whack each one within 2 seconds. Fail and a mine is planted on the board."},
+{c:"rand",k:"mg_simon",n:"MULTITASK: SIMON SAYS",h:2,d:"Watch a color sequence beside the board, then repeat it. Fail and a mine is planted on the board."},
+{c:"rand",k:"mg_type",n:"MULTITASK: TYPING TEST",h:2,d:"A word appears beside the board. Type it within 7 seconds. Fail and a mine is planted on the board."},
+{c:"rand",k:"mg_balance",n:"MULTITASK: TIGHTROPE",h:2,d:"Keep a marker inside the green zone by holding the left and right arrow keys. Fail and a mine is planted on the board."},
+{c:"rand",k:"mg_mash",n:"MULTITASK: POWER CORE",h:2,d:"A core drains. Tap SPACE to keep it charged. Fail and a mine is planted on the board."},
+{c:"rand",k:"mg_math",n:"MULTITASK: MENTAL MATH",h:2,d:"Solve a sum beside the board within 7 seconds. Fail and a mine is planted on the board."} ];
+let minis=[];const held={},MGW=250,MGH=110,WORDS=["MINE","BOOM","TICK","CLUE","DUST","ECHO","RUST","BOLT","GRID","LAVA","WIRE","GLOW"];
+function penalty(t){const g=G;if(!g||g.state!=="play")return;if(g.mercy>0){g.mercy--;msg={t:T,txt:"MERCY: PENALTY CANCELLED"};return}shake=12;flashA=.25;if(g.pen<8&&addMine()){g.pen++;msg={t:T,txt:t+": A MINE WAS PLANTED"}}else msg={t:T,txt:t+"!"}}
+const ptxt=(D,t,x,y,col,sz)=>{D.fillStyle=col||"#eee";D.font=`900 ${sz||12}px ${MONO}`;D.textAlign="left";D.textBaseline="middle";D.fillText(t,x,y)};
+const pbar=(D,v,col)=>{D.fillStyle="#222";D.fillRect(10,38,230,16);D.fillStyle=col;D.fillRect(10,38,230*cl(v,0,1),16)};
+const pbtn=(D,x,y,w,h,t)=>{D.strokeStyle="#eee";D.lineWidth=2;D.strokeRect(x,y,w,h);D.fillStyle="#eee";D.font=`900 13px ${MONO}`;D.textAlign="center";D.textBaseline="middle";D.fillText(t,x+w/2,y+h/2+1)};
+const MG=[
+{k:"mg_heat",make:()=>({v:0,u(dt){this.v+=dt/9;if(this.v>=1){this.v=0;penalty("REACTOR MELTDOWN")}},d(D){ptxt(D,"REACTOR: CLICK TO COOL",10,14);pbar(D,this.v,this.v>.75?"#ff5a5a":"#ffa54a");pbtn(D,10,66,230,34,"COOL DOWN")},c(x,y){if(y>60)this.v=0}})},
+{k:"mg_mole",make:()=>({on:-1,next:0,exp:0,u(dt){if(this.on>=0&&T>this.exp){this.on=-1;this.next=T+2.5;penalty("MISSED A MOLE")}else if(this.on<0&&T>this.next){this.on=rn(6);this.exp=T+2}},d(D){ptxt(D,"WHACK THE MOLE",10,12);for(let k=0;k<6;k++){D.fillStyle=k===this.on?"#ffe14a":"#222";D.fillRect(10+(k%3)*78,26+((k/3)|0)*40,70,34)}},c(x,y){const col=Math.floor((x-10)/78),row=Math.floor((y-26)/40);if(col>=0&&col<3&&row>=0&&row<2&&col+row*3===this.on){this.on=-1;this.next=T+2+Math.random()*2}}})},
+{k:"mg_simon",make:()=>({ph:"idle",next:0,seq:[],i:0,t0:0,exp:0,u(dt){if(this.ph==="idle"&&T>this.next){this.seq=[rn(4),rn(4),rn(4)];this.ph="show";this.t0=T}else if(this.ph==="show"&&T>this.t0+this.seq.length*.7+.3){this.ph="in";this.i=0;this.exp=T+9}else if(this.ph==="in"&&T>this.exp){this.ph="idle";this.next=T+22;penalty("SIMON TIMEOUT")}},
+ d(D){ptxt(D,this.ph==="show"?"SIMON: WATCH":this.ph==="in"?"SIMON: REPEAT IT":"SIMON SAYS",10,12);const cs2=["#ff5a5a","#7be07b","#4fd8e8","#ffe14a"],lit=this.ph==="show"?Math.floor((T-this.t0)/.7):-1;for(let k=0;k<4;k++){const on=lit>=0&&lit<this.seq.length&&this.seq[lit]===k&&((T-this.t0)%.7)<.45;D.fillStyle=on?cs2[k]:"#262626";D.fillRect(10+k*59,30,52,52);D.strokeStyle=cs2[k];D.lineWidth=2;D.strokeRect(10+k*59,30,52,52)}},
+ c(x,y){if(this.ph!=="in")return;const k=Math.floor((x-10)/59);if(k<0||k>3||y<30||y>82)return;if(this.seq[this.i]===k){this.i++;if(this.i>=this.seq.length){this.ph="idle";this.next=T+20}}else{this.ph="idle";this.next=T+22;penalty("SIMON MISTAKE")}}})},
+{k:"mg_type",make:()=>({w:"",buf:"",next:0,exp:0,u(dt){if(this.w&&T>this.exp){this.w="";this.next=T+18;penalty("TYPING TIMEOUT")}else if(!this.w&&T>this.next){this.w=WORDS[rn(WORDS.length)];this.buf="";this.exp=T+7}},d(D){ptxt(D,"TYPE THE WORD",10,12);ptxt(D,this.w||"...",10,52,"#ffe14a",26);ptxt(D,this.buf,10,90,"#7be07b",18)},key(k){if(!this.w||k.length!==1)return;const w=this.w,u=k.toUpperCase();if(w[this.buf.length]===u){this.buf+=u;if(this.buf===w){this.w="";this.next=T+16}}else this.buf=""},c(){}})},
+{k:"mg_balance",make:()=>({x:.5,v:0,out:0,u(dt){const dir=(held.arrowright||held.d?1:0)-(held.arrowleft||held.a?1:0);this.v+=((Math.random()-.5)*2.4+(this.x-.5)*1.2)*dt*3+dir*2.4*dt;this.v*=1-dt*.6;this.x+=this.v*dt;if(Math.abs(this.x-.5)>.5){this.x=cl(this.x,0,1);this.v=0}this.out=Math.abs(this.x-.5)>.28?this.out+dt:0;if(this.out>2.5){this.out=0;this.x=.5;this.v=0;penalty("YOU FELL OFF THE ROPE")}},d(D){ptxt(D,"TIGHTROPE: HOLD LEFT / RIGHT",10,14);D.fillStyle="#222";D.fillRect(10,56,230,12);D.fillStyle="#2f5f2f";D.fillRect(10+230*.22,56,230*.56,12);D.fillStyle=this.out>0?"#ff5a5a":"#fff";D.fillRect(10+230*this.x-5,46,10,32)},c(){}})},
+{k:"mg_mash",make:()=>({c:.6,u(dt){this.c-=dt*.13;if(this.c<=0){this.c=.6;penalty("POWER CORE DIED")}},d(D){ptxt(D,"TAP SPACE TO CHARGE",10,14);pbar(D,this.c,this.c<.25?"#ff5a5a":"#4fd8e8")},key(k){if(k===" ")this.c=Math.min(1,this.c+.09)},c(){}})},
+{k:"mg_math",make:()=>({q:"",a:0,o:[],next:0,exp:0,u(dt){if(this.q&&T>this.exp){this.q="";this.next=T+14;penalty("MATH TIMEOUT")}else if(!this.q&&T>this.next){const a=2+rn(9),b=2+rn(9),r=a+b;this.o=shuffle([r,r+1+rn(3),r-1-rn(2)]);this.q=`${a}+${b}=?`;this.a=r;this.exp=T+7}},d(D){ptxt(D,"MENTAL MATH",10,12);ptxt(D,this.q||"...",10,40,"#ffe14a",20);if(this.q)this.o.forEach((v,k)=>pbtn(D,10+k*78,62,70,32,v))},c(x,y){if(!this.q||y<62||y>94)return;const k=Math.floor((x-10)/78);if(k<0||k>2)return;const ok=this.o[k]===this.a;this.q="";this.next=T+(ok?12:14);if(!ok)penalty("WRONG ANSWER")}})}];
+function drawDock(){const dc=$("dockc");if(!dc||!minis.length)return;const D=dc.getContext("2d");D.fillStyle="#0c0c0c";D.fillRect(0,0,MGW,MGH*minis.length);minis.forEach((m,i)=>{D.save();D.translate(0,i*MGH);D.strokeStyle="#333";D.lineWidth=2;D.strokeRect(1,1,MGW-2,MGH-2);m.d(D);D.restore()})}
+const NCOL=["","#4fd8e8","#7be07b","#ffa54a","#e870e8","#ff5a5a","#ffe14a","#fff","#fff"];
+let lagQ=[],scanMode=false,W,H,cs=30,ox=0,oy=0,T=0,G=null,run=null,hov=-1,flagMode=false,shake=0,flashA=0,last=0,msg=null,pulse=null;
+const best=()=>{try{return+localStorage.getItem("rsBest")||0}catch(e){return 0}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rn(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const has=k=>run.own.has(k);
+/* ---------- run / board setup ---------- */
+function newRun(){run={wins:0,own:new Set(),log:[],lives:0};["menu","over","pick"].forEach(i=>$(i).classList.remove("show"));startBoard()}
+function startBoard(){const w=run.wins,adj=(has("bigboard")?3:0)-(has("compact")?2:0),cols=cl(9+w+adj,7,22),rows=cl(9+w+adj,7,15),n=cols*rows;
+ G={cols,rows,n,density:Math.min(.26,(.13+.012*w)*(has("dense")?1.2:1)*(has("sparse")?.85:1)),ft:new Float32Array(n),gr:0,mo:0,mercy:has("mercy")?1:0,pen:0,nextLock:0,nextFog:0,nextWind:0,lock:null,fog:null,nextAuto:0,nextQuake:0,nextRoul:0,nextGrem:0,nextFlip:0,wild:[],flipX:false,flipY:false,wsU:0,shown:new Uint8Array(n),sus:new Uint8Array(n),arm:new Float32Array(n),fexp:new Float32Array(n),tokens:3,tk:0,scans:has("scanner")?2:0,bounty:-1,bt:0,bexp:0,swapped:false,lastSwap:0,pulseT:0,nextPulse:0,rev:new Uint8Array(n),flag:new Uint8Array(n),wall:new Uint8Array(n),mine:new Uint8Array(n),num:new Uint8Array(n),rt:new Float32Array(n),mrt:new Float32Array(n),
+  first:true,state:"play",revealed:0,safeTotal:0,drift:0,shield:(has("shield")?1:0)+(has("armor")?2:0),t0:0,limit:Math.round(n*(1.6-Math.min(.4,.03*w))),boom:-1,units:0};
+ minis=MG.filter(m=>has(m.k)).map(m=>m.make());buildNb();layout();msg=null;pulse=null;scanMode=false;lagQ.length=0;rulesPanel()}
+function buildNb(){const o=run.own,offs=o.has("knight")?[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]]:o.has("ortho")?[[0,1],[1,0],[0,-1],[-1,0]]:[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]],wrap=o.has("wrap");
+ G.nb=[];for(let i=0;i<G.n;i++){const x=i%G.cols,y=(i/G.cols)|0,l=[];for(const[dx,dy]of offs){let a=x+dx,b=y+dy;if(wrap){a=(a+G.cols)%G.cols;b=(b+G.rows)%G.rows}else if(a<0||b<0||a>=G.cols||b>=G.rows)continue;const j=b*G.cols+a;if(j!==i&&!l.includes(j))l.push(j)}G.nb.push(l)}}
+function recompute(){const g=G;g.units=0;for(let i=0;i<g.n;i++){g.units+=g.mine[i];let s=0;for(const j of g.nb[i])s+=g.mine[j];g.num[i]=s}}
+function generate(f){const g=G,safe=new Set([f,...g.nb[f]]),mir=i=>g.n-1-i;if(has("lucky"))for(const j of[...g.nb[f]])for(const k of g.nb[j])safe.add(k);
+ if(has("rubble"))for(let i=0;i<g.n;i++)if(!safe.has(i)&&Math.random()<.08)g.wall[i]=1;
+ const ok=i=>!safe.has(i)&&!g.wall[i],cand=[];
+ for(let i=0;i<g.n;i++){if(!ok(i))continue;if(has("mirror")){if(mir(i)===i||!ok(mir(i)))continue;if(i<mir(i))cand.push(i)}else cand.push(i)}
+ shuffle(cand);const M=Math.max(3,Math.round(g.n*g.density)),cnt=has("mirror")?Math.ceil(M/2):M;
+ for(const i of cand.slice(0,cnt)){const v=has("heavy")&&Math.random()<.22?2:1;g.mine[i]=v;if(has("mirror"))g.mine[mir(i)]=v}
+ recompute();g.safeTotal=0;for(let i=0;i<g.n;i++)if(!g.wall[i]&&!g.mine[i])g.safeTotal++}
+/* ---------- play ---------- */
+function reveal(i){const g=G;if(g.state!=="play"||g.wall[i]||g.rev[i]||g.flag[i])return;const wasFirst=g.first,trig=[];if(g.first){g.first=false;generate(i);g.t0=T;g.lastSwap=T;g.bt=T+10;g.nextAuto=T+25;g.nextQuake=T+30;g.nextRoul=T+22;g.nextGrem=T+6;g.nextFlip=T+18;g.nextLock=T+30;g.nextFog=T+25;g.nextWind=T+20;minis.forEach(m=>{if(m.next!==undefined)m.next=T+5});if(has("wild")){const sf=[];for(let k=0;k<g.n;k++)if(!g.wall[k]&&!g.mine[k]&&k!==i&&!g.nb[i].includes(k))sf.push(k);shuffle(sf);g.wild=sf.slice(0,3)}}
+ const q=[[i,0]];let boomed=-1;
+ while(q.length){const[c,d]=q.shift();if(g.rev[c]||g.wall[c]||g.flag[c])continue;if(g.mine[c]){boomed=c;break}g.rev[c]=1;g.rt[c]=T+d*.025;g.revealed++;g.drift++;g.tk++;g.gr++;g.mo++;g.shown[c]=has("inverted")?g.nb[c].length-g.num[c]:g.num[c];if(g.wild.includes(c))trig.push(c);if(has("tokens")&&g.tk>=4){g.tk-=4;g.tokens=Math.min(10,g.tokens+1)}if(g.num[c]===0&&!has("noflood"))for(const j of g.nb[c])q.push([j,d+1])}
+ if(boomed>=0)hit(boomed);else{while(has("drift")&&g.drift>=7){g.drift-=7;doDrift()}while(has("growth")&&g.gr>=20){g.gr-=20;if(addMine())msg={t:T,txt:"A NEW MINE GREW"}}while(has("momentum")&&g.mo>=30){g.mo-=30;g.shield++;msg={t:T,txt:"MOMENTUM: +1 PROTECTION"}}for(const c of trig){g.wild=g.wild.filter(x=>x!==c);wildEffect()}winCheck()}}
+function hit(c){const g=G;if(g.shield>0||run.lives>0){if(g.shield>0)g.shield--;else run.lives--;g.flag[c]=g.mine[c];pulse={a:c,b:-1,t:T};msg={t:T,txt:"MINE DEFUSED: PROTECTION USED"};shake=8;winCheck();return}
+ lose(c,"YOU HIT A MINE")}
+function lose(c,why){const g=G;g.state="dead";g.boom=c;shake=22;flashA=.5;for(let i=0;i<g.n;i++)if(g.mine[i])g.mrt[i]=T+Math.random()*.9;run.why=why;setTimeout(showOver,1500)}
+function winCheck(){const g=G;if(g.state==="play"&&g.safeTotal>0&&g.revealed>=g.safeTotal){g.state="won";run.wins++;if(run.wins>best())try{localStorage.setItem("rsBest",run.wins)}catch(e){}flashA=.25;setTimeout(showPick,900)}}
+function freeSafe(k){const g=G,sf=[];for(let i=0;i<g.n;i++)if(!g.rev[i]&&!g.wall[i]&&!g.mine[i]&&!g.flag[i])sf.push(i);shuffle(sf);for(const c of sf.slice(0,k))reveal(c)}
+function addMine(){const g=G,c=[];for(let i=0;i<g.n;i++)if(!g.rev[i]&&!g.wall[i]&&!g.mine[i]&&!g.flag[i]&&!inWatch(i))c.push(i);if(!c.length)return false;g.mine[c[rn(c.length)]]=1;g.safeTotal--;recompute();return true}
+function quake(){const g=G,cx=rn(g.cols),cy=rn(g.rows),L=[];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=g.cols||y>=g.rows)continue;const i=y*g.cols+x;if(!g.rev[i]&&!g.wall[i]&&!g.flag[i]&&!inWatch(i))L.push(i)}
+ if(L.length<4)return;const v=shuffle(L.map(i=>g.mine[i]));L.forEach((i,k)=>g.mine[i]=v[k]);recompute();shake=14;msg={t:T,txt:"EARTHQUAKE: HIDDEN MINES RESHUFFLED"}}
+function gremlin(){const g=G,c=[];for(let i=0;i<g.n;i++)if(!g.rev[i]&&!g.wall[i])c.push(i);if(!c.length)return;const i=c[rn(c.length)];g.flag[i]=g.flag[i]?0:1;g.ft[i]=T;pulse={a:i,b:-1,t:T};msg={t:T,txt:"A GREMLIN TOUCHED A FLAG"}}
+function flagWind(){const g=G,[dx,dy]=[[1,0],[-1,0],[0,1],[0,-1]][rn(4)],fl=[];for(let i=0;i<g.n;i++)if(g.flag[i]){fl.push([i,g.flag[i]]);g.flag[i]=0}
+ for(const[i,v]of fl){const x=i%g.cols+dx,y=((i/g.cols)|0)+dy;const j=y*g.cols+x;if(x<0||y<0||x>=g.cols||y>=g.rows||g.rev[j]||g.wall[j]||g.flag[j]){if(has("tokens"))g.tokens+=v}else{g.flag[j]=v;g.ft[j]=T}}msg={t:T,txt:"FLAG WINDS BLEW YOUR FLAGS"}}
+function wildEffect(){const g=G,e=rn(7);flashA=.3;shake=10;
+ if(e===0){freeSafe(5);msg={t:T,txt:"WILD: 5 FREE SAFE CELLS"}}else if(e===1){g.shield++;msg={t:T,txt:"WILD: +1 PROTECTION"}}else if(e===2){g.flipX=!g.flipX;msg={t:T,txt:"WILD: BOARD FLIPPED"}}
+ else if(e===3){g.wsU=T+15;msg={t:T,txt:"WILD: BUTTONS SWAPPED FOR 15s"}}else if(e===4){addMine();addMine();msg={t:T,txt:"WILD: 2 MINES PLANTED"}}else if(e===5){g.flag.fill(0);msg={t:T,txt:"WILD: ALL FLAGS CLEARED"}}else{quake();msg={t:T,txt:"WILD: EARTHQUAKE"}}}
+function inWatch(j){for(const r of G.nb[j])if(G.rev[r])return true;return false}
+function doDrift(){const g=G,mir=i=>g.n-1-i,m=has("mirror"),el=i=>!g.wall[i]&&!g.rev[i]&&!g.flag[i]&&!inWatch(i),mines=[],safes=[];
+ for(let i=0;i<g.n;i++){if(!el(i))continue;if(m){if(i>=mir(i)||!el(mir(i)))continue;if(g.mine[i]&&g.mine[mir(i)])mines.push(i);else if(!g.mine[i]&&!g.mine[mir(i)])safes.push(i)}else(g.mine[i]?mines:safes).push(i)}
+ if(!mines.length||!safes.length)return;const a=mines[rn(mines.length)],b=safes[rn(safes.length)];
+ g.mine[b]=g.mine[a];g.mine[a]=0;if(m){g.mine[mir(b)]=g.mine[mir(a)];g.mine[mir(a)]=0}recompute();pulse={a,b,t:T};msg={t:T,txt:"A MINE SHIFTED"}}
+function toggleFlag(i){const g=G;if(g.state!=="play"||g.rev[i]||g.wall[i])return;const old=g.flag[i],nw=(old+1)%(has("heavy")?3:2),d=nw-old;
+ if(has("tokens")&&d>0&&g.tokens<d){msg={t:T,txt:"OUT OF FLAG TOKENS"};return}
+ if(has("flagq")&&old===0){let n=0,o=-1;for(let k=0;k<g.n;k++)if(g.flag[k]){n++;if(o<0||g.ft[k]<g.ft[o])o=k}if(n>=6&&o>=0){if(has("tokens"))g.tokens+=g.flag[o];g.flag[o]=0;msg={t:T,txt:"FLAG LIMIT: OLDEST FLAG REMOVED"}}}
+ if(has("tokens"))g.tokens-=d;g.flag[i]=nw;g.ft[i]=T;g.fexp[i]=(has("slippery")&&nw>old&&Math.random()<.2)?T+3:0}
+function flagUnits(i){let s=0;for(const j of G.nb[i])s+=G.flag[j];return s}
+function chord(i){const g=G;if(!g.rev[i]||g.num[i]===0||has("inverted")||(has("cap")&&g.num[i]>3)||(has("parity")&&((i/g.cols)|0)%3===0))return;if(flagUnits(i)!==g.num[i])return;for(const j of g.nb[i])if(!g.flag[j]&&!g.rev[j])reveal(j)}
+function sonar(i){const g=G,c=i%g.cols,r=(i/g.cols)|0;let s=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;let a=c+dx,b=r+dy;if(has("wrap")){a=(a+g.cols)%g.cols;b=(b+g.rows)%g.rows}else if(a<0||b<0||a>=g.cols||b>=g.rows)continue;s+=g.mine[b*g.cols+a]}return s}
+function click(i,right,late){if(i<0||!G||G.state!=="play")return;const g=G;if(has("lag")&&!late){lagQ.push({t:T+.7,i,right});return}if((g.swapped!==(T<g.wsU))&&!flagMode&&!scanMode)right=!right;
+ if(g.lock&&T<g.lock.until&&(i%g.cols===g.lock.c||((i/g.cols)|0)===g.lock.r)){msg={t:T,txt:"LOCKED DOWN"};return}
+ if(right||flagMode){toggleFlag(i);return}if(g.rev[i]){chord(i);return}
+ if(scanMode&&g.scans>0&&!g.first&&!g.flag[i]&&!g.wall[i]){g.scans--;if(g.mine[i]){g.flag[i]=g.mine[i];msg={t:T,txt:"SCAN: MINE FOUND AND FLAGGED"}}else{msg={t:T,txt:"SCAN: SAFE"};reveal(i)}return}
+ if(has("doubletap")&&!g.flag[i]&&!g.wall[i]&&!(g.arm[i]&&T-g.arm[i]<2)){g.arm[i]=T;return}
+ const bounty=i===g.bounty;reveal(i);if(bounty&&g.state==="play"&&g.rev[i]){g.bounty=-1;const sf=[];for(let k=0;k<g.n;k++)if(!g.rev[k]&&!g.wall[k]&&!g.mine[k]&&!g.flag[k])sf.push(k);shuffle(sf);for(const k of sf.slice(0,3))reveal(k);msg={t:T,txt:"BOUNTY: 3 FREE SAFE CELLS"}}}
+/* ---------- screens ---------- */
+function hardness(){return RULES.filter(r=>has(r.k)).reduce((a,r)=>a+(r.h||0),0)}
+function rollRule(){const hd=hardness(),avail=RULES.filter(r=>!has(r.k)&&!(r.x||[]).some(x=>has(x))&&hd+(r.h||0)<=10);if(!avail.length)return null;const Wt={good:3,bad:3,rand:4},cats=["good","bad","rand"].filter(c=>avail.some(r=>r.c===c));let x=Math.random()*cats.reduce((a,c)=>a+Wt[c],0),cat=cats[0];for(const c of cats){x-=Wt[c];if(x<=0){cat=c;break}}const pool=avail.filter(r=>r.c===cat);return pool[rn(pool.length)]}
+function setRoll(q,spin){const col=CAT[q.c].col;$("cards").innerHTML=`<div class="roll" style="border-color:${col}"><div class="tag" style="color:${col};border-color:${col}">${CAT[q.c].n}</div><b>${q.n}</b>${spin?"":`<span>${q.d}</span>`}</div>`}
+function showPick(){const r=rollRule();if(!r){startBoard();return}run.own.add(r.k);run.log.push(r.n);if(r.k==="lifeline")run.lives++;
+ $("pickTitle").textContent=`BOARD ${run.wins} CLEARED`;$("pickSub").textContent="A random rule is being added...";$("pickGo").style.display="none";$("pick").classList.add("show");
+ let n=0;const tick=()=>{if(n++<24){setRoll(RULES[rn(RULES.length)],true);setTimeout(tick,45+n*10)}else{setRoll(r,false);$("pickSub").textContent="New rule added for the rest of the run:";$("pickGo").style.display=""}};tick()}
+function showOver(){$("overTitle").textContent="RUN OVER";$("overSub").textContent=`${run.why||"BOOM"} · Boards cleared: ${run.wins} · Best: ${best()}`;
+ $("overRules").innerHTML=RULES.filter(r=>has(r.k)).map(r=>`<div style="border-color:${CAT[r.c].col}"><b>${r.n} · ${CAT[r.c].n}</b>${r.d}</div>`).join("")||"<div><b>NO RULES</b>You never cleared a board.</div>";$("over").classList.add("show")}
+function rulesPanel(){$("rules").innerHTML=RULES.filter(r=>has(r.k)).map(r=>`<div class="rule" style="border-color:${CAT[r.c].col}"><b>${r.n} · ${CAT[r.c].n}</b><i>${r.d}</i></div>`).join("")||'<div class="rule"><b>CLASSIC</b><i>No extra rules yet. Win a board to add one.</i></div>'}
+/* ---------- layout / input ---------- */
+function layout(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);C.width=W*d;C.height=H*d;C.style.width=W+"px";C.style.height=H+"px";X.setTransform(d,0,0,d,0,0);
+ if(!G)return;const sideW=W>760?300:0,dockW=minis.length?262:0,pad=0,aw=W-sideW-dockW-40,ah=H-52-40;const dc=$("dockc");dc.style.display=minis.length?"block":"none";dc.width=MGW;dc.height=MGH*Math.max(1,minis.length);cs=Math.floor(cl(Math.min(aw/G.cols,ah/G.rows),14,46));ox=dockW+Math.floor((W-sideW-dockW-G.cols*cs)/2);oy=52+Math.floor((H-52-G.rows*cs-pad)/2)}
+const cellX=i=>ox+(G.flipX?G.cols-1-i%G.cols:i%G.cols)*cs,cellY=i=>oy+(G.flipY?G.rows-1-((i/G.cols)|0):((i/G.cols)|0))*cs;
+const cellAt=(x,y)=>{if(!G)return -1;let c=Math.floor((x-ox)/cs),r=Math.floor((y-oy)/cs);if(c<0||r<0||c>=G.cols||r>=G.rows)return -1;if(G.flipX)c=G.cols-1-c;if(G.flipY)r=G.rows-1-r;return r*G.cols+c};
+C.addEventListener("mousemove",e=>hov=cellAt(e.clientX,e.clientY));C.addEventListener("mouseleave",()=>hov=-1);
+C.addEventListener("mousedown",e=>{click(cellAt(e.clientX,e.clientY),e.button===2)});C.addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("keyup",e=>{held[e.key.toLowerCase()]=false});
+$("dockc").addEventListener("mousedown",e=>{const r=$("dockc").getBoundingClientRect(),y=e.clientY-r.top,i=Math.floor(y/MGH);if(minis[i])minis[i].c(e.clientX-r.left,y-i*MGH)});
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();held[k]=true;if(G&&G.state==="play")for(const m of minis)if(m.key)m.key(k);if(minis.length&&(k===" "||k.startsWith("arrow")))e.preventDefault();if(k==="f"){flagMode=!flagMode;scanMode=false;$("flagBtn").classList.toggle("on",flagMode)}if(k==="s"&&run&&has("scanner")){scanMode=!scanMode;flagMode=false;$("flagBtn").classList.remove("on")}});
+$("flagBtn").onclick=()=>{flagMode=!flagMode;$("flagBtn").classList.toggle("on",flagMode)};
+$("pickGo").onclick=()=>{$("pick").classList.remove("show");startBoard()};$("start").onclick=newRun;$("again").onclick=newRun;addEventListener("resize",layout);
+const catHtml=(list)=>["good","bad","rand"].map(c=>{const L=list.filter(r=>r.c===c);return L.length?`<div class="cat"><h4 style="color:${CAT[c].col}">${CAT[c].n} · ${CAT[c].t}</h4><div class="index">${L.map(r=>`<div style="border-color:${CAT[c].col}"><b>${r.n}</b>${r.d}</div>`).join("")}</div></div>`:""}).join("");
+$("index").outerHTML=`<div id="index">${catHtml(RULES)}</div>`;
+/* ---------- drawing ---------- */
+function draw(){X.fillStyle="#070707";X.fillRect(0,0,W,H);if(!G)return;X.save();if(shake>0)X.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const g=G,f=cs*.56;
+ X.font=`900 ${f}px ${MONO}`;X.textAlign="center";X.textBaseline="middle";
+ for(let i=0;i<g.n;i++){const x=cellX(i),y=cellY(i),cx=x+cs/2,cy=y+cs/2;
+  if(g.wall[i]){X.fillStyle="#161616";X.fillRect(x+1,y+1,cs-2,cs-2);X.strokeStyle="#2a2a2a";X.lineWidth=2;X.beginPath();X.moveTo(x+4,y+cs-4);X.lineTo(x+cs-4,y+4);X.moveTo(x+4,y+cs/2);X.lineTo(x+cs/2,y+4);X.stroke();continue}
+  const shown=g.rev[i]&&T>=g.rt[i],dead=g.state==="dead"&&g.mine[i]&&T>=g.mrt[i];
+  if(shown){const a=cl((T-g.rt[i])/.16,0,1),s=.6+.4*a;X.fillStyle=i===g.boom?"#a81f1f":"#0d0d0d";X.fillRect(cx-(cs-2)/2*s,cy-(cs-2)/2*s,(cs-2)*s,(cs-2)*s);
+   const v=g.shown[i];if(v>0||g.sus[i]){let vis=true;if(has("amnesia")&&T-g.rt[i]>5&&i!==hov)vis=false;if(g.fog&&T<g.fog.until&&Math.abs(i%g.cols-g.fog.cx)<=2&&Math.abs(((i/g.cols)|0)-g.fog.cy)<=2)vis=false;if(vis){X.fillStyle=NCOL[Math.min(v,8)];if(v>0&&!(has("shy1")&&v===1))X.fillText(has("parity")&&((i/g.cols)|0)%3===0?(v%2?"o":"e"):(has("cap")&&v>3?"3+":v),cx,cy+1);else if(v===1&&has("shy1")){X.fillStyle="#3a3a3a";X.fillRect(cx-2,cy-2,4,4)}if(g.sus[i]){X.fillStyle="#9a9a9a";X.fillRect(cx-cs*.22,cy+cs*.3,cs*.44,2)}}else{X.fillStyle="#333";X.fillRect(cx-2,cy-2,4,4)}}}
+  else if(dead){X.fillStyle=i===g.boom?"#a81f1f":"#1a1a1a";X.fillRect(x+1,y+1,cs-2,cs-2);drawMine(cx,cy,cs*.26,g.mine[i])}
+  else{X.fillStyle=i===hov&&g.state==="play"?"#464646":"#2e2e2e";X.fillRect(x+1,y+1,cs-2,cs-2);X.fillStyle="#555";X.fillRect(x+1,y+1,cs-2,2);X.fillRect(x+1,y+1,2,cs-2);
+   if(g.flag[i]){X.fillStyle=g.state==="dead"&&!g.mine[i]?"#ff5a5a":"#f4f4f4";for(let k=0;k<g.flag[i];k++){const o=g.flag[i]>1?(k?cs*.14:-cs*.14):0;X.beginPath();X.moveTo(cx+o-cs*.12,cy-cs*.22);X.lineTo(cx+o+cs*.2,cy-cs*.06);X.lineTo(cx+o-cs*.12,cy+cs*.08);X.fill();X.fillRect(cx+o-cs*.14,cy-cs*.22,cs*.05,cs*.46)}}}
+  if(!g.rev[i]&&!g.wall[i]&&g.state==="play"){if(g.lock&&T<g.lock.until&&(i%g.cols===g.lock.c||((i/g.cols)|0)===g.lock.r)){X.strokeStyle="#ff5a5a";X.lineWidth=2;X.beginPath();X.moveTo(x+4,y+cs-4);X.lineTo(x+cs-4,y+4);X.stroke()}if(g.wild.includes(i)){X.save();X.font=`900 ${cs*.55}px ${MONO}`;X.fillStyle="#c58cff";X.fillText("?",cx,cy+1);X.restore()}if(g.arm[i]&&T-g.arm[i]<2){X.strokeStyle="#ffe14a";X.lineWidth=3;X.strokeRect(x+3,y+3,cs-6,cs-6)}
+   if(i===g.bounty){const w=Math.sin(T*8)*1.5;X.strokeStyle="#ffd24a";X.lineWidth=3;X.strokeRect(x+2+w,y+2+w,cs-4-2*w,cs-4-2*w);X.fillStyle="#ffd24a";X.fillRect(cx-3,cy-3,6,6)}
+   if(T<g.pulseT&&g.mine[i]&&!g.flag[i])drawMine(cx,cy,cs*.2,g.mine[i]);
+   if(i===hov&&has("sonar")&&!g.first&&!g.flag[i]){X.save();X.font=`700 ${cs*.4}px ${MONO}`;X.fillStyle="#9a9a9a";X.fillText("~"+sonar(i),cx,cy);X.restore()}}}
+ if(has("radar")){X.font=`700 ${Math.max(10,cs*.38)}px ${MONO}`;X.fillStyle="#7a7a7a";for(let r=0;r<g.rows;r++){let s=0;for(let c=0;c<g.cols;c++)s+=g.mine[r*g.cols+c];X.fillText(g.first?"?":s,ox+g.cols*cs+14,oy+r*cs+cs/2)}for(let c=0;c<g.cols;c++){let s=0;for(let r=0;r<g.rows;r++)s+=g.mine[r*g.cols+c];X.fillText(g.first?"?":s,ox+c*cs+cs/2,oy+g.rows*cs+14)}}
+ if(has("mirror")){const mx=ox+g.cols*cs/2,my=oy+g.rows*cs/2;X.strokeStyle="#777";X.lineWidth=2;X.beginPath();X.moveTo(mx-7,my);X.lineTo(mx+7,my);X.moveTo(mx,my-7);X.lineTo(mx,my+7);X.stroke()}
+ if(pulse&&T-pulse.t<1){const a=1-(T-pulse.t);X.strokeStyle=`rgba(255,225,74,${a})`;X.lineWidth=3;for(const c of[pulse.a,pulse.b])if(c>=0){const r=(T-pulse.t)*cs*1.4+cs*.4;X.beginPath();X.arc(cellX(c)+cs/2,cellY(c)+cs/2,r,0,6.283);X.stroke()}}
+ X.strokeStyle="#eee";X.lineWidth=3;X.strokeRect(ox-2,oy-2,g.cols*cs+4,g.rows*cs+4);X.restore();
+ if(msg&&T-msg.t<2){X.globalAlpha=Math.min(1,2-(T-msg.t));X.font=`900 18px ${MONO}`;X.textAlign="center";X.lineWidth=5;X.strokeStyle="#070707";X.fillStyle="#ffe14a";const mx=ox+g.cols*cs/2;X.strokeText(msg.txt,mx,oy-14);X.fillText(msg.txt,mx,oy-14);X.globalAlpha=1}
+ if(flashA>0){X.fillStyle=`rgba(255,255,255,${flashA})`;X.fillRect(0,0,W,H)}}
+function drawMine(cx,cy,r,v){X.fillStyle="#f4f4f4";X.strokeStyle="#f4f4f4";X.lineWidth=2;X.beginPath();X.arc(cx,cy,r,0,6.283);X.fill();for(let k=0;k<8;k++){const a=k*.785;X.beginPath();X.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);X.lineTo(cx+Math.cos(a)*r*1.6,cy+Math.sin(a)*r*1.6);X.stroke()}X.fillStyle="#0d0d0d";X.beginPath();X.arc(cx-r*.3,cy-r*.3,r*.25,0,6.283);X.fill();if(v>1){X.fillStyle="#0d0d0d";X.font=`900 ${r*1.2}px ${MONO}`;X.fillText("2",cx+r*.1,cy+r*.15)}}
+function hud(){if(!G)return;const ex=[];if(G.shield+(run.lives||0)>0)ex.push("PROTECTION "+(G.shield+(run.lives||0)));if(G.flipX||G.flipY)ex.push("BOARD FLIPPED");if(has("tokens"))ex.push("FLAG TOKENS "+G.tokens);if(has("scanner"))ex.push((scanMode?"[SCAN ON] ":"")+"SCANS "+G.scans+" [S]");
+ if(has("quadrant")&&!G.first){const h=G.cols/2,v=G.rows/2,q=[0,0,0,0];for(let i=0;i<G.n;i++)q[(((i/G.cols)|0)>=v?2:0)+((i%G.cols)>=h?1:0)]+=G.mine[i];ex.push("QUADS "+q.join("|"))}if(G.swapped)ex.push("BUTTONS SWAPPED");$("hExtra").textContent=ex.join("   ");$("hBoard").textContent="BOARD "+(run.wins+1);$("hSize").textContent=`${G.cols}x${G.rows}`;let fu=0;for(let i=0;i<G.n;i++)fu+=G.flag[i];$("hMines").textContent=G.first?"?":G.units-fu;$("hWins").textContent=run.wins;$("hBest").textContent=best();
+ const fz=has("fuse");$("hTimeBox").style.display="";if(G.first)$("hTime").textContent=fz?G.limit+"s":"0s";else{const e=G.state==="play"?T-G.t0:G.endT||0;if(G.state==="play")G.endT=e;$("hTime").textContent=fz?Math.max(0,Math.ceil(G.limit-e))+"s":Math.floor(e)+"s"}}
+function update(dt){T+=dt;shake=Math.max(0,shake-dt*40);flashA=Math.max(0,flashA-dt*1.6);if(!G||G.state!=="play"||G.first)return;const g=G;
+ while(lagQ.length&&lagQ[0].t<=T){const q=lagQ.shift();click(q.i,q.right,true)}if(g.state!=="play")return;
+ for(const m of minis)m.u(dt);if(g.state!=="play")return;
+ if(has("fuse")&&T-g.t0>=g.limit){lose(-1,"THE FUSE RAN OUT");return}
+ if(has("swap")&&T-g.lastSwap>25){g.swapped=!g.swapped;g.lastSwap=T;msg={t:T,txt:g.swapped?"MOUSE BUTTONS SWAPPED":"BUTTONS BACK TO NORMAL"}}
+ if(has("bounty")){if(g.bounty>=0&&T>g.bexp)g.bounty=-1;if(g.bounty<0&&T>g.bt){const sf=[];for(let k=0;k<g.n;k++)if(!g.rev[k]&&!g.wall[k]&&!g.mine[k]&&!g.flag[k])sf.push(k);if(sf.length){g.bounty=sf[rn(sf.length)];g.bexp=T+8}g.bt=T+14}}
+ if(has("autopilot")&&T>g.nextAuto){g.nextAuto=T+25;freeSafe(1);msg={t:T,txt:"AUTOPILOT REVEALED A SAFE CELL"}}
+ if(has("quake")&&T>g.nextQuake){g.nextQuake=T+30;quake()}
+ if(has("roulette")&&T>g.nextRoul){g.nextRoul=T+22;if(Math.random()<.5){freeSafe(1);msg={t:T,txt:"ROULETTE: FREE SAFE CELL"}}else if(addMine())msg={t:T,txt:"ROULETTE: A MINE WAS PLANTED"}}
+ if(has("gremlin")&&T>g.nextGrem){g.nextGrem=T+6;gremlin()}
+ if(has("flip")&&T>g.nextFlip){g.nextFlip=T+18;if(Math.random()<.5)g.flipX=!g.flipX;else g.flipY=!g.flipY;msg={t:T,txt:"THE BOARD FLIPPED"}}
+ if(has("lockdown")&&T>g.nextLock){g.nextLock=T+40;g.lock={r:rn(g.rows),c:rn(g.cols),until:T+10};msg={t:T,txt:"LOCKDOWN: A ROW AND COLUMN ARE LOCKED"}}
+ if(has("fog")&&T>g.nextFog){g.nextFog=T+30;g.fog={cx:rn(g.cols),cy:rn(g.rows),until:T+12};msg={t:T,txt:"FOG ROLLED IN"}}
+ if(has("flagwind")&&T>g.nextWind){g.nextWind=T+20;flagWind()}
+ if(has("slippery"))for(let i=0;i<g.n;i++)if(g.fexp[i]&&T>g.fexp[i]){g.fexp[i]=0;if(g.flag[i]){if(has("tokens"))g.tokens+=g.flag[i];g.flag[i]=0;msg={t:T,txt:"A FLAG SLIPPED OFF"}}}}
+function loop(t){const dt=last?Math.min((t-last)/1e3,.05):.016;last=t;update(dt);draw();hud();drawDock();requestAnimationFrame(loop)}
+layout();requestAnimationFrame(loop);
+</script></body></html>
