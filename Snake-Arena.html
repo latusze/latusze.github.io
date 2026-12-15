@@ -364,7 +364,11 @@ h1 span{font-weight:300;color:#777}
 .wtile:nth-child(1){animation-delay:0.55s}.wtile:nth-child(2){animation-delay:0.60s}.wtile:nth-child(3){animation-delay:0.65s}.wtile:nth-child(4){animation-delay:0.70s}.wtile:nth-child(5){animation-delay:0.75s}.wtile:nth-child(6){animation-delay:0.80s}.wtile:nth-child(7){animation-delay:0.85s}.wtile:nth-child(8){animation-delay:0.90s}
 .zk:nth-child(1){animation-delay:0.40s}.zk:nth-child(2){animation-delay:0.45s}.zk:nth-child(3){animation-delay:0.50s}.zk:nth-child(4){animation-delay:0.55s}.zk:nth-child(5){animation-delay:0.60s}.zk:nth-child(6){animation-delay:0.65s}.zk:nth-child(7){animation-delay:0.70s}.zk:nth-child(8){animation-delay:0.75s}
 .wactions .wbtn{animation:riseIn .5s .9s backwards}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.pad-focus{outline:3px solid #48d7e8!important;outline-offset:2px}.roll-tile{contain:layout paint}
+#inputBox{margin:12px 0;text-align:center}#inputBox p{color:#aaa;font-size:12px;margin:8px 0 0}
+.slots,.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.slot{border:1px solid #333;border-radius:10px;padding:10px;display:grid;gap:4px;color:#777;font-size:11px}.slot.on{border-color:#65f0a0;color:#65f0a0}
+.choices button{border:1px solid #555;border-radius:10px;background:#111;color:#fff;font-weight:700;padding:12px;cursor:pointer}.choices button.sel{border-color:#48d7e8;background:#10282d}.choices button:disabled{opacity:.35;cursor:default}
 </style></head><body><canvas id="c"></canvas>
 <div id="matchCountdown"><div><div id="countdownNumber">3</div><div id="countdownLabel">GET READY</div></div></div>
 <div id="pickupOverlay"><section class="pickupbox"><div class="pickuptag" id="pickupTag">FIELD DROP</div><h2 id="pickupTitle">ITEM ACQUIRED</h2><p class="pickupdesc" id="pickupDesc"></p><div id="pickupIndexEntry" class="pickup-index-entry"></div><div id="weaponRollStage" class="weapon-roll-stage" aria-label="Weapon roll animation"><div class="roll-pointer"></div><div id="weaponRollTrack" class="weapon-roll-track"></div></div><div id="pickupStats" class="pickupstats"></div><div id="pickupCards" class="pickupcards"></div><button id="pickupContinue" class="pickupcontinue">PRESS SPACE TO CONTINUE</button></section></div>
@@ -375,9 +379,9 @@ h1 span{font-weight:300;color:#777}
 </section>
 <section class="menu-actions">
 <div class="eyebrow sec">PLAY</div>
-<div class="modes"><button id="b1"><b>PLAYER VS PLAYER</b><small>Local · one keyboard</small></button><button id="b2"><b>PLAYER VS BOT</b><small>Fight the computer</small></button><button id="b3"><b>ZOMBIE SURVIVAL</b><small>Waves · bosses · solo</small></button></div>
+<div class="modes"><button id="b1"><b>PLAYER VS PLAYER</b><small>Local · keyboard or controllers</small></button><button id="b2"><b>PLAYER VS BOT</b><small>Fight the computer</small></button><button id="b3"><b>ZOMBIE SURVIVAL</b><small>Waves · bosses · solo</small></button></div>
 <div class="eyebrow sec controls-label">CONTROLS</div>
-<div class="keys"><div class="keybox" style="--pc:#48d7e8"><h4>PLAYER 1</h4><div><span>Move</span><kbd>W A S D</kbd></div><div><span>Aim</span><kbd>V B</kbd></div><div><span>Fire</span><kbd>N</kbd></div><div><span>Sprint</span><kbd>SHIFT</kbd></div></div><div class="keybox" style="--pc:#ff9b52"><h4>PLAYER 2</h4><div><span>Move</span><kbd>ARROWS</kbd></div><div><span>Aim</span><kbd>, .</kbd></div><div><span>Fire</span><kbd>/</kbd></div><div><span>Sprint</span><kbd>ENTER</kbd></div></div></div>
+<p style="font-size:11px;color:#999">CONTROLLER: left stick move · right stick aim · RT/A fire · LT sprint · A select · hold View/Back to quit. First controller is Player 1, second is Player 2.</p><div class="keys"><div class="keybox" style="--pc:#48d7e8"><h4>PLAYER 1</h4><div><span>Move</span><kbd>W A S D</kbd></div><div><span>Aim</span><kbd>V B</kbd></div><div><span>Fire</span><kbd>N</kbd></div><div><span>Sprint</span><kbd>SHIFT</kbd></div></div><div class="keybox" style="--pc:#ff9b52"><h4>PLAYER 2</h4><div><span>Move</span><kbd>ARROWS</kbd></div><div><span>Aim</span><kbd>, .</kbd></div><div><span>Fire</span><kbd>/</kbd></div><div><span>Sprint</span><kbd>ENTER</kbd></div></div></div>
 <p class="tips">Food = perk draft · + crate = weapon · A crate = ammo · storage carries between rounds · levels track damage XP · M mutes</p>
 </section>
 <section class="catalog"><div class="cataloghead"><div><div class="eyebrow">FIELD DATABASE</div><h2>ARSENAL INDEX</h2></div><div class="tabs"><button id="weaponTab" class="tab active">WEAPONS <b>235</b></button><button id="cardTab" class="tab">CARDS <b>104</b></button></div></div>
@@ -396,13 +400,14 @@ h1 span{font-weight:300;color:#777}
    <div class="settingrow"><label>SELECT ARENA</label><strong id="mapValue">ARENA 01</strong></div>
    <div id="mapChoices" class="mapchoices"></div>
   </div>
+  <div id="inputBox"><div class="choices"><button id="useKeys">⌨ KEYBOARD</button><button id="usePad" disabled>🎮 CONTROLLER</button></div><div id="padSlots" class="slots"></div><p id="padHelp"></p></div>
   <div class="setupactions"><button id="launchFight">ENTER THE ARENA</button><button id="backHome" class="secondary">BACK</button></div>
  </div>
 </div>
 <div id="winScreen" class="winscreen hidden"><div class="winbox"><div class="eyebrow">MATCH RECAP</div><h2 id="winTitle"></h2><div id="winScore" class="winscore"></div><div id="winBody" class="winbody"></div><div class="wactions"><button id="winRematch" class="wbtn">REMATCH</button><button id="winMenu" class="wbtn alt">MAIN MENU</button></div></div></div>
 <script>
 "use strict";
-const C=document.getElementById("c"),X=C.getContext("2d"),$=id=>document.getElementById(id);
+const C=document.getElementById("c"),X=C.getContext("2d",{alpha:false}),$=id=>document.getElementById(id);
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rn=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,hy=Math.hypot;
 const WW=3600,WH=2200,keys={};let VW=innerWidth,VH=innerHeight,mode="pvp",state="menu",T=0,shake=0,last=0,zoom=.8,cam=[WW/2,WH/2],bt=0,banner="",map=null,crT=7,fdT=4,ammoT=12,medT=22,countdownT=3,roundElapsed=0;
 const RAR=[["COMMON","#cfcfcf",40],["UNCOMMON","#5f5",28],["RARE","#4af",16],["EPIC","#b5f",9],["LEGENDARY","#fb2",5],["MYTHIC","#f44",2]];
@@ -543,13 +548,15 @@ function startWeaponRoll(w){
   el.innerHTML=`<div class="roll-tile-glyph">${wImg(q)}</div><div class="roll-tile-name">${q[0]}</div><div class="roll-tile-rarity" style="color:${rar[1]}">${rar[0]}</div><div class="roll-tile-pct">${fmtPct(dropChance(q))} rarity chance</div>`;track.appendChild(el);
  }
  stage.classList.add("show");box.classList.add("rolling");
- const viewport=stage.clientWidth,center=(viewport-tile)/2,offset=winnerIndex*step-center;
- track.style.transition="none";track.style.transform="translateX(0px)";
- // Force layout so repeat pickups always restart from the first tile.
- void track.offsetWidth;
- requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.transition="transform 4.2s cubic-bezier(.08,.72,.08,1)";track.style.transform=`translateX(-${offset}px)`}));
- window.setTimeout(()=>{box.classList.remove("rolling");const wt=track.querySelector(".roll-tile[data-win]");if(wt)wt.classList.add("winner");if(pickup&&pickup.kind==="weapon"&&pickup.finalTitle){$("pickupTitle").innerHTML=pickup.finalTitle;sfx("crit");flashA=Math.max(flashA,.2)}if(pickup&&pickup.kind==="weapon")$("pickupContinue").disabled=pickup.data.owner!==undefined&&S[pickup.data.owner].weapons.length>=3?pickup.selected===null:false;if(pickupSpaceQueued&&!$("pickupContinue").disabled){pickupSpaceQueued=false;$("pickupContinue").click()}},4350);
+ const tl=track.children,first=tl[0],step2=(tl[1].offsetLeft-first.offsetLeft)||step,w2=first.offsetWidth||tile;
+ const offset=first.offsetLeft+winnerIndex*step2+w2/2-stage.clientWidth/2;
+ track.style.transition="none";track.style.transform="translate3d(0,0,0)";
+ const id=++rollId,DUR=4200;let t0=null;
+ const done=()=>{box.classList.remove("rolling");const wt=track.querySelector(".roll-tile[data-win]");if(wt)wt.classList.add("winner");if(pickup&&pickup.kind==="weapon"&&pickup.finalTitle){$("pickupTitle").innerHTML=pickup.finalTitle;sfx("crit");flashA=Math.max(flashA,.2)}if(pickup&&pickup.kind==="weapon")$("pickupContinue").disabled=pickup.data.owner!==undefined&&S[pickup.data.owner].weapons.length>=3?pickup.selected===null:false;if(pickupSpaceQueued&&!$("pickupContinue").disabled){pickupSpaceQueued=false;$("pickupContinue").click()}};
+ const tickReel=now=>{if(id!==rollId||!box.classList.contains("rolling"))return;if(t0===null)t0=now;const p=Math.min(1,(now-t0)/DUR),e=1-Math.pow(1-p,4);track.style.transform=`translate3d(${-offset*e}px,0,0)`;if(p<1)requestAnimationFrame(tickReel);else done()};
+ requestAnimationFrame(tickReel);
 }
+let rollId=0;
 function showPickup(kind,data){pickupSpaceQueued=false;pickupCursor=0;pickup={kind,data,selected:null};state="choice";$("pickupOverlay").classList.add("show");$("pickupCards").innerHTML="";$("pickupCards").classList.remove("cards");$("pickupStats").innerHTML="";$("pickupIndexEntry").classList.remove("show");$("pickupIndexEntry").innerHTML="";$("pickupContinue").disabled=true;$("weaponRollStage").classList.remove("show");$("weaponRollTrack").innerHTML="";$("pickupOverlay").querySelector(".pickupbox").classList.remove("rolling");
  const addSelect=(el,i)=>{el.onclick=()=>{pickup.selected=i;[...$("pickupCards").children].forEach((x,j)=>x.classList.toggle("selected",j===i));$("pickupContinue").disabled=false};$("pickupCards").appendChild(el)};
  if(kind==="weapon"){
@@ -660,7 +667,7 @@ function rollRar(l=0){const w=rarW(l);let r=Math.random()*100,a=0;for(let i=0;i<
 const recentBases=[];
 function rollWeapon(s){const l=s?pk(s,"luck"):0;lastLuck=l;for(let t=0;t<40;t++){const w=pickFrom(WP,0,l),b=baseName(w);if(recentBases.includes(b)||(s&&s.weapons.some(q=>baseName(q)===b)))continue;recentBases.push(b);if(recentBases.length>9)recentBases.shift();return w}return pickFrom(WP,0,l)}
 function pickFrom(L,rI,l=0){const r=rollRar(l);let c=L.filter(q=>q[1]===r);if(!c.length)c=L;return c[Math.floor(Math.random()*c.length)]}
-function spark(x,y,n,sp,col,sz,l){for(let i=0;i<n&&fx.length<900;i++){const a=rn(0,TAU),v=rn(sp*.3,sp);fx.push({x,y,dx:Math.cos(a)*v,dy:Math.sin(a)*v,l:rn(l*.5,l),m:l,c:col,s:sz})}}
+function spark(x,y,n,sp,col,sz,l){for(let i=0;i<n&&fx.length<(LITE?250:450)&&(Z.length<80||i<n/3+1);i++){const a=rn(0,TAU),v=rn(sp*.3,sp);fx.push({x,y,dx:Math.cos(a)*v,dy:Math.sin(a)*v,l:rn(l*.5,l),m:l,c:col,s:sz})}}
 function ring(x,y,max,col){rings.push({x,y,r:6,max,col})}
 /* ---------- round flow ---------- */
 function newRound(){
@@ -669,7 +676,7 @@ function newRound(){
  map=MAPS[selectedMap]();proj.length=foods.length=crates.length=ammoCrates.length=medZones.length=0;roundElapsed=0;fdT=2;crT=3;ammoT=8;medT=18;countdownT=3;
  const starts=[safeSpawn(1),null];starts[1]=safeSpawn(-1,[{x:starts[0][0],y:starts[0][1]}]);S.forEach((s,i)=>{s.pk=carriedPerks[i];s.pkPower=carriedPower[i];s.x=starts[i][0];s.y=starts[i][1];s.a=s.aim=i?Math.PI:0;s.len=30;s.maxHp=CMv.hp+pk(s,"hp")*25;s.hp=s.maxHp;s.trail=[];for(let j=1;j<=s.len+3;j++)s.trail.push({x:s.x-Math.cos(s.a)*12*j,y:s.y-Math.sin(s.a)*12*j});const st0=s.starter||startWeaponFor(s),extra=s.starterExtra;s.starter=null;s.starterExtra=null;s.collected=s.starterFound?[s.starterFound]:[];s.starterFound=null;s.weapons=[st0];s.ammoByWeapon=[Math.round(st0[7]*(1+.75*pk(s,"amo")))];s.weaponCds=[0];if(extra&&s.weapons.length<3){s.weapons.push(extra);s.ammoByWeapon.push(Math.round(extra[7]*(1+.75*pk(s,"amo"))));s.weaponCds.push(0)}s.weaponIndex=0;syncWeapon(s);s.cd=0;s.inv=1.2;s.shield=Math.round(pk(s,"shd")*2);s.roll=null;s.maxStam=100*(1+.25*pk(s,"stm"));s.stam=s.maxStam;s.stDelay=0;s.exh=false;s.sprinting=false;s.burn=0;s.orbit=0;s.kick=0;s.dead=false;s.hurtT=-9;s.psn=0;s.slow=0;s.stun=0;s.pull=null;s.bq=null;s.ramp=0});beams.length=mines.length=turrets.length=0;pulses.length=traps.length=pools.length=arcs.length=bolts.length=strikes.length=0;
  if(zOn())resetSurvival();initZone();state="countdown";$("matchCountdown").classList.add("show");$("countdownNumber").textContent="3"}
-function start(m){mode=m;S[1].bot=m!=="pvp";S.forEach(s=>{s.score=0;s.pk={};s.pkPower={}});$("menu").classList.add("h");$("setup").classList.remove("hidden");$("sens1Box").style.display=m==="pvp"?"":"none";$("customBox").style.display=m==="zombies"?"none":"";$("diffBox").style.display=m==="pvp"?"none":"";renderDiff();renderMapChoices()}
+function start(m){mode=m;S[1].bot=m!=="pvp";S.forEach(s=>{s.score=0;s.pk={};s.pkPower={}});$("menu").classList.add("h");$("setup").classList.remove("hidden");$("sens1Box").style.display=m==="pvp"?"":"none";$("inputBox").style.display=m==="pvp"?"":"none";$("customBox").style.display=m==="zombies"?"none":"";$("diffBox").style.display=m==="pvp"?"none":"";renderDiff();renderMapChoices()}
 
 /* ---------- shrinking zone ---------- */
 const zn={mode:"off",phase:0,timer:0,cur:{x:0,y:0,r:2300},tgt:null,from:null,plan:[],final:{x:0,y:0}};
@@ -732,13 +739,13 @@ const AS=()=>zOn()?[S[0]]:S;
 const angD=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const fmtTime=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
 function resetSurvival(){Z=[];wave=0;waveActive=false;wavePause=2.8;zQueue=[];zSpawnT=0;zKills=0;zScore=0;zTime=0;zByType={};S[1].dead=true;S[1].x=S[1].y=-900;S[1].trail=[]}
-function mkZ(type,x,y){const t=ZT[type],L=ZLV[zLevel],boss=!!t.boss,bs=boss?(1+.5*Math.max(0,Math.floor(wave/4)-1)):1,hp=Math.max(2,t.hp*(1+.16*(wave-1)+.004*(wave-1)*(wave-1))*L.hp*bs);
+function mkZ(type,x,y){const t=ZT[type],L=ZLV[zLevel],boss=!!t.boss,bs=boss?(1+.5*Math.max(0,Math.floor(wave/4)-1)):1,hp=Math.max(2,t.hp*Math.pow(1.11,wave-1)*L.hp*bs);
  const z={zombie:true,type,id:9,x,y,a:Math.atan2(S[0].y-y,S[0].x-x),len:t.len,hp,maxHp:hp,sp:t.sp*L.sp*(1+Math.min(1.15,.025*wave)),dmgC:t.dmg*(1+.075*wave+.003*wave*wave),col:t.col,wide:t.w,ghost:!!t.ghost,trail:[],pk:{},pkPower:{},st:newStats(),inv:0,shield:0,flash:0,burn:0,psn:0,psnD:0,slow:0,stun:0,pull:null,dead:false,bite:0,spawnT:.7,age:0,cdSpit:rn(1,2.5),dir:Math.random()<.5?1:-1,tele:null,dash:null,dashCd:rn(1,3),t1:rn(2.5,5),t2:rn(5,8),t3:rn(6,9),t4:rn(8,12),t5:rn(10,14),enraged:false};
  for(let j=1;j<=t.len+3;j++)z.trail.push({x:x-Math.cos(z.a)*12*j,y:y-Math.sin(z.a)*12*j});return z}
 function spawnZombie(type,x,y){const P=S[0],t=ZT[type];if(x===undefined){let ok=false;for(let k=0;k<80&&!ok;k++){x=rn(120,WW-120);y=rn(120,WH-120);const d=hy(x-P.x,y-P.y);ok=d>(t.ghost?600:760)&&d<2200&&(t.ghost||clearOfWalls(x,y,26*t.w))}if(!ok){const q=safePoint(rn(120,WW-120),rn(120,WH-120),[{x:P.x,y:P.y}]);x=q[0];y=q[1]}}
  const z=mkZ(type,x,y);Z.push(z);ring(x,y,90,z.col);spark(x,y,14,260,z.col,4,.5);return z}
 function zSpawnMinions(z,type,n){for(let k=0;k<n;k++){const a=rn(0,TAU),x=z.x+Math.cos(a)*100,y=z.y+Math.sin(a)*100;if(clearOfWalls(x,y,24))spawnZombie(type,x,y)}}
-function startWave(){wave++;waveActive=true;const L=ZLV[zLevel],boss=wave%4===0,n=Math.round((7+wave*2.6)*L.cnt*(boss?.62:1)),avail=Object.keys(ZW).filter(k=>ZW[k][0]<=wave),tw=avail.reduce((a,k)=>a+ZW[k][1],0);zQueue=[];
+function startWave(){wave++;waveActive=true;const L=ZLV[zLevel],boss=wave%4===0,n=Math.min(2000,Math.round(9*Math.pow(1.3,wave-1)*L.cnt*(boss?.65:1))),avail=Object.keys(ZW).filter(k=>ZW[k][0]<=wave),tw=avail.reduce((a,k)=>a+ZW[k][1],0);zQueue=[];
  if(boss)zQueue.push(BOSSES[(Math.floor(wave/4)-1)%4]);
  for(let i=0;i<n;i++){let r=Math.random()*tw,pick=avail[0];for(const k of avail){r-=ZW[k][1];if(r<=0){pick=k;break}}zQueue.push(pick)}
  zSpawnT=.25;texts.push({x:S[0].x,y:S[0].y-150,txt:boss?`WAVE ${wave} · BOSS`:`WAVE ${wave}`,c:boss?"#ff6a5a":"#f4f4f4",t:2.6,big:1});shake=Math.max(shake,boss?24:12);flashA=Math.max(flashA,boss?.3:.15);sfx("boom");
@@ -774,7 +781,7 @@ function updZombie(z,dt){if(z.dead)return;const P=S[0],t=ZT[z.type];z.age+=dt;if
  if(z.ghost){z.x=cl(nx,30,WW-30);z.y=cl(ny,30,WH-30)}
  else if(clearOfWalls(nx,ny,r)){z.x=nx;z.y=ny}else{if(clearOfWalls(nx,z.y,r))z.x=nx;else if(clearOfWalls(z.x,ny,r))z.y=ny;else z.a+=6*dt;if(z.dash)z.dash=null}
  const tp=z.trail[0];if(!tp||hy(z.x-tp.x,z.y-tp.y)>=12){z.trail.unshift({x:z.x,y:z.y});if(z.trail.length>90)z.trail.pop()}
- if(z.bite<=0&&state==="play"&&(bodyHit(P,z.x,z.y,6*z.wide)||bodyHit(z,P.x,P.y,2))){z.bite=.65;dmg(P,z.dmgC,z,false);spark(P.x,P.y,6,260,"#ff5555",4,.3)}}
+ if(z.bite<=0&&state==="play"&&hy(P.x-z.x,P.y-z.y)<900&&(bodyHit(P,z.x,z.y,6*z.wide)||bodyHit(z,P.x,P.y,2))){z.bite=.65;dmg(P,z.dmgC,z,false);spark(P.x,P.y,6,260,"#ff5555",4,.3)}}
 function killZombie(z){if(z.dead)return;z.dead=true;const t=ZT[z.type],P=S[0];zKills++;zByType[z.type]=(zByType[z.type]||0)+1;zScore+=t.pts;
  spark(z.x,z.y,26,520,z.col,6,.8);for(let i=0;i<Math.min(14,z.trail.length);i++)spark(z.trail[i].x,z.trail[i].y,2,320,z.col,rn(4,8),.9);ring(z.x,z.y,t.boss?320:90,z.col);shake=Math.max(shake,t.boss?34:6);hs=Math.max(hs,t.boss?.2:.02);if(t.boss){zk=2;flashA=.5;sfx("boom")}
  texts.push({x:z.x,y:z.y-26,txt:`+${t.pts}`,c:"#ffe14a",t:.9});
@@ -785,13 +792,13 @@ function killZombie(z){if(z.dead)return;z.dead=true;const t=ZT[z.type],P=S[0];zK
  else{const r=Math.random();if(r<.10)at(foods,{rarity:rollRar(),own:-1});else if(r<.17)at(crates,{});else if(r<.30)at(ammoCrates,{});else if(r<.33)at(medZones,{r:112,t:15,max:15,pulse:0,own:-1})}}
 function playerOverrun(s){state="over";s.dead=true;banner="YOU WERE OVERRUN";shake=40;spark(s.x,s.y,80,700,s.col,7,1);for(let i=0;i<Math.min(30,s.trail.length);i++)spark(s.trail[i].x,s.trail[i].y,3,420,s.col,rn(5,10),1.2);ring(s.x,s.y,280,s.col);ring(s.x,s.y,160,"#fff");hs=.25;zk=2;flashA=.5;sfx("boom");bt=2.2;setTimeout(endSurvival,2200)}
 function updWaves(dt){zTime+=dt;let alive=Z.filter(z=>!z.dead);
- if(waveActive){if(zQueue.length){zSpawnT-=dt;const cap=12+wave*3;if(zSpawnT<=0&&alive.length<cap){const batch=wave>=10?3:wave>=5?2:1;zSpawnT=Math.max(.14,.72-wave*.045);for(let k=0;k<batch&&zQueue.length&&alive.length+k<cap;k++)spawnZombie(zQueue.shift())}}
+ if(waveActive){if(zQueue.length){zSpawnT-=dt;const cap=Math.min(LITE?130:220,Math.round(12*Math.pow(1.22,wave-1)*ZLV[zLevel].cnt));if(zSpawnT<=0&&alive.length<cap){const batch=Math.min(12,Math.ceil(cap/18));zSpawnT=Math.max(.12,.7*Math.pow(.87,wave-1));for(let k=0;k<batch&&zQueue.length&&alive.length+k<cap;k++)spawnZombie(zQueue.shift())}}
   else if(!alive.length){waveActive=false;wavePause=4;const P=S[0];P.hp=Math.min(P.maxHp,P.hp+P.maxHp*.25);texts.push({x:P.x,y:P.y-60,txt:`WAVE ${wave} CLEARED`,c:"#ffe14a",t:2.2,big:1});flashA=Math.max(flashA,.2);sfx("pick");zScore+=wave*50;perkDraft(P);return}}
  else{wavePause-=dt;if(wavePause<=0)startWave()}
  for(const z of alive)updZombie(z,dt);
- for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){const a=alive[i],b=alive[j],d=hy(a.x-b.x,a.y-b.y),m=22*(a.wide+b.wide)/2;if(d<m&&d>.01){const k=(m-d)*3*dt,ux=(a.x-b.x)/d,uy=(a.y-b.y)/d;if(!a.ghost&&clearOfWalls(a.x+ux*k,a.y+uy*k,14)){a.x+=ux*k;a.y+=uy*k}if(!b.ghost&&clearOfWalls(b.x-ux*k,b.y-uy*k,14)){b.x-=ux*k;b.y-=uy*k}}}
+ for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){const a=alive[i],b=alive[j];if(Math.abs(a.x-b.x)>60||Math.abs(a.y-b.y)>60)continue;const d=hy(a.x-b.x,a.y-b.y),m=22*(a.wide+b.wide)/2;if(d<m&&d>.01){const k=(m-d)*3*dt,ux=(a.x-b.x)/d,uy=(a.y-b.y)/d;if(!a.ghost&&clearOfWalls(a.x+ux*k,a.y+uy*k,14)){a.x+=ux*k;a.y+=uy*k}if(!b.ghost&&clearOfWalls(b.x-ux*k,b.y-uy*k,14)){b.x-=ux*k;b.y-=uy*k}}}
  Z=Z.filter(z=>!z.dead)}
-function drawZombies(){for(const z of Z){if(z.dead)continue;const t=ZT[z.type],n=Math.min(z.trail.length,Math.max(2,Math.ceil(z.len))),pts=[{x:z.x,y:z.y},...z.trail.slice(0,n)],dk="#050505",body=z.flash>0?"#fff":z.col,ol=z.slow>0?"#9fe6ff":z.psn>0?"#7dff5a":z.burn>0?"#ff9a3a":dk;
+function drawZombies(){const many=Z.length>60;for(const z of Z){if(z.dead||!vis(z.x,z.y,ZT[z.type].boss?700:220))continue;const t=ZT[z.type],n=Math.min(z.trail.length,Math.max(2,Math.ceil(z.len))),pts=[{x:z.x,y:z.y},...z.trail.slice(0,n).filter((_,i,a)=>!many||i%2||i===a.length-1)],dk="#050505",body=z.flash>0?"#fff":z.col,ol=z.slow>0?"#9fe6ff":z.psn>0?"#7dff5a":z.burn>0?"#ff9a3a":dk;
  X.save();X.lineCap="round";X.lineJoin="round";let al=1;if(z.spawnT>0)al=.3+.5*(1-z.spawnT/.7);if(z.ghost)al*=.6;X.globalAlpha=al;
  const path=()=>{X.beginPath();X.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)X.lineTo(pts[i].x,pts[i].y)};
  path();X.strokeStyle=ol;X.lineWidth=24*z.wide;X.stroke();path();X.strokeStyle=body;X.lineWidth=19*z.wide;X.stroke();
@@ -874,7 +881,7 @@ function updSnake(s,dt){s.len=Math.round(12+28*cl(s.hp/Math.max(1,s.maxHp),0,1))
  if(s.slow>0)s.slow-=dt;if(s.stun>0)s.stun-=dt;if(s.pull)applyPull(s,dt);
  if(s.bq){s.bq.t-=dt;if(s.bq.t<=0){spawnProj(s,s.bq.w,s.aim,s.bq.dm,s.bq.crit,s.bq.col,0);sfx("shot");s.bq.n--;s.bq.t=.075;if(s.bq.n<=0)s.bq=null}}
  if(s.orbit>0)orbitTick(s,dt);if(pk(s,"regen")&&T-(s.hurtT??-9)>=3){s.hp=Math.min(s.maxHp,s.hp+.55*pk(s,"regen")*dt);if(s.hp<s.maxHp&&Math.random()<dt*6)spark(s.x,s.y,1,80,"#70f2a5",3,.35)}let dx=0,dy=0,al=keys[s.k.al],ar=keys[s.k.ar],fire=keys[s.k.f],ta=null;let wantSpr=false;
- if(s.bot){const b=botKeys(s);ta=b.ta;al=b.al;ar=b.ar;fire=b.f;wantSpr=b.spr}else{wantSpr=!!keys[s.id===0?"shift":"enter"];if(keys[s.k.l])dx--;if(keys[s.k.r])dx++;if(keys[s.k.u])dy--;if(keys[s.k.d])dy++;if(dx||dy)ta=Math.atan2(dy,dx)}
+ if(s.bot){const b=botKeys(s);ta=b.ta;al=b.al;ar=b.ar;fire=b.f;wantSpr=b.spr}else{wantSpr=!!keys[s.id===0?"shift":"enter"];if(keys[s.k.l])dx--;if(keys[s.k.r])dx++;if(keys[s.k.u])dy--;if(keys[s.k.d])dy++;if(dx||dy)ta=Math.atan2(dy,dx);const g=mode==="pvp"&&inputMode!=="pad"?null:PAD[s.id];if(g){if(Math.hypot(g.lx,g.ly)>.25)ta=Math.atan2(g.ly,g.lx);if(Math.hypot(g.rx,g.ry)>.35){const d=Math.atan2(g.ry,g.rx)-s.aim;s.aim+=cl(Math.atan2(Math.sin(d),Math.cos(d)),-12*(s.sens||1)*dt,12*(s.sens||1)*dt)}fire=fire||g.fire;wantSpr=wantSpr||g.spr}}
  if(ta!==null){const df=Math.atan2(Math.sin(ta-s.a),Math.cos(ta-s.a));if(Math.abs(df)<2.5){const tr=(7*(1+.30*pk(s,"trn")))*dt;s.a+=cl(df,-tr,tr)}}
  if(al)s.aim-=3.8*(s.sens||1)*dt;if(ar)s.aim+=3.8*(s.sens||1)*dt;
  s.sprinting=wantSpr&&CMv.sprint&&!s.exh&&s.stam>0;if(s.sprinting){s.stam-=26*dt;s.stDelay=.7;if(s.stam<=0){s.stam=0;s.exh=true;texts.push({x:s.x,y:s.y-30,txt:"EXHAUSTED",c:"#ff8a5c",t:1});spark(s.x,s.y,10,200,"#ff8a5c",4,.5)}if(Math.random()<dt*45)fx.push({x:s.x-Math.cos(s.a)*14,y:s.y-Math.sin(s.a)*14,dx:-Math.cos(s.a)*140+rn(-50,50),dy:-Math.sin(s.a)*140+rn(-50,50),l:.35,m:.35,c:s.col,s:rn(3,7)})}else{s.stDelay-=dt;if(s.stDelay<=0){s.stam=Math.min(s.maxStam,s.stam+(s.exh?11:18)*(1+.4*pk(s,"sreg"))*dt);if(s.exh&&s.stam>s.maxStam*.3){s.exh=false;ring(s.x,s.y,50,"#9fd")}}}
@@ -982,11 +989,11 @@ function updProj(dt){for(let i=proj.length-1;i>=0;i--){const q=proj[i];q.life-=d
   if(q.bn>0){q.bn--;const ox=Math.min(q.x-o[0],o[0]+o[2]-q.x),oy=Math.min(q.y-o[1],o[1]+o[3]-q.y);if(ox<oy)q.vx*=-1;else q.vy*=-1;q.x+=q.vx*dt*2;q.y+=q.vy*dt*2;spark(q.x,q.y,5,200,q.col,3,.3)}else{if(q.bm)boom(q,q.x,q.y);dead=true}}
  if(dead)proj.splice(i,1)}}
 
-function update(dt){flashA=Math.max(0,flashA-dt*2.5);if(hs>0){hs-=dt;dt*=.12}zk=Math.max(0,zk-dt*2.2);T+=dt;shake=Math.max(0,shake-dt*40);for(const q of fx){q.x+=q.dx*dt;q.y+=q.dy*dt;q.l-=dt}for(let i=fx.length-1;i>=0;i--)if(fx[i].l<=0)fx.splice(i,1);
+function update(dt){if(rings.length>40)rings.splice(0,rings.length-40);if(texts.length>30)texts.splice(0,texts.length-30);for(const a of [crates,foods,ammoCrates,medZones])if(a.length>30)a.splice(0,a.length-30);flashA=Math.max(0,flashA-dt*2.5);if(hs>0){hs-=dt;dt*=.12}zk=Math.max(0,zk-dt*2.2);T+=dt;shake=Math.max(0,shake-dt*40);for(const q of fx){q.x+=q.dx*dt;q.y+=q.dy*dt;q.l-=dt}for(let i=fx.length-1;i>=0;i--)if(fx[i].l<=0)fx.splice(i,1);
   for(const q of texts){q.y-=34*dt;q.t-=dt}for(let i=texts.length-1;i>=0;i--)if(texts[i].t<=0)texts.splice(i,1);
  for(let i=rings.length-1;i>=0;i--){rings[i].r+=(rings[i].max-rings[i].r)*Math.min(1,dt*7)+30*dt;if(rings[i].r>=rings[i].max-2)rings.splice(i,1)}
  if(state==="between"){bt-=dt;if(bt<=0)beginStarterPicks()}
- if(state==="countdown"){countdownT-=dt;if(countdownT<=0){state="play";$("matchCountdown").classList.remove("show")}else $("countdownNumber").textContent=String(Math.ceil(countdownT))}
+ if(state==="countdown"){countdownT-=realDt;if(countdownT<=0){state="play";$("matchCountdown").classList.remove("show")}else{const n=String(Math.ceil(countdownT));if($("countdownNumber").textContent!==n){$("countdownNumber").textContent=n;sfx("tick")}}}
  if(state==="play"||state==="countdown"||state==="between"||state==="over"){if(state==="play"){roundElapsed+=dt;if(CMv.od&&!zOn()&&roundElapsed>=40&&roundElapsed-dt<40){texts.push({x:cam[0],y:cam[1]-120,txt:"OVERDRIVE: DAMAGE KEEPS RISING",c:"#ff5a3c",t:2.4,big:1});shake=30;flashA=.4;sfx("boom")}AS().forEach(s=>updSnake(s,dt));updZone(dt);if(zOn())updWaves(dt);
   crT-=dt;if(crT<=0){crT=Math.max(2.2,4.5-roundElapsed*.03)/CMv.freq;if(CMv.crates&&crates.length<Math.min(8,3+Math.floor(roundElapsed/14)))spawnCrate()}
   fdT-=dt;if(fdT<=0){fdT=Math.max(1.8,3.2-roundElapsed*.012)/CMv.freq;if(CMv.food&&foods.length<Math.min(14,4+Math.floor(roundElapsed/10)))spawnFood()}
@@ -1034,9 +1041,13 @@ function drawMini(){const mw=190,mh=Math.round(mw*WH/WW),mx=VW/2-mw/2,my=VH-mh-3
 function drawExtraHud(){if(flashA>0){X.fillStyle=`rgba(255,255,255,${Math.min(.5,flashA)})`;X.fillRect(0,0,VW,VH)}const bw=VW/2-30;
  AS().forEach((s,i)=>{const w=bw*.6*s.stam/s.maxStam,x=i?VW-16-w:16;X.fillStyle="#15191d";X.fillRect(i?VW-16-bw*.6:16,42,bw*.6,6);X.fillStyle=s.exh?"#ff8a5c":s.sprinting?"#fff":"#8ff0c8";X.fillRect(x,42,w,6)});
  if(state==="play"&&AS().some(s=>s.hp<s.maxHp*.25)&&Math.sin(T*8)>0){X.strokeStyle="#ff3b3b";X.lineWidth=6;X.strokeRect(3,3,VW-6,VH-6)}}
+let VB=[0,0,0,0];
+const vis=(x,y,m)=>x>VB[0]-m&&x<VB[2]+m&&y>VB[1]-m&&y<VB[3]+m;
 function draw(){X.fillStyle="#050505";X.fillRect(0,0,VW,VH);X.save();const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;X.translate(VW/2+sx,VH/2+sy);X.scale(zoom*(1+zk*.08),zoom*(1+zk*.08));X.translate(-cam[0],-cam[1]);
  X.fillStyle="#0d0d0d";X.fillRect(0,0,WW,WH);
-  X.strokeStyle="#171717";X.lineWidth=1;for(let gx=0;gx<=WW;gx+=50){X.beginPath();X.moveTo(gx,0);X.lineTo(gx,WH);X.stroke()}for(let gy=0;gy<=WH;gy+=50){X.beginPath();X.moveTo(0,gy);X.lineTo(WW,gy);X.stroke()}X.fillStyle="#1d1d1d";for(let x=100;x<WW;x+=100)for(let y=100;y<WH;y+=100)X.fillRect(x-2,y-2,4,4);
+  {const zz=zoom*(1+zk*.08),hw=VW/2/zz+60,hh=VH/2/zz+60;VB=[cam[0]-hw,cam[1]-hh,cam[0]+hw,cam[1]+hh];const x0=Math.max(0,Math.floor(VB[0]/50)*50),x1=Math.min(WW,VB[2]),y0=Math.max(0,Math.floor(VB[1]/50)*50),y1=Math.min(WH,VB[3]);
+  X.strokeStyle="#171717";X.lineWidth=1;X.beginPath();for(let gx=x0;gx<=x1;gx+=50){X.moveTo(gx,y0);X.lineTo(gx,y1)}for(let gy=y0;gy<=y1;gy+=50){X.moveTo(x0,gy);X.lineTo(x1,gy)}X.stroke();
+  X.fillStyle="#1d1d1d";X.beginPath();for(let x=Math.max(100,Math.ceil(x0/100)*100);x<Math.min(WW,x1);x+=100)for(let y=Math.max(100,Math.ceil(y0/100)*100);y<Math.min(WH,y1);y+=100)X.rect(x-2,y-2,4,4);X.fill()}
  for(const o of map){X.fillStyle="#232323";X.fillRect(o[0],o[1],o[2],o[3]);X.strokeStyle=o[4]?(o[5]||"#fff"):"#8a8a8a";X.lineWidth=2;X.strokeRect(o[0],o[1],o[2],o[3])}
  X.strokeStyle="#f4f4f4";X.lineWidth=5;X.strokeRect(-2,-2,WW+4,WH+4);
  const oc=o=>o.own>=0?S[o.own].col:null;
@@ -1068,7 +1079,7 @@ function draw(){X.fillStyle="#050505";X.fillRect(0,0,VW,VH);X.save();const sx=sh
    }
    X.restore()}
  for(const r of rings){X.globalAlpha=Math.max(0,1-r.r/r.max);X.strokeStyle=r.col;X.lineWidth=5;X.beginPath();X.arc(r.x,r.y,r.r,0,TAU);X.stroke()}X.globalAlpha=1;
- X.save();for(const q of fx){const k=Math.max(0,q.l/q.m);X.globalAlpha=k;X.fillStyle=q.c;const z=q.s*(.4+.6*k);X.fillRect(q.x-z/2,q.y-z/2,z,z)}X.restore();X.globalAlpha=1;
+ X.save();for(const q of fx){if(!vis(q.x,q.y,20))continue;const k=Math.max(0,q.l/q.m);X.globalAlpha=k;X.fillStyle=q.c;const z=q.s*(.4+.6*k);X.fillRect(q.x-z/2,q.y-z/2,z,z)}X.restore();X.globalAlpha=1;
   for(const q of texts){X.globalAlpha=Math.min(1,q.t*2);X.fillStyle=q.c;X.font=`600 ${q.big?30+Math.max(0,q.t-.8)*60:22}px Arial,Helvetica,sans-serif`;X.textAlign="center";X.lineWidth=5;X.strokeStyle="#050505";X.lineJoin="round";X.strokeText(q.txt,q.x,q.y);X.fillText(q.txt,q.x,q.y)}X.shadowBlur=0;X.globalAlpha=1;X.restore();
  /* fixed HUD: bars grow from each edge toward the middle */
  const bw=VW/2-30;AS().forEach((s,i)=>{const w=bw*cl(s.hp/s.maxHp,0,1),x=i?VW-16-w:16;X.fillStyle="#1a1a1a";X.fillRect(i?VW-16-bw:16,14,bw,24);X.fillStyle=s.hp<s.maxHp*.25?"#f44":s.col;X.fillRect(x,14,w,24);X.strokeStyle="#666";X.lineWidth=2;X.strokeRect(i?VW-16-bw:16,14,bw,24);
@@ -1082,13 +1093,50 @@ function draw(){X.fillStyle="#050505";X.fillRect(0,0,VW,VH);X.save();const sx=sh
  AS().forEach((s,i)=>{const left=i===0,base=left?18:VW-222,y=VH-70;for(let j=0;j<3;j++){const x=left?base+j*68:base+j*68,w=s.weapons[j],col=w?weaponColor(w):"#555";X.fillStyle="#090d11";X.fillRect(x,y,64,54);X.strokeStyle=w?"#53616a":"#30363b";X.lineWidth=1;X.strokeRect(x,y,64,54);X.textAlign="center";X.textBaseline="middle";X.fillStyle=col;X.font="600 19px Arial,Helvetica,sans-serif";if(w){X.save();X.translate(x+14,y+16);X.scale(.6,.6);drawWeaponIcon(X,baseName(w),col,T);X.restore()}else X.fillText("—",x+32,y+16);X.fillStyle="#f3f6f8";X.font="600 8px Arial,Helvetica,sans-serif";X.fillText(w?w[0].slice(0,10).toUpperCase():"EMPTY",x+32,y+34);X.fillStyle=col;X.font="600 10px Arial,Helvetica,sans-serif";X.fillText(w?`${s.ammoByWeapon[j]||0} AMMO`:"—",x+32,y+46)}});
  drawMini();drawExtraHud();zoneHud();zombieHud();if(state==="play"){X.textAlign="center";X.fillStyle="#777";X.font="600 11px Arial,Helvetica,sans-serif";X.fillText(zOn()?"ZOMBIE SURVIVAL":"SNAKE ARENA  /  LIVE DUEL",VW/2,VH-18)}
   if(state==="between"||state==="over"){X.textAlign="center";X.font=`600 ${cl(VW*.05,26,64)}px Arial,Helvetica,sans-serif`;X.lineWidth=8;X.strokeStyle="#000";X.strokeText(banner,VW/2,VH*.4);X.fillStyle="#ffe14a";X.fillText(banner,VW/2,VH*.4)}}
-function loop(t){const dt=last?Math.min((t-last)/1e3,.03):1/60;last=t;if(map)update(dt);if(map)draw();requestAnimationFrame(loop)}
-function resize(){VW=innerWidth;VH=innerHeight;const d=Math.min(devicePixelRatio||1,2);C.width=VW*d;C.height=VH*d;X.setTransform(d,0,0,d,0,0)}
+/* ---------- controllers ---------- */
+const PAD=[null,null],padPrev={};let padFocus=null,padRepeat=0,padQuit=0;
+let inputMode="keys",padBlocked=false,uiKey="",lastRoot=null;
+function readPads(){if(padBlocked||!navigator.getGamepads)return[];try{return[...navigator.getGamepads()].filter(p=>p&&p.connected)}catch(e){padBlocked=true;return[]}}
+function padName(p){return String(p.id||"Controller").replace(/\s*\(.*$/,"").replace(/[<>&]/g,"").slice(0,32)||"Controller"}
+function updInputUI(all){
+ if(inputMode==="pad"&&!all.length)inputMode="keys";
+ const key=padBlocked+"|"+inputMode+"|"+all.map(p=>p.index+padName(p)).join();if(key===uiKey)return;uiKey=key;
+ $("padSlots").innerHTML=[0,1].map(i=>`<div class="slot${all[i]?" on":""}"><b>PLAYER ${i+1}</b><span>${all[i]?"● "+padName(all[i])+" connected":"○ No controller"}</span></div>`).join("");
+ $("padHelp").textContent=padBlocked?"This window blocks controllers. Download the file and open it directly in your browser.":!all.length?"To use a controller, connect it and press any button.":all.length<2&&inputMode==="pad"?"Player 1 uses the controller. Player 2 uses the keyboard.":"Controller detected.";
+ $("usePad").disabled=!all.length;$("usePad").classList.toggle("sel",inputMode==="pad");$("useKeys").classList.toggle("sel",inputMode==="keys")}
+function chooseInput(m){if(m==="pad"&&!readPads().length)return;inputMode=m;uiKey="";updInputUI(readPads())}
+function padRoot(){for(const id of ["winScreen","setup","menu"]){const e=$(id);if(!e.classList.contains("hidden")&&!e.classList.contains("h"))return e}return null}
+function padMove(dx,dy){const root=padRoot();if(!root)return;const f=padFocus;
+ if(f&&root.contains(f)&&dx){if(f.type==="range"){dx>0?f.stepUp():f.stepDown();f.dispatchEvent(new Event("input",{bubbles:true}));f.dispatchEvent(new Event("change",{bubbles:true}));return}if(f.tagName==="SELECT"){f.selectedIndex=cl(f.selectedIndex+dx,0,f.options.length-1);f.dispatchEvent(new Event("change",{bubbles:true}));return}}
+ const els=[...root.querySelectorAll("button,input,select")].filter(e=>!e.disabled&&e.getClientRects().length);if(!els.length)return;let next=els[0];
+ if(f&&els.includes(f)){const a=f.getBoundingClientRect();let best=1e9;next=f;for(const e of els){if(e===f)continue;const b=e.getBoundingClientRect(),vx=b.x+b.width/2-a.x-a.width/2,vy=b.y+b.height/2-a.y-a.height/2,m=vx*dx+vy*dy;if(m<=4)continue;const sc=m+3*Math.abs(vx*dy-vy*dx);if(sc<best){best=sc;next=e}}}
+ padSet(next)}
+function padSet(e){if(padFocus)padFocus.classList.remove("pad-focus");padFocus=e;if(e){e.classList.add("pad-focus");e.scrollIntoView({block:"nearest"})}}
+function pollPads(dt){const all=readPads();updInputUI(all);const list=all;PAD[0]=PAD[1]=null;if(!list.length){if(padFocus)padSet(null);return}
+ padRepeat-=dt;let quit=false;const root=state==="choice"?null:padRoot();
+ if(root!==lastRoot){lastRoot=root;padSet(null);const first=root&&$({menu:"b1",setup:"launchFight",winScreen:"winRematch"}[root.id]);if(first)padSet(first)}const fake={preventDefault(){},repeat:false,code:""};
+ list.slice(0,2).forEach((p,i)=>{const b=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.35)),ax=n=>p.axes[n]||0;
+  PAD[i]={lx:b(15)?1:b(14)?-1:ax(0),ly:b(13)?1:b(12)?-1:ax(1),rx:ax(2),ry:ax(3),fire:b(7)||b(5)||b(0),spr:b(6)||b(4)||b(10)};
+  const g=PAD[i],cur={a:b(0),back:b(1),l:g.lx<-.6,r:g.lx>.6,u:g.ly<-.6,d:g.ly>.6},was=padPrev[p.index]||cur;padPrev[p.index]=cur;const hit=k=>cur[k]&&!was[k];if(b(8))quit=true;
+  const dir=["u","d","l","r"].find(k=>cur[k]&&(!was[k]||padRepeat<=0));
+  if(state==="choice"){const o=pickup?.kind==="perk"?pickup.data[0].owner:pickup?.data?.owner||0;if(mode==="pvp"&&o!==i&&list.length>1)return;
+   if(dir){padRepeat=.22;handlePickupKeys(fake,(o===0?{u:"w",d:"s",l:"a",r:"d"}:{u:"arrowup",d:"arrowdown",l:"arrowleft",r:"arrowright"})[dir])}
+   if(hit("a"))handlePickupKeys(fake," ")}
+  else if(padRoot()){if(dir){padRepeat=.22;padMove(dir==="l"?-1:dir==="r"?1:0,dir==="u"?-1:dir==="d"?1:0)}
+   if(hit("a")){if(padFocus&&padRoot().contains(padFocus)&&padFocus.getClientRects().length)padFocus.click();else padMove(0,1)}
+   if(hit("back")&&padRoot().id==="setup")$("backHome").click()}
+  else if(padFocus)padSet(null)});
+ padQuit=quit&&state!=="menu"&&state!=="choice"?padQuit+dt:0;if(padQuit>1){padQuit=0;$("matchCountdown").classList.remove("show");state="menu";$("menu").classList.remove("h")}}
+let realDt=0;
+function loop(t){requestAnimationFrame(loop);const el=last?Math.max(0,(t-last)/1e3):1/60,dt=Math.min(el,.05);realDt=Math.min(el,.25);last=t;try{pollPads(realDt)}catch(e){console.warn(e)}if(map&&state!=="menu"){update(dt);draw()}}
+const LITE=matchMedia("(pointer:coarse)").matches||(navigator.hardwareConcurrency||8)<=4;
+function resize(){VW=innerWidth;VH=innerHeight;const d=Math.min(devicePixelRatio||1,LITE?1.25:1.5,Math.sqrt((LITE?1.6e6:3e6)/(VW*VH||1)));C.width=Math.round(VW*d);C.height=Math.round(VH*d);X.setTransform(d,0,0,d,0,0)}
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
 addEventListener("resize",resize);addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright","/"," ","shift","enter"].includes(k))e.preventDefault();if(state==="choice"&&handlePickupKeys(e,k))return;keys[k]=true;if(k==="m")muted=!muted;if(k==="escape"&&state!=="menu"&&state!=="choice"){$("matchCountdown").classList.remove("show");state="menu";$("menu").classList.remove("h")}});
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
 $("b1").onclick=()=>{pendingMode="pvp";start(pendingMode)};$("b2").onclick=()=>{pendingMode="bot";start(pendingMode)};$("b3").onclick=()=>{pendingMode="zombies";start(pendingMode)};
 [0,1].forEach(i=>$("aimSens"+i).addEventListener("input",()=>{$("sensValue"+i).textContent=Number($("aimSens"+i).value).toFixed(2)+"×"}));
-$("launchFight").onclick=beginFight;$("pickupContinue").onclick=continuePickup;
+$("launchFight").onclick=beginFight;$("useKeys").onclick=()=>chooseInput("keys");$("usePad").onclick=()=>chooseInput("pad");$("pickupContinue").onclick=continuePickup;
 $("backHome").onclick=()=>{$("setup").classList.add("hidden");$("menu").classList.remove("h");state="menu"};
 $("winRematch").onclick=()=>{$("winScreen").classList.add("hidden");beginFight()};$("winMenu").onclick=()=>{$("winScreen").classList.add("hidden");$("menu").classList.remove("h")};
 map=MAPS[0]();updateHomeProgress();renderCatalog();resize();requestAnimationFrame(loop);
