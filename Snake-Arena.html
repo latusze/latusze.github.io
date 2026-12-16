@@ -385,7 +385,7 @@ h1 span{font-weight:300;color:#777}
 <p style="font-size:11px;color:#999">CONTROLLER: left stick move · right stick aim · RT/A fire · LT sprint · LB/X block · A select · hold View/Back to quit. First controller is Player 1, second is Player 2.</p><div class="keys"><div class="keybox" style="--pc:#48d7e8"><h4>PLAYER 1</h4><div><span>Move</span><kbd>W A S D</kbd></div><div><span>Aim</span><kbd>V B</kbd></div><div><span>Fire</span><kbd>N</kbd></div><div><span>Block</span><kbd>C</kbd></div><div><span>Sprint</span><kbd>SHIFT</kbd></div></div><div class="keybox" style="--pc:#ff9b52"><h4>PLAYER 2</h4><div><span>Move</span><kbd>ARROWS</kbd></div><div><span>Aim</span><kbd>, .</kbd></div><div><span>Fire</span><kbd>/</kbd></div><div><span>Block</span><kbd>M</kbd></div><div><span>Sprint</span><kbd>ENTER</kbd></div></div></div>
 <p class="tips">Food = perk draft · + crate = weapon · A crate = ammo · storage carries between rounds · levels track damage XP · P mutes</p>
 </section>
-<section class="catalog"><div class="cataloghead"><div><div class="eyebrow">FIELD DATABASE</div><h2>ARSENAL INDEX</h2></div><div class="tabs"><button id="weaponTab" class="tab active">WEAPONS <b>238</b></button><button id="cardTab" class="tab">CARDS <b>129</b></button></div></div>
+<section class="catalog"><div class="cataloghead"><div><div class="eyebrow">FIELD DATABASE</div><h2>ARSENAL INDEX</h2></div><div class="tabs"><button id="weaponTab" class="tab active">WEAPONS <b>238</b></button><button id="cardTab" class="tab">CARDS <b>141</b></button></div></div>
 <input id="catalogSearch" class="search" type="search" placeholder="Search weapons and cards…"><div id="catalogList" class="cataloglist"></div><div class="catalogfoot">Every entry can appear as a random arena drop. Higher rarities have stronger effects.</div></section>
 </div></div>
 <div id="setup" class="setup hidden">
@@ -451,10 +451,11 @@ const PKEY=["spd","trn","hp","rof","dmg","arm","crt","amo","bnc","vam","shd","re
 for(let i=0;i<104;i++){const b=PB[i%16],tier=Math.min(5,Math.floor(i/18)),name=i<16?b[0]:`${PPRE[Math.floor(i/13)%PPRE.length]} ${PSUF[Math.floor(i/8)%PSUF.length]} ${b[0]}`;
  PK.push([name,tier,PKEY[i%16]]);}
 const MOVES=PB.slice(16).map(([n,k])=>[n,6,k]);PK.unshift(...MOVES);
+for(const [n,k] of [["Velocity Rounds","bsp"],["Heavy Caliber","bsz"]]){PB.push([n,k]);PKEY.push(k);for(let t=0;t<6;t++)PK.push([t?`${PPRE[(t*3+k.length)%PPRE.length]} ${PSUF[(t*5)%PSUF.length]} ${n}`:n,t,k])}
 
 const STARTER=["Sidearm",0,2,650,1,0,.32,48,4,{},1050];
-const PKDESC={spd:"Move 14% faster per level. Stack it to outrun opponents.",trn:"Turn 30% faster per level for much sharper steering.",hp:"Gain +25 maximum HP and heal 25 immediately per level.",rof:"Fire 18% faster per level. This stacks multiplicatively.",dmg:"Deal 35% more damage with every projectile per level.",banish:"ABILITY: blocking teleports enemies far away from you. Stacking abilities lengthens block cooldown.",swap:"ABILITY: blocking swaps places with the nearest enemy. Stacking abilities lengthens block cooldown.",yank:"ABILITY: blocking drags enemies in close. Stacking abilities lengthens block cooldown.",repel:"ABILITY: blocking blasts enemies backwards. Stacking abilities lengthens block cooldown.",chrono:"ABILITY: blocking freezes every enemy briefly. Stacking abilities lengthens block cooldown.",jam:"ABILITY: blocking stops enemy weapons firing for a moment. Stacking abilities lengthens block cooldown.",leech:"ABILITY: blocking steals health from nearby enemies. Stacking abilities lengthens block cooldown.",guard:"ABILITY: blocking gives you a shield charge. Stacking abilities lengthens block cooldown.",ammo:"ABILITY: blocking refills ammo on your weapons. Stacking abilities lengthens block cooldown.",rush:"ABILITY: blocking refills stamina and makes you briefly untouchable. Stacking abilities lengthens block cooldown.",fire:"ABILITY: blocking leaves a burning pool under you. Stacking abilities lengthens block cooldown.",toxin:"ABILITY: blocking poisons nearby enemies. Stacking abilities lengthens block cooldown.",mine:"ABILITY: blocking drops a proximity mine. Stacking abilities lengthens block cooldown.",sentry:"ABILITY: blocking deploys a turret. Stacking abilities lengthens block cooldown.",coil:"ABILITY: blocking deploys a coil that zaps enemies. Stacking abilities lengthens block cooldown.",blades:"ABILITY: blocking summons spinning blades around you. Stacking abilities lengthens block cooldown.",barrier:"ABILITY: blocking raises a wall where you aim. Stacking abilities lengthens block cooldown.",thorns:"ABILITY: blocking scatters spike traps behind you. Stacking abilities lengthens block cooldown.",meteor:"ABILITY: blocking calls meteors onto the enemy. Stacking abilities lengthens block cooldown.",nova:"ABILITY: blocking releases a shockwave that damages and knocks back.",ice:"ABILITY: blocking slows and stuns nearby enemies.",dash:"ABILITY: blocking dashes you forward, briefly untouchable.",volley:"ABILITY: blocking fires a ring of bullets.",mend:"ABILITY: blocking heals you.",sky:"ABILITY: blocking calls a strike on the nearest enemy.",arm:"Take 22% less damage per level. Stacks multiplicatively.",crt:"Gain +18 percentage points of critical-hit chance per level.",amo:"Weapon pickups and ammo crates give 75% more ammo per level.",bnc:"Every shot gains +1 extra ricochet per level.",vam:"Heal for 20% of damage dealt per rarity-scaled level.",shd:"Gain 2 shield charges per level; each blocks one hit.",regen:"Regenerate 0.55 HP per second per level, starting 3 seconds after you were last hurt.",stm:"Gain 25% more maximum stamina per level so you can sprint longer.",sreg:"Stamina recovers 40% faster per level.",spr:"Sprinting is 10% faster per level.",luck:"Much stronger luck: weapon crates and perk drafts roll higher rarities more often, with a bigger boost to epic, legendary and mythic drops."};
-function perkEffectText(k,level,gain=1){const n=level+gain;return ({spd:`Movement speed: +${Math.round(n*14)}%`,trn:`Turning speed: +${Math.round(n*30)}%`,hp:`Maximum health: +${Math.round(n*25)} HP`,rof:`Fire rate: +${Math.min(195,Math.round(n*22))}%`,dmg:`Weapon damage: +${Math.round(n*35)}%`,banish:`On block: Teleport enemies far away · +0.5s cooldown`,swap:`On block: Swap places with an enemy · +0.5s cooldown`,yank:`On block: Pull enemies to you · +0.5s cooldown`,repel:`On block: Huge knockback · +0.5s cooldown`,chrono:`On block: Freeze all enemies · +0.5s cooldown`,jam:`On block: Jam enemy weapons · +0.5s cooldown`,leech:`On block: Steal nearby HP · +0.5s cooldown`,guard:`On block: +1 shield charge · +0.5s cooldown`,ammo:`On block: Refill some ammo · +0.5s cooldown`,rush:`On block: Full stamina + brief immunity · +0.5s cooldown`,fire:`On block: Burning ground · +0.5s cooldown`,toxin:`On block: Poison nearby enemies · +0.5s cooldown`,mine:`On block: Drop a mine · +0.5s cooldown`,sentry:`On block: Deploy a turret · +0.5s cooldown`,coil:`On block: Deploy a zapping coil · +0.5s cooldown`,blades:`On block: Orbiting blades · +0.5s cooldown`,barrier:`On block: Raise a wall · +0.5s cooldown`,thorns:`On block: Drop spike traps · +0.5s cooldown`,meteor:`On block: Meteor shower · +0.5s cooldown`,nova:`On block: ${Math.round(n*14)} damage shockwave`,ice:`On block: ${(.5+n*.3).toFixed(1)}s freeze nearby`,dash:`On block: dash ${Math.round(150+n*50)}`,volley:`On block: ${6+Math.round(n*3)} bullets`,mend:`On block: heal ${Math.round(n*6)} HP`,sky:`On block: ${Math.round(n*18)} damage strike`,arm:`Damage reduction: ${Math.round((1-Math.pow(.78,n))*100)}%`,crt:`Critical chance: ${Math.min(95,Math.round(n*18))}%`,amo:`Ammo bonus: +${Math.round(n*75)}%`,bnc:`Extra ricochets: +${Math.ceil(n)}`,vam:`Lifesteal: ${Math.round(n*20)}%`,shd:`Shield charges: ${Math.round(n*2)}`,regen:`Regen: ${(n*.55).toFixed(2)} HP/sec after 3s unhurt`,stm:`Max stamina: +${Math.round(n*25)}%`,sreg:`Stamina regen: +${Math.round(n*40)}%`,spr:`Sprint speed: +${Math.round(n*10)}%`,luck:`Weapon luck: +${Math.round(n*70)}% rarity weight per tier`})[k]||"Power increased"};
+const PKDESC={spd:"Move 14% faster per level. Stack it to outrun opponents.",trn:"Turn 30% faster per level for much sharper steering.",hp:"Gain +25 maximum HP and heal 25 immediately per level.",rof:"Fire 18% faster per level. This stacks multiplicatively.",dmg:"Deal 35% more damage with every projectile per level.",banish:"ABILITY: blocking teleports enemies far away from you. Stacking abilities lengthens block cooldown.",swap:"ABILITY: blocking swaps places with the nearest enemy. Stacking abilities lengthens block cooldown.",yank:"ABILITY: blocking drags enemies in close. Stacking abilities lengthens block cooldown.",repel:"ABILITY: blocking blasts enemies backwards. Stacking abilities lengthens block cooldown.",chrono:"ABILITY: blocking freezes every enemy briefly. Stacking abilities lengthens block cooldown.",jam:"ABILITY: blocking stops enemy weapons firing for a moment. Stacking abilities lengthens block cooldown.",leech:"ABILITY: blocking steals health from nearby enemies. Stacking abilities lengthens block cooldown.",guard:"ABILITY: blocking gives you a shield charge. Stacking abilities lengthens block cooldown.",ammo:"ABILITY: blocking refills ammo on your weapons. Stacking abilities lengthens block cooldown.",rush:"ABILITY: blocking refills stamina and makes you briefly untouchable. Stacking abilities lengthens block cooldown.",fire:"ABILITY: blocking leaves a burning pool under you. Stacking abilities lengthens block cooldown.",toxin:"ABILITY: blocking poisons nearby enemies. Stacking abilities lengthens block cooldown.",mine:"ABILITY: blocking drops a proximity mine. Stacking abilities lengthens block cooldown.",sentry:"ABILITY: blocking deploys a turret. Stacking abilities lengthens block cooldown.",coil:"ABILITY: blocking deploys a coil that zaps enemies. Stacking abilities lengthens block cooldown.",blades:"ABILITY: blocking summons spinning blades around you. Stacking abilities lengthens block cooldown.",barrier:"ABILITY: blocking raises a wall where you aim. Stacking abilities lengthens block cooldown.",thorns:"ABILITY: blocking scatters spike traps behind you. Stacking abilities lengthens block cooldown.",meteor:"ABILITY: blocking calls meteors onto the enemy. Stacking abilities lengthens block cooldown.",bsp:"Bullets fly 15% faster per level.",bsz:"Bullets and laser beams are 25% bigger per level.",nova:"ABILITY: blocking releases a shockwave that damages and knocks back.",ice:"ABILITY: blocking slows and stuns nearby enemies.",dash:"ABILITY: blocking dashes you forward, briefly untouchable.",volley:"ABILITY: blocking fires a ring of bullets.",mend:"ABILITY: blocking heals you.",sky:"ABILITY: blocking calls a strike on the nearest enemy.",arm:"Take 22% less damage per level. Stacks multiplicatively.",crt:"Gain +18 percentage points of critical-hit chance per level.",amo:"Weapon pickups and ammo crates give 75% more ammo per level.",bnc:"Every shot gains +1 extra ricochet per level.",vam:"Heal for 20% of damage dealt per rarity-scaled level.",shd:"Gain 2 shield charges per level; each blocks one hit.",regen:"Regenerate 0.55 HP per second per level, starting 3 seconds after you were last hurt.",stm:"Gain 25% more maximum stamina per level so you can sprint longer.",sreg:"Stamina recovers 40% faster per level.",spr:"Sprinting is 10% faster per level.",luck:"Much stronger luck: weapon crates and perk drafts roll higher rarities more often, with a bigger boost to epic, legendary and mythic drops."};
+function perkEffectText(k,level,gain=1){const n=level+gain;return ({spd:`Movement speed: +${Math.round(n*14)}%`,trn:`Turning speed: +${Math.round(n*30)}%`,hp:`Maximum health: +${Math.round(n*25)} HP`,rof:`Fire rate: +${Math.min(195,Math.round(n*22))}%`,dmg:`Weapon damage: +${Math.round(n*35)}%`,banish:`On block: Teleport enemies far away · +0.5s cooldown`,swap:`On block: Swap places with an enemy · +0.5s cooldown`,yank:`On block: Pull enemies to you · +0.5s cooldown`,repel:`On block: Huge knockback · +0.5s cooldown`,chrono:`On block: Freeze all enemies · +0.5s cooldown`,jam:`On block: Jam enemy weapons · +0.5s cooldown`,leech:`On block: Steal nearby HP · +0.5s cooldown`,guard:`On block: +1 shield charge · +0.5s cooldown`,ammo:`On block: Refill some ammo · +0.5s cooldown`,rush:`On block: Full stamina + brief immunity · +0.5s cooldown`,fire:`On block: Burning ground · +0.5s cooldown`,toxin:`On block: Poison nearby enemies · +0.5s cooldown`,mine:`On block: Drop a mine · +0.5s cooldown`,sentry:`On block: Deploy a turret · +0.5s cooldown`,coil:`On block: Deploy a zapping coil · +0.5s cooldown`,blades:`On block: Orbiting blades · +0.5s cooldown`,barrier:`On block: Raise a wall · +0.5s cooldown`,thorns:`On block: Drop spike traps · +0.5s cooldown`,meteor:`On block: Meteor shower · +0.5s cooldown`,bsp:`Bullet speed: +${Math.round(n*15)}%`,bsz:`Bullet size: +${Math.round(n*25)}%`,nova:`On block: ${Math.round(n*14)} damage shockwave`,ice:`On block: ${(.5+n*.3).toFixed(1)}s freeze nearby`,dash:`On block: dash ${Math.round(150+n*50)}`,volley:`On block: ${6+Math.round(n*3)} bullets`,mend:`On block: heal ${Math.round(n*6)} HP`,sky:`On block: ${Math.round(n*18)} damage strike`,arm:`Damage reduction: ${Math.round((1-Math.pow(.78,n))*100)}%`,crt:`Critical chance: ${Math.min(95,Math.round(n*7))}%`,amo:`Ammo bonus: +${Math.round(n*75)}%`,bnc:`Extra ricochets: +${Math.ceil(n)}`,vam:`Lifesteal: ${Math.round(n*20)}%`,shd:`Shield charges: ${Math.round(n*2)}`,regen:`Regen: ${(n*.55).toFixed(2)} HP/sec after 3s unhurt`,stm:`Max stamina: +${Math.round(n*25)}%`,sreg:`Stamina regen: +${Math.round(n*40)}%`,spr:`Sprint speed: +${Math.round(n*10)}%`,luck:`Weapon luck: +${Math.round(n*70)}% rarity weight per tier`})[k]||"Power increased"};
 const FDESC={beam:"Infinite-range laser that ticks about 16 times a second while you hold fire. ",rail:"Instant infinite-range piercing shot with huge recoil. ",saw:"Launches a saw that slows, stops, then spins and shreds anything inside it. ",flame:"Short-range flame cone that sets targets on fire. ",mine:"Drops a proximity mine that arms, then blasts anything that comes close. ",ret:"Throws a blade that curves back to you and hits twice. ",turret:"Deploys a sentry that auto-fires at your target. ",orbit:"Summons three blades that orbit you and cut anything they touch. ",
 ghost:"Bullets pass straight through walls and obstacles. ",knock:"Heavy slug that shoves the target back and stuns them briefly. ",poison:"Poisons the target so they keep taking damage over time. ",burst:"Fires a rapid three-round burst. ",spikes:"Scatters spike traps behind you that cut and slow anything touching them. ",whip:"Melee lash that hits everything close in front of you and shoves it back. ",wall:"Raises a temporary wall in front of you. Nothing passes through it. ",helix:"Fires two bullets that weave around each other in a spiral. ",frost:"Fires frost shards that slow whatever they hit. ",mortar:"Lobs a shell over walls onto the spot ahead of you for a big blast. ",hook:"Fires a hook that drags the target toward you. ",pulse:"Releases an expanding shockwave that hits everything on the ring and knocks it back. ",blink:"Teleports you forward along your heading and shocks what you leave behind. ",chain:"Instant lightning that arcs from target to target and slows them. ",well:"Launches an orb that stops and becomes a gravity well, dragging everything nearby inward and crushing it. ",napalm:"Lobs a canister that leaves a burning pool on the ground. ",leech:"Short-range beam that drains health and heals you. ",cluster:"Shell that bursts into seven small explosive bomblets. ",ramp:"Fires faster the longer you hold the trigger. ",tesla:"Deploys a tesla coil that zaps everything nearby for a few seconds. ",meteor:"Calls three meteors down on your target after a short warning. "};
 const NOPROJ=["beam","rail","mine","orbit","whip","chain","pulse","blink","meteor","tesla","spikes","wall","leech","mortar","napalm"];
@@ -599,11 +600,12 @@ function continuePickup(){if(!pickup)return;if($("pickupOverlay").querySelector(
  $("pickupOverlay").classList.remove("show");pickup=null;state="play";last=0}
 function applyPerk(s,f){const k=f[2],gain=perkPower(f[1]);s.st.perks.push([f[0],f[1]]);sfx("pick");s.pk[k]=(s.pk[k]||0)+1;s.pkPower[k]=(s.pkPower[k]||0)+gain;if(k==="hp"){const hpGain=25*gain;s.maxHp+=hpGain;s.hp=Math.min(s.maxHp,s.hp+hpGain)}if(k==="shd")s.shield+=Math.round(2*gain);if(k==="stm"){s.maxStam=100*(1+.25*pk(s,"stm"));s.stam=s.maxStam}texts.push({x:s.x,y:s.y-34,txt:`${f[0]} · ${RAR[f[1]][0]} POWER ×${gain.toFixed(2)}`,c:RAR[f[1]][1],t:1.8})}
 const SF={shot:[520,.05,"square",.05,-300],laser:[900,.04,"sawtooth",.025,-200],rail:[160,.35,"sawtooth",.12,-120],flame:[120,.06,"sawtooth",.03,0],saw:[300,.2,"sawtooth",.06,-100],mine:[200,.1,"triangle",.06,-50],hit:[220,.07,"square",.07,-120],tick:[700,.02,"square",.015,0],crit:[880,.18,"triangle",.1,500],boom:[90,.45,"sawtooth",.18,-60],pick:[600,.15,"triangle",.08,600],shield:[1200,.1,"sine",.07,-500],win:[440,.6,"triangle",.1,440]};
-function sfx(t){if(muted||T-(sfxT[t]||-1)<.045)return;sfxT[t]=T;const Ctor=typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext);if(!Ctor)return;try{AC=AC||new Ctor();if(AC.state==="suspended")AC.resume();const[f,d,w,v,sl]=SF[t],n=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=w;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(30,f+sl),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}}
+let VOL=1;const PM={fire:[7,5,0],spr:[6,10],blk:[4,2]};
+function sfx(t){if(muted||!VOL||T-(sfxT[t]||-1)<.045)return;sfxT[t]=T;const Ctor=typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext);if(!Ctor)return;try{AC=AC||new Ctor();if(AC.state==="suspended")AC.resume();const[f,d,w,v,sl]=SF[t],n=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=w;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(30,f+sl),n+d);g.gain.setValueAtTime(Math.max(.00011,v*VOL),n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}}
 const chaosMul=()=>(CMv.od&&!zOn()&&roundElapsed>40)?1+Math.min(1,(roundElapsed-40)/50):1;
 const wScore=q=>(q[2]/Math.max(.05,q[6]))*(1+q[1]*.4);
 function collect(s,w){if(!s.collected.includes(w))s.collected.push(w);if(!s.st.weapons.includes(w[0]))s.st.weapons.push(w[0])}
-function maxed(s,k){const p=pk(s,k);if(k==="rof")return p*.22>=1.95;if(k==="crt")return p*.18>=.95;if(k==="spd")return 230*(1+.14*p)>=MAXSPD;return["banish","yank","repel","chrono","jam","rush"].includes(k)&&p>=4}
+function maxed(s,k){const p=pk(s,k);if(k==="rof")return p*.22>=1.95;if(k==="crt")return p*.07>=.95;if(k==="spd")return 230*(1+.14*p)>=MAXSPD;return["banish","yank","repel","chrono","jam","rush"].includes(k)&&p>=4}
 function perkDraft(s,rarity){const open=PK.filter(p=>!maxed(s,p[2]));const tiers=[0,1,2,3,4,5],chosenTiers=[];while(chosenTiers.length<3){const t=rollRar(pk(s,"luck")*.7);if(!chosenTiers.includes(t))chosenTiers.push(t)}const picks=chosenTiers.map(t=>{let pool=open.filter(p=>p[1]===t);if(!pool.length)pool=open.filter(p=>p[1]<6);return pool[Math.floor(Math.random()*pool.length)]});for(let i=0;i<picks.length;i++)if(CMv.moves&&Math.random()<.04){const pool=MOVES.filter(m=>!picks.includes(m)&&!maxed(s,m[2]));if(pool.length)picks[i]=pool[Math.floor(Math.random()*pool.length)]}picks.forEach(p=>p.owner=s.id);if(s.bot){const chosen=Math.random()<BD[botLevel].smart?picks.reduce((a,b)=>b[1]>a[1]?b:a):picks[Math.floor(Math.random()*picks.length)];applyPerk(s,chosen);texts.push({x:s.x,y:s.y-34,txt:`P2 BOT: ${chosen[0]}`,c:"#f0cf91",t:1.5});spark(s.x,s.y,12,280,"#f0cf91",4,.5);return}showPickup("perk",picks)}
 
 let catalogMode="wp";
@@ -638,7 +640,7 @@ const MAXSPD=480;
 const CMD={rounds:3,hp:100,dmg:1,spd:1,freq:1,inf:false,sprint:true,od:true,food:true,crates:true,ammoC:true,med:true,wall:2,start:"sidearm",zone:true,zoneT:100,god:.2,ammo:1,rof:1,bspd:1,bounce:0,vamp:0,bcd:1,sperk:0,smove:0,blk:true,moves:true,regen:false,ghostB:false,boomB:false,oneshot:false};
 let CMv={...CMD};
 function startWeaponFor(s){if(CMv.start==="sidearm")return STARTER;if(CMv.start==="random")return rollWeapon(s);return WP[CMv.start]||STARTER}
-const K1={l:"a",r:"d",u:"w",d:"s",al:"v",ar:"b",f:"n"},K2={l:"arrowleft",r:"arrowright",u:"arrowup",d:"arrowdown",al:",",ar:".",f:"/"};
+const K1={blk:"c",l:"a",r:"d",u:"w",d:"s",al:"v",ar:"b",f:"n"},K2={blk:"m",l:"arrowleft",r:"arrowright",u:"arrowup",d:"arrowdown",al:",",ar:".",f:"/"};
 const newStats=()=>({dmgDealt:0,dmgTaken:0,shots:0,hits:0,crits:0,maxCombo:0,weapons:[],perks:[]});
 const mk=(id,k,col)=>({st:newStats(),combo:0,lastHit:-9,flash:0,collected:[],starter:null,starterExtra:null,starterFound:null,storage:[],level:1,xp:0,sens:1,id,x:0,y:0,a:0,aim:0,len:30,hp:100,maxHp:100,trail:[],wp:null,ammo:0,weapons:[],ammoByWeapon:[],weaponCds:[],weaponIndex:0,cd:0,pk:{},pkPower:{},shield:0,inv:0,roll:null,k,col,bot:false,score:0,stam:100,maxStam:100,stDelay:0,exh:false,sprinting:false,burn:0,orbit:0,kick:0,dead:false});
 const xpNeed=level=>Math.round(100*Math.pow(Math.max(1,level),1.35));
@@ -733,7 +735,7 @@ const ZT={
  charger:{hp:12,sp:100,len:20,dmg:7,col:"#e07a6a",pts:40,turn:3,w:1.1,charge:1,tag:"Winds up, then dashes"},
  wraith:{hp:9,sp:125,len:16,dmg:5,col:"#9fb8e8",pts:40,turn:3.4,w:.95,ghost:1,tag:"Drifts through walls"},
  colossus:{hp:220,sp:70,len:50,dmg:14,col:"#d9534f",pts:400,turn:1.8,w:2.2,boss:1,tag:"BOSS · ground slams, calls walkers"},
- broodmother:{hp:280,sp:80,len:46,dmg:10,col:"#6fd08c",pts:500,turn:2.2,w:2,boss:1,ranged:0,tag:"BOSS · acid fans, hatches runners"},
+ broodmother:{hp:280,sp:80,len:46,dmg:10,col:"#6fd08c",pts:500,turn:2.2,w:2,boss:1,ranged:0,tag:"BOSS · cobra queen, acid fans and venom pools"},
  reaper:{hp:360,sp:110,len:56,dmg:16,col:"#b06be0",pts:700,turn:2.6,w:2.1,boss:1,tag:"BOSS · blinks, dashes, acid rings, wraiths"},
  overlord:{hp:520,sp:95,len:62,dmg:18,col:"#ffd24a",pts:1200,turn:2.4,w:2.3,boss:1,tag:"BOSS · slams, meteors, summons, blinks"}
 };
@@ -817,7 +819,7 @@ function drawZombies(){const many=Z.length>60;for(const z of Z){if(z.dead||!vis(
  if(z.tele){const q=z.tele,k=1-q.t/q.m;X.save();X.strokeStyle="#ff6a5a";X.lineWidth=2.5;X.globalAlpha=.5+.4*Math.sin(T*18);if(q.kind==="slam"){X.beginPath();X.arc(z.x,z.y,q.r,0,TAU);X.stroke();X.beginPath();X.arc(z.x,z.y,q.r*k,0,TAU);X.stroke()}else{X.setLineDash([10,8]);X.beginPath();X.moveTo(z.x,z.y);X.lineTo(z.x+Math.cos(q.a)*620,z.y+Math.sin(q.a)*620);X.stroke()}X.restore()}}}
 function zombieHud(){if(!zOn()||state==="menu")return;const alive=Z.filter(z=>!z.dead).length+zQueue.length;X.textAlign="right";X.fillStyle="#f4f4f4";X.font="200 44px Arial,Helvetica,sans-serif";X.fillText("WAVE "+Math.max(1,wave),VW-20,52);X.fillStyle="#999";X.font="600 11px Arial,Helvetica,sans-serif";X.fillText(`ZOMBIES ${alive}   ·   KILLS ${zKills}   ·   SCORE ${zScore}   ·   ${fmtTime(zTime)}`,VW-20,72);
  if(!waveActive&&wave>0&&state==="play"){X.fillStyle="#ffd24a";X.fillText(`NEXT WAVE IN ${Math.max(0,Math.ceil(wavePause))}s`,VW-20,92)}else if(wave===0&&state==="play"){X.fillStyle="#ffd24a";X.fillText(`FIRST WAVE IN ${Math.max(0,Math.ceil(wavePause))}s`,VW-20,92)}
- const boss=Z.find(z=>!z.dead&&ZT[z.type].boss);if(boss){const bw=Math.min(520,VW*.4),bx=VW/2-bw/2,by=104;X.fillStyle="#1a1a1a";X.fillRect(bx,by,bw,12);X.fillStyle=boss.col;X.fillRect(bx,by,bw*cl(boss.hp/boss.maxHp,0,1),12);X.strokeStyle="#666";X.lineWidth=1.5;X.strokeRect(bx,by,bw,12);X.textAlign="center";X.fillStyle=boss.col;X.font="600 12px Arial,Helvetica,sans-serif";X.fillText(boss.type.toUpperCase()+(boss.enraged?" · ENRAGED":"")+"  ·  "+Math.ceil(boss.hp)+" HP",VW/2,by-8)}}
+}
 function endSurvival(){$("pickupOverlay").classList.remove("show");pickup=null;state="menu";sfx("win");const P=S[0],st=P.st,acc=st.shots?Math.round(Math.min(1,st.hits/st.shots)*100):0;let best=wave;try{best=Math.max(Number(localStorage.getItem("fangBestWave")||0),wave);localStorage.setItem("fangBestWave",String(best))}catch(e){}
  const tiles=[["LEVEL",P.level],["XP TO NEXT LEVEL",`${Math.floor(P.xp)} / ${xpNeed(P.level)}`],["WAVE REACHED",wave],["ZOMBIES KILLED",zKills],["SCORE",zScore],["TIME SURVIVED",fmtTime(zTime)],["BEST WAVE",best],["DAMAGE DEALT",st.dmgDealt.toFixed(0)],["DAMAGE TAKEN",st.dmgTaken.toFixed(0)],["SHOTS FIRED",st.shots],["ACCURACY",acc+"%"],["CRITICAL HITS",st.crits]];
  const kinds=Object.entries(zByType).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="zk" style="--c:${ZT[k].col}"><i></i>${k.toUpperCase()}<b>${v}</b></span>`).join("")||"<em>No kills</em>";
@@ -888,8 +890,8 @@ function botKeys(s){const d=BD[botLevel],e=S[0],dist=hy(e.x-s.x,e.y-s.y);let ta;
 function updSnake(s,dt){s.len=Math.round(12+28*cl(s.hp/Math.max(1,s.maxHp),0,1));if(s.inv>0)s.inv-=dt;if(s.flash>0)s.flash-=dt;if(s.cd>0)s.cd-=dt;s.kick=Math.max(0,s.kick-dt*60);if(s.burn>0){s.burn-=dt;s.hp-=4*dt;s.hurtT=T;if(Math.random()<dt*30)fx.push({x:s.x+rn(-8,8),y:s.y+rn(-8,8),dx:rn(-30,30),dy:-rn(40,110),l:.4,m:.4,c:Math.random()<.5?"#ff7a2a":"#ffd24a",s:rn(3,6)});if(s.hp<=0)die(s)}if(s.psn>0){s.psn-=dt;s.hp-=s.psnD*dt;s.hurtT=T;if(Math.random()<dt*14)fx.push({x:s.x+rn(-8,8),y:s.y+rn(-8,8),dx:rn(-20,20),dy:-rn(20,70),l:.45,m:.45,c:"#7dff5a",s:rn(3,5)});if(s.hp<=0)die(s)}
  if(s.slow>0)s.slow-=dt;if(s.stun>0)s.stun-=dt;if(s.pull)applyPull(s,dt);
  if(s.bq){s.bq.t-=dt;if(s.bq.t<=0){spawnProj(s,s.bq.w,s.aim,s.bq.dm,s.bq.crit,s.bq.col,0);sfx("shot");s.bq.n--;s.bq.t=.075;if(s.bq.n<=0)s.bq=null}}
- if(s.orbit>0)orbitTick(s,dt);if(pk(s,"regen")&&T-(s.hurtT??-9)>=3){s.hp=Math.min(s.maxHp,s.hp+.55*pk(s,"regen")*dt);if(s.hp<s.maxHp&&Math.random()<dt*6)spark(s.x,s.y,1,80,"#70f2a5",3,.35)}if(CMv.regen&&T-(s.hurtT??-9)>2)s.hp=Math.min(s.maxHp,s.hp+4*dt);s.blockT=Math.max(0,(s.blockT||0)-dt);s.blockCd=Math.max(0,(s.blockCd||0)-dt);{let bk;if(s.bot)bk=Math.random()<dt*6&&proj.some(q=>q.o!==s&&hy(q.x-s.x,q.y-s.y)<120);else{const g=mode==="pvp"&&inputMode!=="pad"?null:PAD[s.id];bk=!!(keys[s.id?"m":"c"]||(g&&g.blk))}if(bk&&!s.blockHeld)tryBlock(s);s.blockHeld=bk}let dx=0,dy=0,al=keys[s.k.al],ar=keys[s.k.ar],fire=keys[s.k.f],ta=null;let wantSpr=false;
- if(s.bot){const b=botKeys(s);ta=b.ta;al=b.al;ar=b.ar;fire=b.f;wantSpr=b.spr}else{wantSpr=!!keys[s.id===0?"shift":"enter"];if(keys[s.k.l])dx--;if(keys[s.k.r])dx++;if(keys[s.k.u])dy--;if(keys[s.k.d])dy++;if(dx||dy)ta=Math.atan2(dy,dx);const g=mode==="pvp"&&inputMode!=="pad"?null:PAD[s.id];if(g){if(Math.hypot(g.lx,g.ly)>.25)ta=Math.atan2(g.ly,g.lx);if(Math.hypot(g.rx,g.ry)>.35){const d=Math.atan2(g.ry,g.rx)-s.aim;s.aim+=cl(Math.atan2(Math.sin(d),Math.cos(d)),-12*(s.sens||1)*dt,12*(s.sens||1)*dt)}fire=fire||g.fire;wantSpr=wantSpr||g.spr}}
+ if(s.orbit>0)orbitTick(s,dt);if(pk(s,"regen")&&T-(s.hurtT??-9)>=3){s.hp=Math.min(s.maxHp,s.hp+.55*pk(s,"regen")*dt);if(s.hp<s.maxHp&&Math.random()<dt*6)spark(s.x,s.y,1,80,"#70f2a5",3,.35)}if(CMv.regen&&T-(s.hurtT??-9)>2)s.hp=Math.min(s.maxHp,s.hp+4*dt);s.blockT=Math.max(0,(s.blockT||0)-dt);s.blockCd=Math.max(0,(s.blockCd||0)-dt);{let bk;if(s.bot)bk=Math.random()<dt*6&&proj.some(q=>q.o!==s&&hy(q.x-s.x,q.y-s.y)<120);else{const g=mode==="pvp"&&inputMode!=="pad"&&!PAD[s.id]?.touch?null:PAD[s.id];bk=!!(keys[s.k.blk]||(g&&g.blk))}if(bk&&!s.blockHeld)tryBlock(s);s.blockHeld=bk}let dx=0,dy=0,al=keys[s.k.al],ar=keys[s.k.ar],fire=keys[s.k.f],ta=null;let wantSpr=false;
+ if(s.bot){const b=botKeys(s);ta=b.ta;al=b.al;ar=b.ar;fire=b.f;wantSpr=b.spr}else{wantSpr=!!keys[s.id===0?"shift":"enter"];if(keys[s.k.l])dx--;if(keys[s.k.r])dx++;if(keys[s.k.u])dy--;if(keys[s.k.d])dy++;if(dx||dy)ta=Math.atan2(dy,dx);const g=mode==="pvp"&&inputMode!=="pad"&&!PAD[s.id]?.touch?null:PAD[s.id];if(g){if(Math.hypot(g.lx,g.ly)>.25)ta=Math.atan2(g.ly,g.lx);if(Math.hypot(g.rx,g.ry)>.35){const d=Math.atan2(g.ry,g.rx)-s.aim;s.aim+=cl(Math.atan2(Math.sin(d),Math.cos(d)),-12*(s.sens||1)*dt,12*(s.sens||1)*dt)}fire=fire||g.fire;wantSpr=wantSpr||g.spr}}
  if(ta!==null){const df=Math.atan2(Math.sin(ta-s.a),Math.cos(ta-s.a));if(Math.abs(df)<2.5){const tr=(7*(1+.30*pk(s,"trn")))*dt;s.a+=cl(df,-tr,tr)}}
  if(al)s.aim-=3.8*(s.sens||1)*dt;if(ar)s.aim+=3.8*(s.sens||1)*dt;
  s.sprinting=wantSpr&&CMv.sprint&&!s.exh&&s.stam>0;if(s.sprinting){s.stam-=26*dt;s.stDelay=.7;if(s.stam<=0){s.stam=0;s.exh=true;texts.push({x:s.x,y:s.y-30,txt:"EXHAUSTED",c:"#ff8a5c",t:1});spark(s.x,s.y,10,200,"#ff8a5c",4,.5)}if(Math.random()<dt*45)fx.push({x:s.x-Math.cos(s.a)*14,y:s.y-Math.sin(s.a)*14,dx:-Math.cos(s.a)*140+rn(-50,50),dy:-Math.sin(s.a)*140+rn(-50,50),l:.35,m:.35,c:s.col,s:rn(3,7)})}else{s.stDelay-=dt;if(s.stDelay<=0){s.stam=Math.min(s.maxStam,s.stam+(s.exh?11:18)*(1+.4*pk(s,"sreg"))*dt);if(s.exh&&s.stam>s.maxStam*.3){s.exh=false;ring(s.x,s.y,50,"#9fd")}}}
@@ -916,7 +918,7 @@ const wallHit=(x,y)=>map.some(o=>x>o[0]&&x<o[0]+o[2]&&y>o[1]&&y<o[1]+o[3]);
 function ray(s,a,len,bounces=0){const fs=foes(s),hits=[],inside=new Set(),segs=[],solid=(x,y)=>x<0||y<0||x>WW||y>WH||wallHit(x,y);let dx=Math.cos(a),dy=Math.sin(a),x=s.x+dx*18,y=s.y+dy*18,sx=x,sy=y;
  for(let d=18;d<len;d+=9){const nx=x+dx*9,ny=y+dy*9;
   if(solid(nx,ny)){segs.push([sx,sy,x,y]);if(bounces--<=0||solid(x,y))return{x,y,hits,segs,hit:hits.length>0};const h=solid(nx,y),v=solid(x,ny);if(h||!v)dx=-dx;if(v||!h)dy=-dy;sx=x;sy=y;continue}
-  x=nx;y=ny;for(const e of fs){if(!bodyHit(e,x,y,3))inside.delete(e);else if(!inside.has(e)){inside.add(e);hits.push(e)}}}
+  x=nx;y=ny;for(const e of fs){if(!bodyHit(e,x,y,3+5*pk(s,"bsz")))inside.delete(e);else if(!inside.has(e)){inside.add(e);hits.push(e)}}}
  segs.push([sx,sy,x,y]);return{x,y,hits,segs,hit:hits.length>0}}
 function losClear(x1,y1,x2,y2){const d=hy(x2-x1,y2-y1),n=Math.ceil(d/20);for(let i=1;i<n;i++){const t=i/n;if(wallHit(x1+(x2-x1)*t,y1+(y2-y1)*t))return false}return true}
 function shove(e,ang,dist){for(let d=dist;d>10;d-=10){const nx=e.x+Math.cos(ang)*d,ny=e.y+Math.sin(ang)*d;if(clearOfWalls(nx,ny,14)){e.x=nx;e.y=ny;return}}}
@@ -945,10 +947,10 @@ function splitCluster(q){if(q.split)return;q.split=true;const n=7;for(let k=0;k<
 function spawnProj(s,w,a,dm,crit,col,i){const f=w[9],helix=f.helix?(i%2?1:-1):0,thematic=f.frost?"#9fe6ff":f.poison?"#8dff6a":f.ghost?"#d8d0ff":f.hook?"#e8e8e8":f.well?"#b58cff":f.cluster?"#ffb25a":f.knock?"#ffd27a":col;
  const q={x:s.x+Math.cos(a)*17,y:s.y+Math.sin(a)*17,vx:Math.cos(a)*w[3],vy:Math.sin(a)*w[3],o:s,d:dm,r:w[8],bn:(f.hook||f.helix||f.well||f.cluster)?0:(f.bn||0)+Math.ceil(pk(s,"bnc")),bm:f.bm||0,pr:f.hook?0:(f.pr||f.saw||f.well||0),hm:false,col:f.flame?"#ff8a2a":thematic,life:f.flame?.3+rn(0,.08):(f.saw||f.ret||f.well)?9:w[10]/w[3],hit:new Set(),crit,style:WP.indexOf(w)%18,age:0,saw:f.saw,ret:f.ret,flame:f.flame,burn:f.flame,fast:f.flame,tr:[],ghost:f.ghost,knock:f.knock,poison:f.poison,frost:f.frost,hook:f.hook,well:f.well,cluster:f.cluster,helix,ba:a,sp:w[3]};
  proj.push(q);return q}
-function shoot(s){for(let wi=0;wi<s.weapons.length;wi++){const w=s.weapons[wi];if(!w||s.weaponCds[wi]>0||(!CMv.inf&&(s.ammoByWeapon[wi]||0)<=0))continue;const f=w[9],col=weaponColor(w),n=w[4],dm=w[2]*(1+.35*pk(s,"dmg")),crit=Math.random()<Math.min(.95,.18*pk(s,"crt")),cx=Math.cos(s.aim),cy=Math.sin(s.aim),hx=s.x+cx*17,hy2=s.y+cy*17;
+function shoot(s){for(let wi=0;wi<s.weapons.length;wi++){const w=s.weapons[wi];if(!w||s.weaponCds[wi]>0||(!CMv.inf&&(s.ammoByWeapon[wi]||0)<=0))continue;const f=w[9],col=weaponColor(w),n=w[4],dm=w[2]*(1+.35*pk(s,"dmg")),crit=Math.random()<Math.min(.95,.07*pk(s,"crt")),cx=Math.cos(s.aim),cy=Math.sin(s.aim),hx=s.x+cx*17,hy2=s.y+cy*17;
  let cdm=w[6];if(f.ramp){s.ramp=(T-(s.rampT||-9)<.4)?Math.min(1,(s.ramp||0)+.09):0;s.rampT=T;cdm*=1-.72*s.ramp}
  s.weaponCds[wi]=cdm/(1+Math.min(1.95,.22*pk(s,"rof")))/CMv.rof;if(!CMv.inf)setWeaponAmmo(s,wi,s.ammoByWeapon[wi]-1);s.st.shots++;sfx(f.beam||f.leech?"laser":f.rail?"rail":f.flame?"flame":f.saw?"saw":f.mine?"mine":"shot");s.kick=Math.max(s.kick,f.rail?16:f.beam||f.leech?2:6);
- if(f.beam||f.rail||f.leech){const r=ray(s,s.aim,f.leech?360:6000,(f.bn||0)+Math.ceil(pk(s,"bnc"))+CMv.bounce),tick=!!(f.beam||f.leech),bc=f.leech?"#7dff9a":col;for(const g of r.segs)beams.push({x1:g[0],y1:g[1],x2:g[2],y2:g[3],col:bc,w:f.rail?12:f.leech?3:4,t:f.rail?.45:.07,m:f.rail?.45:.07,rail:!!f.rail});
+ if(f.beam||f.rail||f.leech){const r=ray(s,s.aim,f.leech?360:6000,(f.bn||0)+Math.ceil(pk(s,"bnc"))+CMv.bounce),tick=!!(f.beam||f.leech),bc=f.leech?"#7dff9a":col;for(const g of r.segs)beams.push({x1:g[0],y1:g[1],x2:g[2],y2:g[3],col:bc,w:(f.rail?12:f.leech?3:4)*(1+.25*pk(s,"bsz")),t:f.rail?.45:.07,m:f.rail?.45:.07,rail:!!f.rail});
   for(const e of r.hits){if(e.blockT>0){beams.push({x1:e.x,y1:e.y,x2:s.x,y2:s.y,col:e.col,w:f.rail?12:4,t:f.rail?.45:.07,m:f.rail?.45:.07,rail:!!f.rail});dmg(s,dm*(crit?2:1),e,tick,crit);continue}dmg(e,dm*(crit?2:1),s,tick,crit);if(f.leech)s.hp=Math.min(s.maxHp,s.hp+dm*.6)}
   if(r.hit)spark(r.x,r.y,f.rail?30:2,f.rail?700:220,bc,f.rail?7:3,.45);else spark(r.x,r.y,f.rail?12:1,260,bc,4,.3);
   if(f.rail){ring(hx,hy2,110,col);shake=Math.max(shake,18);hs=0;zk=Math.max(zk,.8);spark(hx,hy2,14,420,"#fff",4,.3)}continue}
@@ -1018,7 +1020,7 @@ function reflect(q){for(const s of S){if(s.dead||!(s.blockT>0)||q.o===s||q.lob||
  const t=q.o,sp=Math.max(500,hy(q.vx,q.vy)*1.15),a=t&&!t.dead?Math.atan2(t.y-q.y,t.x-q.x):Math.atan2(-q.vy,-q.vx);
  q.o=s;q.vx=Math.cos(a)*sp;q.vy=Math.sin(a)*sp;q.helix=0;q.ret=false;q.hit=new Set();q.life=Math.max(q.life,1.5);q.col=s.col;q.tr=[];spark(q.x,q.y,6,260,"#fff",4,.3);sfx("shield");return true}return false}
 function updProj(dt){for(let i=proj.length-1;i>=0;i--){const q=proj[i];q.life-=dt;
- if(!q.mod){q.mod=1;if(q.o&&!q.o.zombie&&!q.lob){q.vx*=CMv.bspd;q.vy*=CMv.bspd;if(q.sp)q.sp*=CMv.bspd;q.bn=(q.bn||0)+CMv.bounce;if(CMv.ghostB)q.ghost=true;if(CMv.boomB&&!q.bm)q.bm=70}}
+ if(!q.mod){q.mod=1;if(q.o&&!q.o.zombie&&!q.lob){const bs=1+.15*pk(q.o,"bsp");q.vx*=bs;q.vy*=bs;if(q.sp)q.sp*=bs;q.life/=bs;q.r*=1+.25*pk(q.o,"bsz");q.vx*=CMv.bspd;q.vy*=CMv.bspd;if(q.sp)q.sp*=CMv.bspd;q.bn=(q.bn||0)+CMv.bounce;if(CMv.ghostB)q.ghost=true;if(CMv.boomB&&!q.bm)q.bm=70}}
  q.age+=dt;if(q.tr){q.tr.push(q.x,q.y);if(q.tr.length>16)q.tr.splice(0,2)}
  if(q.lob){q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.life<=0){landLob(q);proj.splice(i,1)}continue}
  if(q.helix){const a=q.ba+Math.sin(q.age*17)*.5*q.helix;q.vx=Math.cos(a)*q.sp;q.vy=Math.sin(a)*q.sp}
@@ -1148,7 +1150,7 @@ let inputMode="keys",padBlocked=false,uiKey="",lastRoot=null;
 function readPads(){if(padBlocked||!navigator.getGamepads)return[];try{return[...navigator.getGamepads()].filter(p=>p&&p.connected)}catch(e){padBlocked=true;return[]}}
 function padName(p){return String(p.id||"Controller").replace(/\s*\(.*$/,"").replace(/[<>&]/g,"").slice(0,32)||"Controller"}
 function updInputUI(all){
- if(inputMode==="pad"&&!all.length)inputMode="keys";
+ if(inputMode==="pad"&&!all.length)inputMode="keys";if(all.length&&!uiKey.includes("Pad:")&&window.wantPad)inputMode="pad",window.wantPad=false;
  const key=padBlocked+"|"+inputMode+"|"+all.map(p=>p.index+padName(p)).join();if(key===uiKey)return;uiKey=key;
  $("padSlots").innerHTML=[0,1].map(i=>`<div class="slot${all[i]?" on":""}"><b>PLAYER ${i+1}</b><span>${all[i]?"● "+padName(all[i])+" connected":"○ No controller"}</span></div>`).join("");
  $("padHelp").textContent=padBlocked?"This window blocks controllers. Download the file and open it directly in your browser.":!all.length?"To use a controller, connect it and press any button.":all.length<2&&inputMode==="pad"?"Player 1 uses the controller. Player 2 uses the keyboard.":"Controller detected.";
@@ -1165,7 +1167,7 @@ function pollPads(dt){const all=readPads();updInputUI(all);const list=all;PAD[0]
  padRepeat-=dt;let quit=false;const root=state==="choice"?null:padRoot();
  if(root!==lastRoot){lastRoot=root;padSet(null);const first=root&&$({menu:"b1",setup:"launchFight",winScreen:"winRematch"}[root.id]);if(first)padSet(first)}const fake={preventDefault(){},repeat:false,code:""};
  list.slice(0,2).forEach((p,i)=>{const b=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.35)),ax=n=>p.axes[n]||0;
-  PAD[i]={lx:b(15)?1:b(14)?-1:ax(0),ly:b(13)?1:b(12)?-1:ax(1),rx:ax(2),ry:ax(3),fire:b(7)||b(5)||b(0),spr:b(6)||b(10),blk:b(4)||b(2)};
+  PAD[i]={lx:b(15)?1:b(14)?-1:ax(0),ly:b(13)?1:b(12)?-1:ax(1),rx:ax(2),ry:ax(3),fire:PM.fire.some(b),spr:PM.spr.some(b),blk:PM.blk.some(b)};
   const g=PAD[i],cur={a:b(0),back:b(1),l:g.lx<-.6,r:g.lx>.6,u:g.ly<-.6,d:g.ly>.6},was=padPrev[p.index]||cur;padPrev[p.index]=cur;const hit=k=>cur[k]&&!was[k];if(b(8))quit=true;
   const dir=["u","d","l","r"].find(k=>cur[k]&&(!was[k]||padRepeat<=0));
   if(state==="choice"){const o=pickup?.kind==="perk"?pickup.data[0].owner:pickup?.data?.owner||0;if(mode==="pvp"&&o!==i&&list.length>1)return;
@@ -1195,4 +1197,174 @@ map=MAPS[0]();updateHomeProgress();renderCatalog();resize();requestAnimationFram
  const pt=document.getElementById("pickupTitle");if(pt)new MutationObserver(()=>re(pt,"reveal")).observe(pt,{childList:true,characterData:true,subtree:true});
  document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".modes button,.wbtn,.pickupcontinue,.setupactions button,.tab,.diffbtn");if(!b||b.disabled)return;const r=b.getBoundingClientRect(),z=Math.max(r.width,r.height)*2,d=document.createElement("span");d.className="rip";d.style.cssText=`width:${z}px;height:${z}px;left:${e.clientX-r.left-z/2}px;top:${e.clientY-r.top-z/2}px`;if(getComputedStyle(b).position==="static")b.style.position="relative";b.style.overflow="hidden";b.appendChild(d);setTimeout(()=>d.remove(),600)});
 })();
-</script></body></html>
+</script><style>
+.qo{position:fixed;inset:0;z-index:60;background:#000d;display:grid;place-items:center;padding:14px;overflow:auto}.qo.h{display:none}
+.qbox{width:min(520px,100%);max-height:92vh;overflow:auto;background:#0d0d0d;border:1px solid #333;border-radius:14px;padding:18px;display:grid;gap:10px;color:#eee}
+.qbox h3{margin:0;letter-spacing:.12em}.qb{background:#161616;color:#fff;border:1px solid #555;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer}
+.qrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qsm{font-size:12px;color:#aaa;line-height:1.6}
+#hudx{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:4;font:700 11px Arial;color:#ddd;text-align:center;pointer-events:none;white-space:pre;text-shadow:0 0 4px #000}
+#perkTools{order:99;display:flex;gap:8px;justify-content:center;margin-top:8px}#rarSel,#optBtn{margin:6px 0}#presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#touch{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;touch-action:none}#touch.on{display:block}
+.stick{position:absolute;bottom:20px;width:130px;height:130px;border-radius:50%;border:2px solid #fff4;background:#fff1;pointer-events:auto;touch-action:none}.stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff6}
+.tbtn{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid #fff6;background:#0008;color:#fff;font:700 11px Arial;pointer-events:auto;touch-action:none}
+</style>
+<div id="hudx"></div>
+<div id="pauseMenu" class="qo h"><div class="qbox"><h3>PAUSED</h3><button class="qb" id="pResume">RESUME</button><button class="qb" id="pRestart">RESTART</button><button class="qb" id="pOpt">OPTIONS</button><button class="qb" id="pQuit">QUIT TO MENU</button><div id="pPerks" class="qsm"></div></div></div>
+<div id="optMenu" class="qo h"><div class="qbox"><h3>OPTIONS</h3><label class="qrow">VOLUME<input id="oVol" type="range" min="0" max="1.5" step=".1"></label><label class="qrow">SCREEN SHAKE &amp; FLASH<input id="oFx" type="checkbox"></label><label class="qrow">CONTROLLER RUMBLE<input id="oRum" type="checkbox"></label><div id="oKeys" class="qgrid"></div><button class="qb" id="oReset">RESET CONTROLS</button><button class="qb" id="oClose">DONE</button></div></div>
+<div id="touch"><div class="stick" id="stL" style="left:16px"><i></i></div><div class="stick" id="stR" style="right:16px"><i></i></div><button class="tbtn" data-t="blk" style="right:20px;bottom:165px">BLOCK</button><button class="tbtn" data-t="spr" style="left:20px;bottom:165px">SPRINT</button><button class="tbtn" data-t="pause" style="left:50%;margin-left:-22px;bottom:8px;width:44px;height:44px">II</button></div>
+<script>
+(()=>{
+const q=id=>document.getElementById(id),KEY="snakeArenaOpts",DK1={...K1},DK2={...K2},DPM={fire:[7,5,0],spr:[6,10],blk:[4,2]};
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const OPT=Object.assign({fx:true,rumble:true,want:"keys"},saved.opt);
+VOL=saved.vol??1;Object.assign(PM,saved.pm);Object.assign(K1,saved.k1);Object.assign(K2,saved.k2);
+let paused=false,wait=null,last0="";
+const inGame=()=>state==="play"||state==="countdown";
+function save(){try{localStorage.setItem(KEY,JSON.stringify({opt:OPT,vol:VOL,pm:PM,k1:K1,k2:K2,muted,botLevel,zLevel,cm:CMui,custom:customOn,s0:q("aimSens0").value,s1:q("aimSens1").value}))}catch(e){}}
+muted=!!saved.muted;botLevel=saved.botLevel??botLevel;zLevel=saved.zLevel??zLevel;Object.assign(CMui,saved.cm);
+if(saved.s0){q("aimSens0").value=saved.s0;q("aimSens1").value=saved.s1;for(const i of ["aimSens0","aimSens1"])q(i).dispatchEvent(new Event("input"))}
+if(saved.custom)q("customToggle").click();
+if(OPT.want==="pad")window.wantPad=true;setInterval(save,1500);addEventListener("pagehide",save);
+q("useKeys").addEventListener("click",()=>OPT.want="keys");q("usePad").addEventListener("click",()=>OPT.want="pad");
+/* pause */
+function hideMatch(){q("matchCountdown").classList.remove("show")}
+function perkList(){return S.filter((s,i)=>i===0||mode!=="zombies").map(s=>{const seen={};for(const k in s.pk){const f=PK.find(p=>p[2]===k);const nm=PB[PKEY.indexOf(k)]?.[0]||f?.[0]||k;seen[nm]=`${nm} ×${s.pk[k]}${maxed(s,k)?" (MAXED)":""}`}return`<b>PLAYER ${s.id+1}</b> · block ${s.blockCd>0?s.blockCd.toFixed(1)+"s":"ready"}<br>${Object.values(seen).join(" · ")||"No perks yet"}`}).join("<br><br>")}
+function setPause(v){if(v&&!inGame())return;paused=v;q("pauseMenu").classList.toggle("h",!v);if(v){q("pPerks").innerHTML=perkList();for(const k in keys)keys[k]=false}else{q("optMenu").classList.add("h");last=0}}
+q("pResume").onclick=()=>setPause(false);
+q("pRestart").onclick=()=>{setPause(false);hideMatch();beginFight()};
+q("pQuit").onclick=()=>{setPause(false);hideMatch();state="menu";q("menu").classList.remove("h")};
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+ if(wait){e.preventDefault();e.stopImmediatePropagation();if(k!=="escape"&&k!=="p"&&wait.pl!==undefined)(wait.pl?K2:K1)[wait.a]=k;wait=null;drawKeys();return}
+ if(k==="escape"&&(paused||inGame())){e.preventDefault();e.stopImmediatePropagation();if(!q("optMenu").classList.contains("h"))q("optMenu").classList.add("h");else setPause(!paused);return}
+ if(state==="choice"&&pickup?.kind==="perk"&&(k==="r"||k==="x")){e.preventDefault();e.stopImmediatePropagation();q(k==="r"?"reroll":"skipPerk").click()}},true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)setPause(true)});
+/* per-frame */
+const upd=update;update=function(dt){if(paused)return;upd(dt);if(!OPT.fx){shake=0;flashA=0;zk=0}
+ if(zOn()&&inGame()){const s=S[0];const i=s.weapons.findIndex(w=>w===STARTER);if(i>=0){if((s.ammoByWeapon[i]||0)<20)setWeaponAmmo(s,i,STARTER[7])}else if(s.weapons.length&&s.weapons.every((w,j)=>!(s.ammoByWeapon[j]>0))){s.weapons[0]=STARTER;s.weaponCds[0]=0;setWeaponAmmo(s,0,STARTER[7]);syncWeapon(s)}}};
+setInterval(()=>{let t="";if(inGame()&&!paused){if(zOn()&&waveActive)t=`NEXT WAVE IN ${Math.max(0,Math.ceil(40-waveT))}s`;}
+ if(t!==last0){q("hudx").textContent=last0=t}
+ q("touch").classList.toggle("on",TOUCH&&inGame()&&!paused);if(!inGame()&&paused)setPause(false)},150);
+/* reroll and skip */
+let left=[1,1];const bf=beginFight;beginFight=function(){left=mode==="zombies"?[3,0]:[1,1];bf()};q("launchFight").onclick=()=>beginFight();
+const tools=document.createElement("div");tools.id="perkTools";tools.innerHTML='<button class="qb" id="reroll"></button><button class="qb" id="skipPerk">SKIP (X)</button>';q("pickupContinue").after(tools);
+const sp=showPickup;showPickup=function(kind,data){sp(kind,data);tools.style.display=kind==="perk"?"":"none";if(kind==="perk"){const n=left[data[0].owner]||0;q("reroll").textContent=`REROLL (R) · ${n}`;q("reroll").disabled=!n}};
+q("reroll").onclick=()=>{if(pickup?.kind!=="perk")return;const o=pickup.data[0].owner;if(!left[o])return;left[o]--;perkDraft(S[o])};
+q("skipPerk").onclick=()=>{if(pickup?.kind!=="perk")return;q("pickupOverlay").classList.remove("show");pickup=null;state="play";last=0};
+/* options */
+const NAMES={l:"Left",r:"Right",u:"Up",d:"Down",al:"Aim left",ar:"Aim right",f:"Fire",blk:"Block"};
+function drawKeys(){q("oKeys").innerHTML=[K1,K2].map((K,p)=>Object.keys(NAMES).map(a=>`<button class="qb" data-p="${p}" data-a="${a}">P${p+1} ${NAMES[a]}: ${wait&&wait.pl===p&&wait.a===a?"press a key":(K[a]===" "?"space":K[a])}</button>`).join("")).join("")+["fire","spr","blk"].map(a=>`<button class="qb" data-pad="${a}">Pad ${a==="spr"?"sprint":a==="blk"?"block":"fire"}: ${wait&&wait.pad===a?"press a button":"btn "+PM[a].join("/")}</button>`).join("");
+ q("oKeys").querySelectorAll("button").forEach(b=>b.onclick=()=>{wait=b.dataset.pad?{pad:b.dataset.pad}:{pl:+b.dataset.p,a:b.dataset.a};b.blur();drawKeys();if(wait.pad){let held=true;const w=wait,t=setInterval(()=>{if(wait!==w)return clearInterval(t);const n=readPads().flatMap(p=>p.buttons.map((x,i)=>x.pressed?i:-1)).find(i=>i>=0&&i!==9&&i!==8);if(n===undefined)held=false;else if(!held){PM[w.pad]=[n];wait=null;drawKeys();clearInterval(t)}},60)}})}
+const openOpt=()=>{q("oVol").value=VOL;q("oFx").checked=OPT.fx;q("oRum").checked=OPT.rumble;wait=null;drawKeys();q("optMenu").classList.remove("h")};
+q("oVol").oninput=e=>{VOL=+e.target.value;muted=false};q("oFx").onchange=e=>OPT.fx=e.target.checked;q("oRum").onchange=e=>OPT.rumble=e.target.checked;
+q("oReset").onclick=()=>{Object.assign(K1,DK1);Object.assign(K2,DK2);Object.assign(PM,JSON.parse(JSON.stringify(DPM)));drawKeys()};
+q("oClose").onclick=()=>{wait=null;q("optMenu").classList.add("h");save()};q("pOpt").onclick=openOpt;
+const ob=document.createElement("button");ob.id="optBtn";ob.className="qb";ob.textContent="⚙ OPTIONS";q("b3").after(ob);ob.onclick=openOpt;
+/* index filter */
+const sel=document.createElement("select");sel.id="rarSel";sel.className="qb";sel.innerHTML='<option value="">All rarities</option>'+RAR.map(r=>`<option>${r[0]}</option>`).join("");q("catalogList").before(sel);
+const filt=()=>{for(const a of q("catalogList").children){const r=a.querySelector(".rarity");a.style.display=!sel.value||r?.textContent.trim()===sel.value?"":"none"}};
+const rc=renderCatalog;renderCatalog=function(){rc();filt()};q("catalogSearch").addEventListener("input",filt);sel.onchange=filt;
+/* presets */
+const PRE={"GOD WEAPONS ONLY":{god:100,start:235},"MOVE MADNESS":{smove:6,bcd:.25},"GLASS CANNON":{hp:50,dmg:3},"TOTAL CHAOS":{sperk:8,boomB:true,bounce:4,rof:2,inf:true}};
+const pr=document.createElement("div");pr.id="presets";q("customPanel").before(pr);
+for(const n in PRE){const b=document.createElement("button");b.className="qb";b.textContent=n;pr.append(b);b.onclick=()=>{Object.assign(CMui,CMD,PRE[n]);if(!customOn)q("customToggle").click();else renderCustom()}}
+new MutationObserver(()=>pr.style.display=q("customPanel").style.display).observe(q("customPanel"),{attributes:true});pr.style.display=customOn?"":"none";
+const g=CUS_R.find(r=>r[0]==="god");if(g)g[3]=100;
+/* high scores */
+const best=()=>{try{return[+localStorage.getItem("fangBestWave")||0,+localStorage.getItem("snakeBestKills")||0]}catch(e){return[0,0]}};
+const hi=document.createElement("div");hi.className="qsm";ob.after(hi);const showHi=()=>{const[w,k]=best();hi.textContent=`ZOMBIE BEST · Wave ${w} · ${k} kills`};showHi();
+const es=endSurvival;endSurvival=function(){try{localStorage.setItem("snakeBestKills",Math.max(best()[1],zKills))}catch(e){}es();showHi()};
+/* rumble */
+function buzz(s,ms,m){if(!OPT.rumble||!s||s.zombie||s.bot)return;const i=PAD[s.id]&&!PAD[s.id].touch;if(i)readPads()[s.id]?.vibrationActuator?.playEffect("dual-rumble",{duration:ms,strongMagnitude:m,weakMagnitude:m}).catch(()=>{});else if(TOUCH&&s.id===0)navigator.vibrate?.(ms/2)}
+const dm=dmg;dmg=function(s,...a){const h=s.hp;const r=dm(s,...a);if(s.hp<h)buzz(s,120,.6);return r};
+const tb=tryBlock;tryBlock=function(s){const c=s.blockCd;tb(s);if(s.blockCd!==c)buzz(s,70,.3)};
+/* touch + controller pause */
+const TOUCH=matchMedia("(pointer:coarse)").matches,T_={lx:0,ly:0,rx:0,ry:0,fire:false,spr:false,blk:false,touch:true};
+for(const[id,x,y]of[["stL","lx","ly"],["stR","rx","ry"]]){const el=q(id),nub=el.firstElementChild;let pid=null;
+ const move=e=>{if(e.pointerId!==pid)return;const r=el.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/45,dy=(e.clientY-r.top-r.height/2)/45;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}T_[x]=dx;T_[y]=dy;if(id==="stR")T_.fire=m>.4;nub.style.transform=`translate(${dx*40}px,${dy*40}px)`};
+ const up=e=>{if(e.pointerId!==pid)return;pid=null;T_[x]=T_[y]=0;if(id==="stR")T_.fire=false;nub.style.transform=""};
+ el.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;el.setPointerCapture(pid);move(e)};el.onpointermove=move;el.onpointerup=el.onpointercancel=up}
+q("touch").querySelectorAll(".tbtn").forEach(b=>{const k=b.dataset.t;b.onpointerdown=e=>{e.preventDefault();if(k==="pause")setPause(true);else{T_[k]=true;b.setPointerCapture(e.pointerId)}};b.onpointerup=b.onpointercancel=()=>T_[k]=false});
+let held9=false;const pp=pollPads;pollPads=function(dt){pp(dt);const st=readPads().some(p=>p.buttons[9]?.pressed);if(st&&!held9&&!wait)setPause(!paused);held9=st;if(TOUCH&&!PAD[0])PAD[0]=T_};
+const pRoot=padRoot;padRoot=function(){if(!q("optMenu").classList.contains("h"))return q("optMenu");if(paused)return q("pauseMenu");return pRoot()};
+window.__qol={setPause,isPaused:()=>paused};
+})();
+</script>
+<script>
+/* ---------- boss presentation + signature attacks ---------- */
+(()=>{
+const BN={colossus:["GORRAK","THE MOUNTAIN THAT WALKS","AVALANCHE"],broodmother:["VEXIS","QUEEN OF THE BROOD","VENOM BLOOM"],reaper:["MORTIS","HARVESTER OF SOULS","SOUL SCYTHES"],overlord:["SOLARIS","THE LAST OVERLORD","SUNFALL"]};
+let intro=null;
+const isBoss=z=>!z.dead&&ZT[z.type].boss;
+const glow=(x,y,r,c,a)=>{X.globalAlpha=a;X.fillStyle=c;X.beginPath();X.arc(x,y,r,0,TAU);X.fill()};
+const tri=(x,y,a,len,w,c)=>{X.fillStyle=c;X.beginPath();X.moveTo(x+Math.cos(a)*len,y+Math.sin(a)*len);X.lineTo(x+Math.cos(a+1.57)*w,y+Math.sin(a+1.57)*w);X.lineTo(x+Math.cos(a-1.57)*w,y+Math.sin(a-1.57)*w);X.fill()};
+const uz=updZombie;updZombie=function(z,dt){uz(z,dt);if(!isBoss(z))return;const P=S[0];
+ if(!z.intro){z.intro=true;z.sig=6;intro={z,t:2.4};ring(z.x,z.y,420,z.col);ring(z.x,z.y,260,"#fff");shake=Math.max(shake,24);sfx("boom")}
+ if(z.spawnT>0||z.stun>0||state!=="play")return;z.sig-=dt;if(z.sig>0||hy(P.x-z.x,P.y-z.y)>1100)return;z.sig=z.enraged?8:11;
+ const a=Math.atan2(P.y-z.y,P.x-z.x),strike=(x,y,t,r,m)=>strikes.push({x:cl(x,50,WW-50),y:cl(y,50,WH-50),t,m:t,r,d:z.dmgC*m,o:z,col:z.col});
+ texts.push({x:z.x,y:z.y-80,txt:BN[z.type][2]+"!",c:z.col,t:1.6,big:1});ring(z.x,z.y,200,z.col);sfx("rail");
+ if(z.type==="colossus")for(const o of z.enraged?[-.45,0,.45]:[0])for(let i=1;i<=6;i++)strike(z.x+Math.cos(a+o)*i*120,z.y+Math.sin(a+o)*i*120,.6+i*.12,70,.8);
+ if(z.type==="broodmother")for(let k=0;k<28;k++){const q=k/28*TAU*2+z.age;acid(z,q,170+k*7,.6)}
+ if(z.type==="reaper")for(let k=0;k<(z.enraged?18:12);k++){const q=k/(z.enraged?18:12)*TAU;acid(z,q,240,.7);acid(z,q+.18,330,.7)}
+ if(z.type==="overlord"){for(let k=0;k<10;k++)strike(P.x+Math.cos(k/10*TAU)*250,P.y+Math.sin(k/10*TAU)*250,1.1,95,.8);strike(P.x,P.y,1.6,150,1.1)}};
+const dz=drawZombies;
+const poly=(x,y,r,sides,rot,fill,line,lw=3,jag=0)=>{X.beginPath();for(let i=0;i<sides;i++){const a=rot+i/sides*TAU,m=r*(1+jag*Math.sin(i*5.3+2));X.lineTo(x+Math.cos(a)*m,y+Math.sin(a)*m)}X.closePath();X.fillStyle=fill;X.fill();if(line){X.strokeStyle=line;X.lineWidth=lw;X.stroke()}};
+const disc=(x,y,r,fill,line,lw=2)=>{X.beginPath();X.arc(x,y,r,0,TAU);X.fillStyle=fill;X.fill();if(line){X.strokeStyle=line;X.lineWidth=lw;X.stroke()}};
+const path=(pts,c,w)=>{X.beginPath();pts.forEach((p,i)=>i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.strokeStyle=c;X.lineWidth=w;X.stroke()};
+const orb=(x,y,r,a,b)=>{const g=X.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+const seg=(z,step)=>{const o=[],n=Math.min(z.trail.length-1,Math.ceil(z.len));for(let i=n;i>=step;i-=step){const p=z.trail[i],q=z.trail[i-1];o.push({x:p.x,y:p.y,a:Math.atan2(q.y-p.y,q.x-p.x),i,k:1-i/(n+8)})}return o};
+/* minimalist: dark fill, one accent colour, thin clean lines */
+const BG="#101010",head=(z,fn)=>{X.save();X.translate(z.x,z.y);X.rotate(z.a);X.scale(z.wide/1.7,z.wide/1.7);fn();X.restore()};
+const ring_=(x,y,r,c,w=2)=>{X.beginPath();X.arc(x,y,r,0,TAU);X.strokeStyle=c;X.lineWidth=w;X.stroke()};
+const ART={
+colossus(z,c,hot){const w=z.wide;
+ for(const s of seg(z,4)){const r=(10+8*s.k)*w;poly(s.x,s.y,r,6,s.a,BG,c,2.5);poly(s.x,s.y,r*.55,6,s.a,"#0000",c+"55",1.5)}
+ head(z,()=>{for(const d of[-1,1]){const f=40+Math.sin(T*3)*6*d;path([[4,d*28],[f-10,d*48]],c+"88",2);poly(f,d*50,14,4,0,BG,c,3);disc(f,d*50,3,hot);
+   path([[8,d*26],[30,d*38],[54,d*24]],"#eee",4)}
+  poly(0,0,34,8,.39,BG,c,4);poly(0,0,24,8,.39,"#0000",c+"55",1.5);
+  for(const d of[-1,1])path([[10,d*16],[22,d*7]],hot,5);path([[26,-8],[29,-3],[26,0],[29,3],[26,8]],c,2);path([[-22,-6],[-8,2],[-14,10]],c+"88",1.5)})},
+broodmother(z,c,hot){const w=z.wide,q=seg(z,3),pts=[...q.map(s=>[s.x,s.y]),[z.x,z.y]];
+ path(pts,c,22*w);path(pts,BG,18*w);
+ q.forEach((s,j)=>{const r=(4+3*s.k)*w;X.save();X.translate(s.x,s.y);X.rotate(s.a);path([[-r,-r],[r*.3,0],[-r,r]],c+"88",1.5);if(j%4==2){disc(0,0,r*(1.5+Math.sin(T*4+j)*.15),BG,c,2);disc(0,0,r*.5,c+"aa")}X.restore()});
+ head(z,()=>{const fl=1+Math.sin(T*3)*.06,hood=()=>{X.beginPath();X.moveTo(30,0);X.bezierCurveTo(22,-22,8,-56*fl,-20,-50*fl);X.bezierCurveTo(-42,-44*fl,-46,-14,-56,-10);X.lineTo(-56,10);X.bezierCurveTo(-46,14,-42,44*fl,-20,50*fl);X.bezierCurveTo(8,56*fl,22,22,30,0);X.closePath()};
+  hood();X.fillStyle=BG;X.fill();X.strokeStyle=c;X.lineWidth=3.5;X.stroke();
+  for(const d of[-1,1]){for(const k of[0,1,2])path([[-44+k*4,d*7],[-24+k*14,d*(40-k*8)*fl]],c+"55",1.5);ring_(-14,d*28*fl,9,c,2);disc(-14,d*28*fl,3.5,hot)}
+  X.beginPath();X.moveTo(48,0);X.quadraticCurveTo(34,-19,8,-15);X.quadraticCurveTo(-4,0,8,15);X.quadraticCurveTo(34,19,48,0);X.fillStyle=BG;X.fill();X.strokeStyle=c;X.stroke();
+  for(const d of[-1,1]){path([[25,d*10],[33,d*6]],hot,4.5);path([[40,d*7],[50,d*9],[55,d*4]],"#eee",2.5)}
+  const t=Math.max(0,Math.sin(T*5))*14;if(t>2){path([[48,0],[54+t,0],[60+t,-5]],"#ff5a6a",2);path([[54+t,0],[60+t,5]],"#ff5a6a",2)}
+  path([[14,0],[38,0]],c+"55",1.5)})},
+reaper(z,c,hot){const w=z.wide,q=[{x:z.x,y:z.y,a:z.a,k:1},...seg(z,3).reverse()],L=[],R=[];
+ q.forEach((s,j)=>{const v=(18*s.k+3)*w+Math.sin(T*6+j)*3*(j%2?1:-1);L.push([s.x+Math.cos(s.a+1.57)*v,s.y+Math.sin(s.a+1.57)*v]);R.push([s.x+Math.cos(s.a-1.57)*v,s.y+Math.sin(s.a-1.57)*v])});
+ X.beginPath();[...L,...R.reverse()].forEach(p=>X.lineTo(p[0],p[1]));X.closePath();X.fillStyle=BG;X.fill();X.strokeStyle=c;X.lineWidth=2;X.stroke();
+ q.slice(1).forEach(s=>disc(s.x,s.y,(2+2.5*s.k)*w,"#ddd"));
+ head(z,()=>{X.save();X.translate(-2,40);X.rotate(-.5+Math.sin(T*2.6)*.45);path([[-40,0],[52,0]],"#bbb",3);
+   X.beginPath();X.moveTo(52,0);X.quadraticCurveTo(58,-54,6,-68);X.quadraticCurveTo(40,-42,40,0);X.closePath();X.fillStyle=BG;X.fill();X.strokeStyle=hot;X.lineWidth=2.5;X.stroke();X.restore();
+  X.beginPath();X.moveTo(30,0);X.quadraticCurveTo(20,-38,-18,-28);X.lineTo(-48,0);X.lineTo(-18,28);X.quadraticCurveTo(20,38,30,0);X.fillStyle=BG;X.fill();X.strokeStyle=c;X.lineWidth=3;X.stroke();
+  disc(9,0,16,"#e8e8e8");for(const d of[-1,1])disc(13,d*6,4.5,BG),disc(14,d*6,2,hot);tri(21,0,3.14,5,2.5,BG);for(const k of[-4,0,4])path([[21,k],[25,k]],BG,1.2)})},
+overlord(z,c,hot){const w=z.wide;
+ for(const s of seg(z,4)){const r=(9+9*s.k)*w;for(const d of[-1,1])tri(s.x+Math.cos(s.a+d*1.9)*r,s.y+Math.sin(s.a+d*1.9)*r,s.a+d*2.2,r*.7,r*.2,c);poly(s.x,s.y,r,6,s.a,BG,c,2.5);poly(s.x,s.y,r*.32,4,T*2,hot)}
+ head(z,()=>{for(let i=0;i<12;i++){const a=T*.7+i/12*TAU;path([[Math.cos(a)*40,Math.sin(a)*40],[Math.cos(a)*(i%2?48:58),Math.sin(a)*(i%2?48:58)]],c,3)}
+  disc(0,0,34,BG,c,4);ring_(0,0,25,c+"55",1.5);
+  for(const[y,l]of[[-18,18],[-9,24],[0,32],[9,24],[18,18]])tri(-10,y,3.14,l,4,c);
+  for(const d of[-1,1])path([[12,d*15],[21,d*6]],hot,5);poly(5,0,5,4,0,"#fff")});
+ for(let k=0;k<3;k++){const a=T*1.4+k*TAU/3;poly(z.x+Math.cos(a)*54*w,z.y+Math.sin(a)*54*w,8,4,T*2,BG,c,2)}}};
+drawZombies=function(){const all=Z,B=all.filter(z=>isBoss(z)&&vis(z.x,z.y,900));
+ Z=all.filter(z=>!ZT[z.type].boss);try{dz()}finally{Z=all}
+ for(const z of B){const c=z.flash>0?"#ffffff":{colossus:"#d9534f",broodmother:"#6fd08c",reaper:"#b06be0",overlord:"#ffd24a"}[z.type],hot=z.enraged?"#ff2a2a":c;
+  X.save();X.lineCap="round";X.lineJoin="round";X.globalAlpha=z.spawnT>0?.45:1;ART[z.type](z,c,hot);
+  if(z.enraged)ring_(z.x,z.y,(44+Math.sin(T*8)*3)*z.wide,"#ff2a2a88",1.5);
+  const q=z.tele;if(q){X.globalAlpha=.5+.4*Math.sin(T*18);if(q.kind==="slam"){ring_(z.x,z.y,q.r,"#ff6a5a",2.5);ring_(z.x,z.y,q.r*(1-q.t/q.m),"#ff6a5a",2.5)}else{X.setLineDash([10,8]);path([[z.x,z.y],[z.x+Math.cos(q.a||z.a)*620,z.y+Math.sin(q.a||z.a)*620]],"#ff6a5a",2.5)}}
+  X.restore()}};
+/* boss waves: no minor zombies, the boss gets stronger instead */
+zSpawnMinions=function(){};
+const sw=startWave;startWave=function(){sw();if(wave%4)return;zQueue=zQueue.filter(k=>ZT[k].boss);waveN=zQueue.length;for(const z of Z)if(!ZT[z.type].boss&&!z.dead){z.dead=true;spark(z.x,z.y,4,200,z.col,4,.4)}};
+const uw=updWaves;updWaves=function(dt){if(Z.some(isBoss)||zQueue.some(k=>ZT[k].boss))waveT=0;uw(dt)};
+const mk=mkZ;mkZ=function(type,x,y){const z=mk(type,x,y);if(ZT[type].boss){z.hp=z.maxHp=z.maxHp*2.2;z.dmgC*=1.3;z.sp*=1.12}return z};
+const zh=zombieHud;zombieHud=function(){zh();if(!zOn()||state==="menu")return;const B=Z.filter(isBoss),W=Math.min(440,VW*.6),x=(VW-W)/2;X.save();X.textAlign="center";
+ B.slice(0,2).forEach((z,i)=>{const y=(VW<900?150:105)+i*34,k=cl(z.hp/z.maxHp,0,1),c=z.enraged?"#ff3b3b":z.col;X.font="700 12px Arial";X.fillStyle="#fff";X.fillText(`☠ ${BN[z.type][0]} · ${BN[z.type][1]}${z.enraged?" · ENRAGED":""} · ${Math.ceil(z.hp)} HP`,VW/2,y);X.fillStyle="#000b";X.fillRect(x-2,y+5,W+4,12);X.fillStyle=c;X.fillRect(x,y+7,W*k,8);X.fillStyle="#000";for(let j=1;j<10;j++)X.fillRect(x+W*j/10,y+7,1,8)});
+ if(intro&&state==="play"){intro.t-=Math.min(realDt,.05);const k=Math.min(1,(2.4-intro.t)*5,intro.t*3),y=VH*.3,n=BN[intro.z.type];if(intro.t<=0)intro=null;else{X.globalAlpha=Math.max(0,k);X.fillStyle="#000b";X.fillRect(0,y-42,VW,84);X.fillStyle=ZT[B[0]?.type||"overlord"].col;X.fillRect(0,y-42,VW,3);X.fillRect(0,y+39,VW,3);X.font=`800 ${Math.min(44,VW/11)}px Arial`;X.fillText(n[0],VW/2,y+6);X.fillStyle="#ddd";X.font="600 13px Arial";X.fillText(n[1],VW/2,y+28)}}
+ X.restore()};
+const kz=killZombie;killZombie=function(z){const boss=isBoss(z);kz(z);if(!boss)return;if(intro?.z===z)intro=null;for(let i=0;i<4;i++)ring(z.x,z.y,150+i*130,i%2?"#fff":z.col);spark(z.x,z.y,80,800,z.col,9,1.4);spark(z.x,z.y,40,500,"#fff",5,1);flashA=.6;texts.push({x:z.x,y:z.y-90,txt:`${BN[z.type][0]} SLAIN`,c:"#ffe14a",t:2.5,big:1})};
+const rs=resetSurvival;resetSurvival=function(){intro=null;rs()};
+})();
+</script>
+</body></html>
