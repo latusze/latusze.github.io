@@ -850,7 +850,7 @@ function drawZombies(){const many=Z.length>60;for(const z of Z){if(z.dead||!(VIE
  if(!t.boss&&z.hp<z.maxHp&&!VIEW.perf){X.fillStyle="#1a1a1a";X.fillRect(z.x-14,z.y-26*z.wide,28,3);X.fillStyle=z.col;X.fillRect(z.x-14,z.y-26*z.wide,28*cl(z.hp/z.maxHp,0,1),3)}
  if(z.tele){const q=z.tele,k=1-q.t/q.m;X.save();X.strokeStyle="#ff6a5a";X.lineWidth=2.5;X.globalAlpha=.5+.4*Math.sin(T*18);if(q.kind==="slam"){X.beginPath();X.arc(z.x,z.y,q.r,0,TAU);X.stroke();X.beginPath();X.arc(z.x,z.y,q.r*k,0,TAU);X.stroke()}else{X.setLineDash([10,8]);X.beginPath();X.moveTo(z.x,z.y);X.lineTo(z.x+Math.cos(q.a)*620,z.y+Math.sin(q.a)*620);X.stroke()}X.restore()}}}
 function zombieHud(){if(!zOn()||state==="menu")return;const alive=Z.filter(z=>!z.dead).length+zQueue.length;X.textAlign="right";X.fillStyle="#f4f4f4";X.font=(TOUCH?"200 30px":"200 44px")+" Arial,Helvetica,sans-serif";X.fillText("WAVE "+Math.max(1,wave),VW-20,52);X.fillStyle="#999";X.font="600 11px Arial,Helvetica,sans-serif";X.fillText(`ZOMBIES ${alive}   ·   KILLS ${zKills}   ·   SCORE ${zScore}   ·   ${fmtTime(zTime)}`,VW-20,72);
- if(!waveActive&&wave>0&&state==="play"){X.fillStyle="#ffd24a";X.fillText(`NEXT WAVE IN ${Math.max(0,Math.ceil(wavePause))}s`,VW-20,92)}else if(wave===0&&state==="play"){X.fillStyle="#ffd24a";X.fillText(`FIRST WAVE IN ${Math.max(0,Math.ceil(wavePause))}s`,VW-20,92)}
+ if(!waveActive&&wave>0&&state==="play"){X.fillStyle="#ffd24a";X.fillText(`NEXT WAVE IN ${Math.max(0,Math.ceil(wavePause))}s`,VW-20,92)}else if(wave===0&&state==="play"){X.fillStyle="#ffd24a";X.fillText(window.TGROUND?"TRAINING GROUNDS":`FIRST WAVE IN ${Math.max(0,Math.ceil(wavePause))}s`,VW-20,92)}
 }
 function endSurvival(){$("pickupOverlay").classList.remove("show");pickup=null;state="menu";sfx("win");const P=S[0],st=P.st,acc=st.shots?Math.round(Math.min(1,st.hits/st.shots)*100):0;let best=wave;try{best=Math.max(Number(localStorage.getItem("fangBestWave")||0),wave);localStorage.setItem("fangBestWave",String(best))}catch(e){}
  const tiles=[["LEVEL",P.level],["XP TO NEXT LEVEL",`${Math.floor(P.xp)} / ${xpNeed(P.level)}`],["WAVE REACHED",wave],["ZOMBIES KILLED",zKills],["SCORE",zScore],["TIME SURVIVED",fmtTime(zTime)],["BEST WAVE",best],["DAMAGE DEALT",st.dmgDealt.toFixed(0)],["DAMAGE TAKEN",st.dmgTaken.toFixed(0)],["SHOTS FIRED",st.shots],["ACCURACY",acc+"%"],["CRITICAL HITS",st.crits]];
@@ -995,8 +995,8 @@ const f=w[9],col=weaponColor(w),n=w[4],dm=w[2]*Math.min((window.UNL?1e9:21),1+.3
   if(f.rail){ring(hx,hy2,110,col);shake=Math.max(shake,18);hs=0;zk=Math.max(zk,.8);spark(hx,hy2,14,420,"#fff",4,.3)}continue}
  if(f.mine){mines.push({x:s.x,y:s.y,o:s,r:w[8]*2.2,d:dm*1.3,col,arm:.9,t:25});ring(s.x,s.y,60,col);continue}
  if(f.orbit){s.orbit=5;s.orbD=dm*.5;ring(s.x,s.y,100,col);spark(s.x,s.y,16,380,col,4,.5);continue}
- if(f.turret){turrets.push({x:hx,y:hy2,o:s,a:s.aim,t:8,cd:.4,d:dm*.5,col});ring(hx,hy2,70,col);continue}
- if(f.tesla){turrets.push({x:hx,y:hy2,o:s,a:0,t:8,cd:.2,d:dm*.45,col,tesla:true,range:360+w[8]*4});ring(hx,hy2,90,col);spark(hx,hy2,14,320,col,4,.5);continue}
+ if(f.turret){turrets.push({x:hx,y:hy2,o:s,a:s.aim,t:8*(1+.25*pk(s,"rng")),cd:.4,d:dm*.5,col});ring(hx,hy2,70,col);continue}
+ if(f.tesla){turrets.push({x:hx,y:hy2,o:s,a:0,t:8*(1+.25*pk(s,"rng")),cd:.2,d:dm*.45,col,tesla:true,range:(360+w[8]*4)*(1+.2*pk(s,"rng"))});ring(hx,hy2,90,col);spark(hx,hy2,14,320,col,4,.5);continue}
  if(f.whip){whipHit(s,w,dm,crit,col);continue}
  if(f.chain){chainZap(s,w,dm,crit,col);continue}
  if(f.pulse){pulses.push({x:s.x,y:s.y,r:10,max:w[8]*18,o:s,d:dm,col,hit:new Set()});ring(s.x,s.y,50,col);shake=Math.max(shake,5);continue}
@@ -1013,9 +1013,9 @@ function updExtras(dt){for(let i=beams.length-1;i>=0;i--){beams[i].t-=dt;if(beam
  for(let i=mines.length-1;i>=0;i--){const m=mines[i];m.t-=dt;m.arm-=dt;let go=false;if(m.arm<=0)for(const e of foes(m.o))if(bodyHit(e,m.x,m.y,m.r)){go=true;break}
   if(go){ring(m.x,m.y,m.r*2.6,m.col);ring(m.x,m.y,m.r*1.5,"#fff");spark(m.x,m.y,36,620,m.col,6,.7);shake=22;hs=0;zk=1;for(const e of foes(m.o))if(bodyHit(e,m.x,m.y,m.r*2.2))dmg(e,m.d,m.o);mines.splice(i,1)}else if(m.t<=0)mines.splice(i,1)}
  for(let i=turrets.length-1;i>=0;i--){const t=turrets[i];t.t-=dt;t.cd-=dt;
-  if(t.tesla){if(t.cd<=0&&state==="play"){t.cd=.25;for(const f of foes(t.o))if(hy(f.x-t.x,f.y-t.y)<t.range){dmg(f,t.d,t.o,true);bolts.push({nodes:[{x:t.x,y:t.y-8},{x:f.x,y:f.y}],t:.13,m:.13,col:t.col});f.slow=Math.max(f.slow||0,.4);spark(f.x,f.y,2,200,t.col,3,.3)}}}
+  if(t.tesla){if(t.cd<=0&&state==="play"){t.cd=.25/(1+Math.min(window.UNL?1e9:1.95,.22*pk(t.o,"rof")));for(const f of foes(t.o))if(hy(f.x-t.x,f.y-t.y)<t.range){dmg(f,t.d,t.o,true);bolts.push({nodes:[{x:t.x,y:t.y-8},{x:f.x,y:f.y}],t:.13,m:.13,col:t.col});f.slow=Math.max(f.slow||0,.4);spark(f.x,f.y,2,200,t.col,3,.3)}}}
   else{const e=nearFoe(t.x,t.y,t.o);if(e){const d=Math.atan2(e.y-t.y,e.x-t.x),df=Math.atan2(Math.sin(d-t.a),Math.cos(d-t.a));t.a+=cl(df,-6*dt,6*dt);
-   if(t.cd<=0&&hy(e.x-t.x,e.y-t.y)<900&&state==="play"){t.cd=.28;proj.push({x:t.x+Math.cos(t.a)*20,y:t.y+Math.sin(t.a)*20,vx:Math.cos(t.a)*620,vy:Math.sin(t.a)*620,o:t.o,d:t.d,r:4,bn:0,bm:0,pr:0,hm:false,col:t.col,life:1.6,hit:new Set(),crit:false,style:0,age:0,tr:[]});spark(t.x+Math.cos(t.a)*22,t.y+Math.sin(t.a)*22,3,200,t.col,3,.25)}}}
+   if(t.cd<=0&&hy(e.x-t.x,e.y-t.y)<900*(1+.25*pk(t.o,"rng"))&&state==="play"){t.cd=.28/(1+Math.min(window.UNL?1e9:1.95,.22*pk(t.o,"rof")));proj.push({x:t.x+Math.cos(t.a)*20,y:t.y+Math.sin(t.a)*20,vx:Math.cos(t.a)*620,vy:Math.sin(t.a)*620,o:t.o,d:t.d,r:4,bn:0,bm:0,pr:0,hm:false,col:t.col,life:1.6*(1+.25*pk(t.o,"rng")),hit:new Set(),crit:false,style:0,age:0,tr:[]});spark(t.x+Math.cos(t.a)*22,t.y+Math.sin(t.a)*22,3,200,t.col,3,.25)}}}
   if(t.t<=0){ring(t.x,t.y,80,t.col);spark(t.x,t.y,16,360,t.col,4,.5);turrets.splice(i,1)}}
  for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.r+=640*dt;for(const e of foes(p.o))if(!p.hit.has(e)&&bodyPts(e).some(q=>Math.abs(hy(q.x-p.x,q.y-p.y)-p.r)<30)){p.hit.add(e);dmg(e,p.d,p.o);shove(e,Math.atan2(e.y-p.y,e.x-p.x),120);e.stun=Math.max(e.stun||0,.25);spark(e.x,e.y,12,360,p.col,4,.4)}if(p.r>=p.max)pulses.splice(i,1)}
  for(let i=traps.length-1;i>=0;i--){const p=traps[i];p.t-=dt;p.cd-=dt;if(p.cd<=0)for(const e of foes(p.o))if(bodyHit(e,p.x,p.y,8)){dmg(e,p.d,p.o,true);e.slow=Math.max(e.slow||0,.8);p.cd=.45;spark(p.x,p.y,5,200,p.col,3,.3)}if(p.t<=0)traps.splice(i,1)}
@@ -1048,7 +1048,7 @@ function moreAbilities(s,n,near){const L=k=>Math.min(n(k),4),puff=e=>{ring(e.x,e
  if(n("fire"))pools.push({x:s.x,y:s.y,r:100+20*L("fire"),t:3,m:3,o:s,d:10*n("fire"),col:"#ff7a2a",tick:0});
  if(n("toxin")){ring(s.x,s.y,280,"#8dff6a");for(const e of near(280)){e.psn=4;e.psnD=2*n("toxin");e.psnSource=s}}
  if(n("mine"))mines.push({x:s.x,y:s.y,o:s,r:60,d:22*n("mine"),col:s.col,arm:.6,t:20});
- const gun=(tesla)=>{turrets.push({x:s.x,y:s.y,o:s,a:s.aim,t:5,cd:.3,d:4*n(tesla?"coil":"sentry"),col:s.col,tesla,range:360});if(turrets.length>8)turrets.shift()};
+ const gun=(tesla)=>{turrets.push({x:s.x,y:s.y,o:s,a:s.aim,t:5*(1+.25*pk(s,"rng")),cd:.3,d:4*n(tesla?"coil":"sentry")*(1+.35*pk(s,"dmg")),col:s.col,tesla,range:360*(1+.2*pk(s,"rng"))});if(turrets.length>8)turrets.shift()};
  if(n("sentry"))gun(false);if(n("coil"))gun(true);
  if(n("blades")){s.orbit=3+L("blades");s.orbD=6*n("blades")}
  if(n("barrier"))makeWall(s,s.col);
@@ -1057,10 +1057,10 @@ function moreAbilities(s,n,near){const L=k=>Math.min(n(k),4),puff=e=>{ring(e.x,e
 function reflect(q){for(const s of S){if(s.dead||!(s.blockT>0)||q.o===s||q.lob||q.stop||(q.f&&q.f.recoil)||!bodyHit(s,q.x,q.y,q.r+24))continue;
  const t=q.o,sp=Math.max(500,hy(q.vx,q.vy)*1.15),a=t&&!t.dead?Math.atan2(t.y-q.y,t.x-q.x):Math.atan2(-q.vy,-q.vx);
  q.o=s;q.vx=Math.cos(a)*sp;q.vy=Math.sin(a)*sp;q.helix=0;q.ret=false;q.hit=new Set();q.life=Math.max(q.life,1.5);q.col=s.col;q.tr=[];spark(q.x,q.y,6,260,"#fff",4,.3);sfx("shield");return true}return false}
-const PCAP=()=>window.__pcap||(VIEW.perf?1500:2600);
+const PCAP=()=>window.__pcap||(VIEW.perf?2400:4200);
 const zGrid=L=>{const C=256,M=new Map();for(const z of L){const R=18*(z.wide||1)+16*((z.len||0)+3)+6,x0=Math.floor((z.x-R)/C),x1=Math.floor((z.x+R)/C),y0=Math.floor((z.y-R)/C),y1=Math.floor((z.y+R)/C);for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++){const k=(a+64)*512+(b+64);let l=M.get(k);if(!l)M.set(k,l=[]);l.push(z)}}return{M,C,st:0}};
 const gridQ=(G,q,ox,oy,ex)=>{const r=(q.r||0)+(ex||0)+2,C=G.C,x0=Math.floor((Math.min(ox,q.x)-r)/C),x1=Math.floor((Math.max(ox,q.x)+r)/C),y0=Math.floor((Math.min(oy,q.y)-r)/C),y1=Math.floor((Math.max(oy,q.y)+r)/C),out=[],st=++G.st;for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++){const l=G.M.get((a+64)*512+(b+64));if(l)for(const z of l)if(z._gs!==st){z._gs=st;out.push(z)}}return out};
-function updProj(dt){if(proj.length>PCAP())proj.splice(0,proj.length-PCAP());const WLg=ARENA_WALLS(),WLa=[...WLg,...map],FZ=zOn()?Z.filter(z=>!z.dead):null,GR=FZ&&FZ.length>10?zGrid(FZ):null;for(let i=proj.length-1;i>=0;i--){const q=proj[i];q.life-=dt;
+function updProj(dt){if(proj.length>PCAP())capProj();const WLg=ARENA_WALLS(),WLa=[...WLg,...map],FZ=zOn()?Z.filter(z=>!z.dead):null,GR=FZ&&FZ.length>10?zGrid(FZ):null;for(let i=proj.length-1;i>=0;i--){const q=proj[i];q.life-=dt;
  if(!q.mod){q.mod=1;if(q.o&&!q.o.zombie&&!q.lob){const bs=1+Math.min(window.UNL?1e9:5,.15*pk(q.o,"bsp"));q.vx*=bs;q.vy*=bs;if(q.sp)q.sp*=bs;q.life=q.life/bs*(1+.25*pk(q.o,"rng"));q.life+=.4*(q.bn||0);q.r*=1+Math.min(window.UNL?1e9:2.5,.25*pk(q.o,"bsz"));q.vx*=CMv.bspd;q.vy*=CMv.bspd;if(q.sp)q.sp*=CMv.bspd;q.bn=(q.bn||0)+CMv.bounce;const u=q.o.pk;q.seek=(q.seek||0)+(u.hom||0);if(u.exp)q.bm=Math.max(q.bm||0,30+15*u.exp);if(u.frz)q.frost=1;if(u.vnm)q.poison=1;if(u.brn)q.burn=true;if(u.knk)q.knock=1;if(u.prc)q.pr=1;if(CMv.ghostB)q.ghost=true;if(CMv.boomB&&!q.bm)q.bm=70}}
  if(q.seek&&!q.saw&&!q.well&&!q.ret&&!q.helix&&!q.lob){let t=null,best=520;for(const e of ((GR&&!q.o.zombie)?gridQ(GR,q,q.x,q.y,520):foes(q.o))){const d=hy(e.x-q.x,e.y-q.y);if(!e.dead&&d<best&&!q.hit.has(e)){best=d;t=e}}if(t){const a=Math.atan2(q.vy,q.vx),w=Math.atan2(t.y-q.y,t.x-q.x),da=Math.atan2(Math.sin(w-a),Math.cos(w-a)),n=a+cl(da,-2.6*q.seek*dt,2.6*q.seek*dt),v=hy(q.vx,q.vy);q.vx=Math.cos(n)*v;q.vy=Math.sin(n)*v}}
  q.age+=dt;if(q.tr){q.tr.push(q.x,q.y);if(q.tr.length>16)q.tr.splice(0,2)}
@@ -1150,7 +1150,7 @@ function draw(){X.fillStyle="#050505";X.fillRect(0,0,VW,VH);X.save();const sx=sh
  for(const a of ammoCrates){const c="#f4f4f4",b=Math.sin(T*4+a.x)*3;X.save();X.translate(a.x,a.y+b);X.fillStyle="#101820";X.strokeStyle=c;X.lineWidth=3;X.fillRect(-15,-15,30,30);X.strokeRect(-15,-15,30,30);X.fillStyle=c;X.font="600 18px Arial,Helvetica,sans-serif";X.textAlign="center";X.fillText("▤",0,7);X.restore()}
  for(const c0 of crates){const c=oc(c0)||"#f1f4f6",b=Math.sin(T*4)*4;X.save();X.translate(c0.x,c0.y+b);X.rotate(T*1.4);X.strokeStyle=c;X.lineWidth=2.5;X.strokeRect(-17,-17,34,34);X.restore();X.fillStyle=c;X.fillRect(c0.x-13,c0.y-13+b,26,26);X.fillStyle="#090d11";X.font="600 19px Arial,Helvetica,sans-serif";X.textAlign="center";X.fillText("+",c0.x,c0.y+7+b)}
  drawFxBefore();drawHazards();drawZone();AS().forEach(drawSnake);drawZombies();drawBeams();drawArcsBolts();
- for(const q of proj){if(!VIEW.perf&&q.tr&&q.tr.length>3){X.save();X.lineCap="round";for(let k=2;k<q.tr.length;k+=2){X.globalAlpha=k/q.tr.length*.5;X.strokeStyle=q.col;X.lineWidth=q.r*1.4*k/q.tr.length;X.beginPath();X.moveTo(q.tr[k-2],q.tr[k-1]);X.lineTo(q.tr[k],q.tr[k+1]);X.stroke()}X.restore()}if(q.well){drawWell(q);continue}if(q.hook){drawHook(q);continue}if(q.lob){drawLob(q);continue}if(q.f&&q.f.recoil){drawSnBullet(q);continue}if(q.saw||q.ret){drawSaw(q);continue}if(q.flame){drawFlame(q);continue}const a=Math.atan2(q.vy,q.vx);glow(q.x,q.y,q.r*3.5,q.col,"66");X.save();X.translate(q.x,q.y);X.rotate(a);X.fillStyle=q.col;X.strokeStyle="#fff";X.lineWidth=1;
+ for(const q of proj){const cb=q.o&&q.o.cloneOf;if(!VIEW.perf&&!cb&&q.tr&&q.tr.length>3){X.save();X.lineCap="round";for(let k=2;k<q.tr.length;k+=2){X.globalAlpha=k/q.tr.length*.5;X.strokeStyle=q.col;X.lineWidth=q.r*1.4*k/q.tr.length;X.beginPath();X.moveTo(q.tr[k-2],q.tr[k-1]);X.lineTo(q.tr[k],q.tr[k+1]);X.stroke()}X.restore()}if(q.well){drawWell(q);continue}if(q.hook){drawHook(q);continue}if(q.lob){drawLob(q);continue}if(q.f&&q.f.recoil){drawSnBullet(q);continue}if(q.saw||q.ret){drawSaw(q);continue}if(q.flame){drawFlame(q);continue}const a=Math.atan2(q.vy,q.vx);if(!cb)glow(q.x,q.y,q.r*3.5,q.col,"66");X.save();X.translate(q.x,q.y);X.rotate(a);X.fillStyle=q.col;X.strokeStyle="#fff";X.lineWidth=1;
    switch(q.style){
     case 0:X.beginPath();X.ellipse(0,0,q.r*1.8,q.r*.65,0,0,TAU);X.fill();break;
     case 1:X.beginPath();X.moveTo(q.r*2,0);X.lineTo(-q.r,-q.r);X.lineTo(-q.r*.5,0);X.lineTo(-q.r,q.r);X.closePath();X.fill();break;
@@ -1203,7 +1203,7 @@ function updInputUI(all){
  $("padHelp").textContent=padBlocked?"This window blocks controllers. Download the file and open it directly in your browser.":!all.length?"To use a controller, connect it and press any button.":all.length<2&&inputMode==="pad"?"Player 1 uses the controller. Player 2 uses the keyboard.":"Controller detected.";
  $("usePad").disabled=!all.length;$("usePad").classList.toggle("sel",inputMode==="pad");$("useKeys").classList.toggle("sel",inputMode==="keys")}
 function chooseInput(m){if(m==="pad"&&!readPads().length)return;inputMode=m;uiKey="";updInputUI(readPads())}
-function padRoot(){const ov=document.querySelector("#optMenu:not(.h),#pauseMenu:not(.h),#ptp.on,#brPick.on");if(ov)return ov;const py=$("pty");if(py&&py.classList.contains("on")&&!py.querySelector(".slots"))return py;for(const id of ["shop","winScreen","setup","menu"]){const e=$(id);if(!e.classList.contains("hidden")&&!e.classList.contains("h"))return e}return null}
+function padRoot(){const ov=document.querySelector("#optMenu:not(.h),#pauseMenu:not(.h),#ptp.on,#brPick.on,#trn.on");if(ov)return ov;const py=$("pty");if(py&&py.classList.contains("on")&&!py.querySelector(".slots"))return py;for(const id of ["shop","winScreen","setup","menu"]){const e=$(id);if(!e.classList.contains("hidden")&&!e.classList.contains("h"))return e}return null}
 function padMove(dx,dy){const root=padRoot();if(!root)return;const f=padFocus;
  if(f&&root.contains(f)&&dx){if(f.type==="range"){dx>0?f.stepUp():f.stepDown();f.dispatchEvent(new Event("input",{bubbles:true}));f.dispatchEvent(new Event("change",{bubbles:true}));return}if(f.tagName==="SELECT"){f.selectedIndex=cl(f.selectedIndex+dx,0,f.options.length-1);f.dispatchEvent(new Event("change",{bubbles:true}));return}}
  const els=[...root.querySelectorAll("button,input,select,summary")].filter(e=>!e.disabled&&e.getClientRects().length);if(!els.length)return;let next=els[0];
@@ -2378,6 +2378,8 @@ const shopKeys=d=>{const sh=q("shop");if(!sh||sh.classList.contains("h"))return 
 addEventListener("keydown",e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==="q"&&shopKeys(-1)||k==="e"&&shopKeys(1))e.preventDefault()},true);
 const pv={};(function poll(){requestAnimationFrame(poll);try{for(const p of navigator.getGamepads?.()||[]){if(!p)continue;const o=pv[p.index]||[];if(p.buttons[4]?.pressed&&!o[4])shopKeys(-1);if(p.buttons[5]?.pressed&&!o[5])shopKeys(1);pv[p.index]=p.buttons.map(b=>b.pressed)}}catch(e){}})();
 const NOTES=[
+["v4.2 - Name and leaderboard",["Editable name box in the top-left corner (menus) and your name above your snake","New LEADERBOARD: fastest Zombies clear per difficulty, highest wave and highest level. Scores are shared online once the game has a database address set"]],
+["v4.0 - Training, turrets, boss form",["New TRAINING tab on the main menu: target drills, a harmless boss pattern drill, a live boss drill, a bot spar and 12 short lessons on advanced mechanics","Tesla Coils and Sentries now scale with damage, range and fire rate perks, and last longer with range (weapon and block versions)","Boss form: shooting casts one of the boss moves, and fire rate speeds it up","New TRAINING GROUNDS: a real practice map with a range, moving targets, a piercing lane, a bank-shot wall, block turrets, a healing zone and a boss dummy","Zombie playtests can now pick a class","Bullets no longer vanish mid-flight in huge fights: the cap is higher and only clone bullets are removed first; clone bullets draw without trails or glow"]],
 ["v3.9 - Boss forms and unlimited fixes",["Boss Crate forms now use the boss's real moves (all 25) instead of random weapons","Unlimited perks now also removes the caps on multishot, hydra, speed, shields, armor and lifesteal","Shield charges regenerate one every 5 seconds with a fill bar, and the shield bar only shows the charges you can hold","Perk cards for capped perks show a small progress bar toward the cap, which turns into a gold REACHES CAP badge on the pick that maxes it","Hydra is limited to 1 in Zombies; Ouroboros gives one revive at 1/3 max HP","Zombies: weapon crates keep appearing after wave 12 (rarely), after wave 92 only ammo drops (2 per player); snakes past wave 24 have 2.5x HP; bosses past wave 24 hit harder; auto performance mode removed"]],
 ["v3.8 - Clone perk",["New Special perk: Clone. A bot-controlled mini copy of your snake with your exact build fights beside you, with 1/5 of your HP and damage","Up to 3 clones. A dead clone comes back at the start of the next round in PvP, or after the next boss wave in Zombies","Custom Match: boss crates can be limited to the bosses you pick; starting HP can be any number and perks can be made unlimited","Knockback no longer breaks bodies apart and bosses are immune to it"]],
 ["v3.7 - Boss crates",["New: Boss Crate, an almost impossible drop (0.05% every 10 seconds, PvP, bots and Party only, never in Zombies)","Grab one to spin a wheel of all 25 bosses and become that boss until the round ends: its size, extra HP (800 for the first boss up to about 10,000 for the final boss) and a weapon set to match","Custom Match has Boss Crate settings to turn them off or change the chance"]],
@@ -2683,8 +2685,8 @@ const st0=start;start=function(m){if(!window.__brStarting)window.BRUSH=null;wind
 $$("winRematch").addEventListener("click",e=>{const B=window.BRUSH;if(!B)return;e.stopImmediatePropagation();$$("winScreen").classList.add("hidden");const k=rb().findIndex(x=>x&&x.t===B.b.t);lvl=zLevel;if(k>=0)startRush(k);else{window.BRUSH=null;state="menu"}},true);
 const applyB=(s,b)=>{s.weapons=b.w.map(WN).filter(Boolean);if(!s.weapons.length)s.weapons=[STARTER];s.weaponCds=s.weapons.map(()=>0);s.weaponIndex=0;s.pk={...b.pk};s.pkPower={...b.pp};if(b.cls&&window.CLASSES){const c=CLASSES.CL.find(x=>x[0]===b.cls);if(c)CLASSES.give(s,c)}s.maxHp=b.mh;s.hp=b.mh;s.ammoUp=b.au;s.maxStam=100*(1+.25*pk(s,"stm"));s.stam=s.maxStam;s.shield=Math.round(2*pk(s,"shd"));s.ammoByWeapon=s.weapons.map(w=>ammoMax(s,w));syncWeapon(s)};
 const up0=update;update=function(dt){const B=window.BRUSH;if(B&&!B.applied&&state==="play"&&zOn()){B.applied=1;const b=B.b,bs=b.co?b.b:[b];bs.forEach((x,j)=>applyB(S[j],x));wave=0;waveActive=false;wavePause=3;texts.push({x:S[0].x,y:S[0].y-80,txt:"BOSS RUSH",c:"#ff2a50",t:2.5,big:1})}return up0(dt)};
-let gl=performance.now(),ema=16,gcap=2600,slow=0;
-const up1=update;update=function(dt){const n=performance.now(),rd=Math.min(120,n-gl);gl=n;if(state==="play"){ema+=(rd-ema)*.08;if(ema>26)gcap=Math.max(1400,gcap-20);else if(ema<17.5)gcap=Math.min(2600,gcap+10);window.__pcap=Math.round(gcap)*(VIEW.perf?.6:1)|0;
+let gl=performance.now(),ema=16,gcap=4200,slow=0;
+const up1=update;update=function(dt){const n=performance.now(),rd=Math.min(120,n-gl);gl=n;if(state==="play"){ema+=(rd-ema)*.08;if(ema>26)gcap=Math.max(2600,gcap-20);else if(ema<17.5)gcap=Math.min(4200,gcap+10);window.__pcap=Math.round(gcap)*(VIEW.perf?.6:1)|0;
   if(ema>38){slow+=dt;if(false&&slow>2.5&&!VIEW.perf){VIEW.perf=true;window.__autoPerf=1;texts.push({x:S[0].x,y:S[0].y-120,txt:"AUTO PERFORMANCE MODE",c:"#9fe8ff",t:2.5,big:1})}}else slow=Math.max(0,slow-dt*.5)}
  if(fx.length>450)fx.splice(0,fx.length-450);return up1(dt)};
 const sw3=startWave;startWave=function(){const B=window.BRUSH;if(!B||!zOn())return sw3();if(waveActive||B.i>=25)return;wave=B.i*4+3;const r=sw3();B.i++;zQueue.length=Math.min(zQueue.length,1);waveN=1;crates.length=0;foods.length=0;medZones.length=0;return r};
@@ -2784,12 +2786,13 @@ const uz=updZombie;updZombie=function(z,dt){if(!z.dead&&ZT[z.type]&&ZT[z.type].b
  if(z._gt>0){z._gt-=dt;if(z._gt<=0&&z._tmp){z.ghost=false;z._tmp=0}}}
  return uz.call(this,z,dt)};
 /* playtest from the Zombies index */
-const wrap=document.createElement("div");wrap.id="ptp";wrap.innerHTML='<div class="bx"><h3 id="ptT"></h3><div class="sub" id="ptS"></div><div class="row"><div><label>WAVE (SETS ITS STRENGTH)</label><input type="range" id="ptW" min="1" max="100"><div class="sub" id="ptWv"></div></div><div id="ptCw"><label>HOW MANY</label><input type="range" id="ptC" min="1" max="60" value="20"><div class="sub" id="ptCv">20</div></div><div><label>DIFFICULTY</label><select id="ptD"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option><option value="3">Nightmare</option></select></div></div><label>STARTING WEAPONS (UP TO 3)</label><div class="row"><div><select id="ptW0"></select></div><div><select id="ptW1"></select></div><div><select id="ptW2"></select></div></div><div class="perkhold" id="ptPk"></div><p class="sub">Everything you pick applies only to you. The enemy stays at its normal strength.</p><div class="btns"><button class="qb" id="ptGo">START PLAYTEST</button><button class="qb" id="ptX">CLOSE</button></div></div>';document.body.appendChild(wrap);
+const wrap=document.createElement("div");wrap.id="ptp";wrap.innerHTML='<div class="bx"><h3 id="ptT"></h3><div class="sub" id="ptS"></div><div class="row"><div><label>WAVE (SETS ITS STRENGTH)</label><input type="range" id="ptW" min="1" max="100"><div class="sub" id="ptWv"></div></div><div id="ptCw"><label>HOW MANY</label><input type="range" id="ptC" min="1" max="60" value="20"><div class="sub" id="ptCv">20</div></div><div><label>DIFFICULTY</label><select id="ptD"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option><option value="3">Nightmare</option></select></div></div><label>STARTING WEAPONS (UP TO 3)</label><div class="row"><div><select id="ptW0"></select></div><div><select id="ptW1"></select></div><div><select id="ptW2"></select></div></div><label>CLASS</label><div class="row"><div><select id="ptCls"></select></div></div><div class="perkhold" id="ptPk"></div><p class="sub">Everything you pick applies only to you. The enemy stays at its normal strength.</p><div class="btns"><button class="qb" id="ptGo">START PLAYTEST</button><button class="qb" id="ptX">CLOSE</button></div></div>';document.body.appendChild(wrap);
 const opts=['<option value="">(none)</option>'],seen={};const groups={};
 for(const w of WP){(groups[w[1]]=groups[w[1]]||[]).push(w[0])}
 let html='<option value="">(none)</option><option value="Sidearm">Sidearm (starter)</option>';
 for(const r of Object.keys(groups).sort((a,b)=>b-a)){html+=`<optgroup label="${RAR[r][0]}">`+groups[r].map(n=>`<option>${n}</option>`).join("")+"</optgroup>"}
 ["ptW0","ptW1","ptW2"].forEach((id,i)=>{$(id).innerHTML=html;$(id).value=i?"":"Sidearm"});
+$("ptCls").innerHTML='<option value="">(no class)</option>'+(window.CLASSES?CLASSES.CL.map(c=>`<option value="${c[0]}">${c[0]} (${RAR[c[1]][0]})</option>`).join(""):"");
 let cur=null,home=null;
 const pkBox=()=>$("startPerks");
 function closePT(){wrap.classList.remove("on");const b=pkBox();if(b&&home){home[0].insertBefore(b,home[1]);b.style.display=$("customPanel")?$("customPanel").style.display:"none";home=null}}
@@ -2798,7 +2801,7 @@ function openPT(k){cur=k;const boss=!!ZT[k].boss,nm=boss?BN[k][0]:k.toUpperCase(
  const b=pkBox();if(b&&!home){home=[b.parentNode,b.nextSibling];$("ptPk").appendChild(b);b.style.display=""}wrap.classList.add("on")}
 $("ptW").oninput=()=>$("ptWv").textContent="wave "+$("ptW").value;$("ptC").oninput=()=>$("ptCv").textContent=$("ptC").value;$("ptX").onclick=closePT;
 $("ptGo").onclick=()=>{const names=["ptW0","ptW1","ptW2"].map(i=>$(i).value).filter(Boolean);if(!names.length)names.push("Sidearm");let picks={};try{picks=JSON.parse(localStorage.getItem("snakeStartPerks2"))||{}}catch(e){}
- const boss=!!ZT[cur].boss;window.BRUSH={b:{w:names,pk:{},pp:{},cls:null,mh:100,au:0,t:"playtest"},i:0,applied:0,pt:{type:cur,wave:+$("ptW").value,count:boss?1:+$("ptC").value,picks}};
+ const boss=!!ZT[cur].boss;window.BRUSH={b:{w:names,pk:{},pp:{},cls:$("ptCls").value||null,mh:100,au:0,t:"playtest"},i:0,applied:0,pt:{type:cur,wave:+$("ptW").value,count:boss?1:+$("ptC").value,picks}};
  window.__brStarting=1;zLevel=+$("ptD").value;COOP=false;pendingMode="zombies";closePT();start("zombies");setTimeout(()=>$("launchFight").click(),60)};
 const nm2k={};for(const k of Object.keys(ZT))if(!ZT[k].boss)nm2k[k.toUpperCase()]=k;for(const k of BOSSES)nm2k[BN[k][0]]=k;
 new MutationObserver(()=>{if(catalogMode!=="zb")return;document.querySelectorAll("#catalogList .entry").forEach(e=>{if(e.querySelector(".ptbtn"))return;const n=e.querySelector(".entryname"),k=n&&nm2k[n.textContent.trim()];const top=e.querySelector(".entrytop");if(!k||!top)return;const b=document.createElement("button");b.className="qb ptbtn";b.type="button";b.textContent="PLAYTEST";b.onclick=ev=>{ev.stopPropagation();openPT(k)};top.appendChild(b)})}).observe($("catalogList"),{childList:true});
@@ -2906,7 +2909,7 @@ function spin(s){const off=cust()?offSet():new Set(),W=KS.map((_,k)=>off.has(k)?
 const cr=[];let tm=10;
 const MOVES=(s,dt)=>{const b=s.boss,px=b.px;if(!px)return;let f=null,bd=1e9;for(const e of foes(s)){if(e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;f=e}}
  px.hp=Math.max(1,px.maxHp*s.hp/s.maxHp);px.enraged=s.hp<s.maxHp*.4;px.spawnT=0;px.sp=0;px.x=s.x;px.y=s.y;px.len=s.len;
- if(f){px.target=f;if(bd>110){const q=(bd-110)/bd;px.x=s.x+(f.x-s.x)*q;px.y=s.y+(f.y-s.y)*q}const tr=px.trail,n0=Z.length,hx=px.x,hy0=px.y;px.trail=[{x:hx,y:hy0}];try{updZombie(px,dt)}catch(e){}px.trail=tr;if(Z.length>n0)Z.length=n0;
+ if(f){px.target=f;if(bd>110){const q=(bd-110)/bd;px.x=s.x+(f.x-s.x)*q;px.y=s.y+(f.y-s.y)*q}const tr=px.trail,n0=Z.length,hx=px.x,hy0=px.y;px.trail=[{x:hx,y:hy0}];const ks=["t1","t2","t3","t4","t5"].filter(k=>typeof px[k]==="number"),fc=px.fc;for(const k of ks)px[k]=k===fc?0:1;try{updZombie(px,dt)}catch(e){}px.trail=tr;if(fc&&px[fc]>0)px.fc=null;if(Z.length>n0){Z.length=n0;if(ks.length)px.fc=ks[(px.fi=(px.fi||0)+1)%ks.length]}
   const dx=px.x-hx,dy=px.y-hy0;if(dx||dy){const nx=s.x+dx,ny=s.y+dy;if(clearOfWalls(nx,ny,14)){s.x=nx;s.y=ny;if(Math.hypot(dx,dy)>90)for(const p of s.trail){p.x+=dx;p.y+=dy}}}}
  px.x=s.x;px.y=s.y;px.a=s.a;px.hp=Math.max(1,px.maxHp*s.hp/s.maxHp)};
 const pv=prey;prey=z=>z.bossOf?(z.target&&!z.target.dead?z.target:z.bossOf):pv(z);
@@ -2980,5 +2983,166 @@ window.capMeter=(s,p)=>{if(window.UNL||!s)return"";const k=p[2],g=perkPower(p[1]
  SPECIAL.forEach(e=>LV[e[1]]=e[2]);["banish","yank","repel","chrono","jam","rush"].forEach(x=>LV[x]=4);if(k==="vam"&&zOn())E.vam=5;
  if(E[k]!=null){cur=pk(s,k);nx=cur+g;cap=E[k]}else if(LV[k]!=null){cur=s.pk[k]||0;nx=cur+1;cap=LV[k]}else return"";
  const f=Math.min(1,nx/cap),m=nx>=cap;return`<div class="capm${m?" max":""}"><i style="width:${f*100}%"></i><b>${m?"REACHES CAP":Math.round(f*100)+"% TO CAP"}</b></div>`};
+</script>
+<style>
+#bTrain{border-left:3px solid #2ad4ff}
+#trn{position:fixed;inset:0;z-index:300;background:#000d;display:none;align-items:center;justify-content:center;padding:10px}
+#trn.on{display:flex}
+#trn .bx{background:#0b0b0b;border:2px solid #f4f4f4;border-left:6px solid #2ad4ff;max-width:760px;width:100%;max-height:94vh;overflow:auto;padding:14px 16px}
+#trn h3{margin:0;letter-spacing:.16em;font-size:18px}
+#trn .sub{font-size:11px;color:#8a8a8a;letter-spacing:.1em;margin:2px 0 8px}
+#trn .tabs{display:flex;gap:6px;margin:8px 0}
+#trn .tabs button{flex:1}
+#trn .tabs button.on{background:#2ad4ff;color:#000}
+#trn .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+#trn .tc{border:1px solid #444;border-left:3px solid #2ad4ff;padding:8px 10px;background:#111}
+#trn .tc b{display:block;letter-spacing:.1em;font-size:12px;margin-bottom:3px}
+#trn .tc p{margin:0;font-size:12px;color:#b8b8b8;line-height:1.4}
+#trn .tc button{margin-top:6px;width:100%}
+#trn select{width:100%}
+</style>
+<script>
+/* ---------- v4.0: training tab, clone-bullet cap, boss-form shooting ---------- */
+(()=>{
+const $=id=>document.getElementById(id);
+window.capProj=function(){let ex=proj.length-PCAP();if(ex<=0)return;let j=0;for(let i=0;i<proj.length;i++){const q=proj[i];if(ex>0&&q.o&&q.o.cloneOf)ex--;else proj[j++]=q}proj.length=j;const m=PCAP()*1.5|0;if(proj.length>m)proj.splice(0,proj.length-m)};
+const sh=shoot;shoot=function(s){if(s.cloneOf&&proj.length>PCAP()*.85)return;const px=s.boss&&s.boss.px,was=s.weaponCds[0];sh.apply(this,arguments);
+ if(px&&was<=0&&s.weaponCds[0]>0){const ks=["t1","t2","t3","t4","t5"].filter(k=>typeof px[k]==="number");if(ks.length)px.fc=ks[(px.fi=(px.fi||0)+1)%ks.length]}};
+/* training */
+const st=start;start=function(m){if(!window.__trn){window.TRAIN=null;window.TGROUND=null}window.__trn=0;window.__tgInit=0;return st.apply(this,arguments)};
+const up=update;update=function(dt){up(dt);const k=window.TRAIN;if(k&&mode==="zombies"&&state==="play")for(const z of Z){if(z.dead)continue;z.sp0=z.sp0||z.sp;z.sp=k==="still"?0:k==="slow"?z.sp0*.4:z.sp0;if(k!=="live")z.dmgC=0}};
+const LESSONS=[
+["RICOCHET GEOMETRY","Bounce shots off a wall to hit a target behind cover. A shot leaves a wall at the same angle it arrived, so aim at the point on the wall where the line to your target mirrors."],
+["PIERCING LINES","A piercing bullet or beam hits everything it crosses, once per body segment. Line up with the long axis of a snake or a row of zombies to hit it many times for full damage."],
+["BLOCK AND REFLECT","Block (C for Player 1, M for Player 2) turns incoming bullets back at the shooter. Tap it just before impact, since it has a cooldown. Sniper bullets cannot be blocked."],
+["MOVES ON BLOCK","Move perks fire an ability when you block, such as mines, turrets or blades. Stacking them adds to your block cooldown, so pick the ones you will really use."],
+["SHIELD CHARGES","Each shield charge cancels one hit. You can hold up to 10 and regain one every 5 seconds. Against bosses a charge absorbs a single hit, so do not rely on it for big attacks."],
+["LIFESTEAL CAP","Lifesteal heals at most 25 HP per second, and 10% of your max HP per hit in Zombies. Past that, upgrades do nothing. Use healing zones (5% max HP per second) between fights."],
+["COOLDOWN BARS","The small bar under each weapon's ammo fills as the weapon reloads. Switch to a ready weapon while a slow one recharges, and never fire a sniper into a closed gap."],
+["AMMO DISCIPLINE","Ammo crates refill 50% of your max ammo for every gun and raise your max. Do not hold the trigger on weak targets; save heavy ammo for bosses."],
+["STRAFING","Move sideways to a shooter instead of straight at or away from them. Most projectiles are slow to turn. Circle bosses and let their patterns miss."],
+["CLONES","The Clone perk adds small bot copies of you that fight for you. They draw fire away from you and share your weapons, but they only have a fifth of your health and damage."],
+["BOSS CRATES","A boss crate turns you into a boss until the round ends. Shooting casts boss moves, and fire rate makes them faster. Plan your fight around the move that hits hardest."],
+["WALLS AND COVER","Bullets stop at walls unless you have ricochet. Use walls to break a shooter's line, and approach around corners instead of in a straight line."]];
+const wrap=document.createElement("div");wrap.id="trn";document.body.appendChild(wrap);
+let html='<option value="Sidearm">Sidearm (starter)</option>';const groups={};for(const w of WP)(groups[w[1]]=groups[w[1]]||[]).push(w[0]);
+for(const r of Object.keys(groups).sort((a,b)=>b-a))html+=`<optgroup label="${RAR[r][0]}">`+groups[r].map(n=>`<option>${n}</option>`).join("")+"</optgroup>";
+const clsOpt='<option value="">(no class)</option>'+(window.CLASSES?CLASSES.CL.map(c=>`<option value="${c[0]}">${c[0]}</option>`).join(""):"");
+const DRILLS=[
+["Still targets","40 stationary dummies. Practice aim and learn how your weapon spreads.",{t:"walker",w:1,c:40,k:"still",mh:5000}],
+["Slow targets","40 slow, harmless walkers. Practice leading shots.",{t:"walker",w:1,c:40,k:"slow",mh:5000}],
+["Swarm clear","60 normal zombies at wave 12. Practice crowd control and kiting.",{t:"walker",w:12,c:60,k:"live",mh:1500}],
+["Boss patterns (no damage)","Gorrak, but his attacks do no damage. Watch each move and learn how to dodge it.",{t:"__b0",w:4,c:1,k:"dummy",mh:5000}],
+["Boss fight (real)","A real boss with 1,000 HP for you. Practice dodging and damage races.",{t:"__b2",w:12,c:1,k:"live",mh:1000}]];
+function render(tab){wrap.innerHTML=`<div class="bx"><h3>TRAINING</h3><div class="sub">Drills let you practice with any weapon and class. Lessons explain advanced mechanics.</div><div class="tabs"><button class="qb ${tab==="d"?"on":""}" data-t="d">DRILLS</button><button class="qb ${tab==="l"?"on":""}" data-t="l">LESSONS</button></div>`+
+ (tab==="d"?`<label>WEAPON</label><select id="trW">${html}</select><label>CLASS</label><select id="trC">${clsOpt}</select><div class="tg"><div class="tc" style="grid-column:1/-1"><b>TRAINING GROUNDS</b><p>A real practice map. Stations: a shooting range with targets at growing distances, moving targets, a piercing lane of 8 targets in a row, a bank-shot wall for ricochets, two turrets to practice blocking and reflecting, a permanent healing zone, and a harmless boss dummy to learn attack patterns. Targets respawn. Loot still drops, so you can try new weapons and perks. Pick a weapon and class above, then enter.</p><button class="qb" data-d="g">ENTER</button></div><div class="tc"><b>SPAR VS BOT</b><p>A normal match against the bot, to practice real duels.</p><button class="qb" data-d="bot">START</button></div></div>`
+ :`<div class="tg">${LESSONS.map(l=>`<div class="tc"><b>${l[0]}</b><p>${l[1]}</p></div>`).join("")}</div>`)+`<div class="btns" style="margin-top:10px"><button class="qb" id="trX">CLOSE</button></div></div>`;
+ wrap.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>render(b.dataset.t));$("trX").onclick=()=>wrap.classList.remove("on");
+ wrap.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>go(b.dataset.d))}
+function go(i){const w=$("trW").value||"Sidearm",cls=$("trC").value||null;wrap.classList.remove("on");window.TRAIN=null;window.__trn=1;
+ if(i==="g"){window.TGROUND={w,cls};window.__tgInit=0;COOP=false;zLevel=1;pendingMode="zombies";start("zombies");setTimeout(()=>$("launchFight").click(),60);return}
+ if(i==="bot"){pendingMode="bot";start("bot");setTimeout(()=>$("launchFight").click(),60);return}
+ const d=DRILLS[+i][2];let t=d.t;if(t.startsWith("__b"))t=BOSSES[+t.slice(3)];
+ window.BRUSH={b:{w:[w],pk:{},pp:{},cls,mh:d.mh,au:0,t:"playtest"},i:0,applied:0,pt:{type:t,wave:d.w,count:d.c,picks:{}}};window.__brStarting=1;window.TRAIN=d.k;window.__trn=1;zLevel=1;COOP=false;pendingMode="zombies";start("zombies");setTimeout(()=>$("launchFight").click(),60)}
+const btn=document.createElement("button");btn.id="bTrain";btn.className=$("b3").className;btn.innerHTML="<b>TRAINING</b><small>Drills and lessons for advanced mechanics</small>";
+const anchor=$("bRush")||$("bResume");anchor.insertAdjacentElement("afterend",btn);btn.onclick=()=>{render("d");wrap.classList.add("on")};
+})();
+</script>
+<script>
+/* ---------- v4.1: training grounds map ---------- */
+(()=>{
+const R=(x,y,w,h)=>[x,y,w,h];
+const WALLS=[R(900,1520,500,40),R(1600,1450,40,400),R(1500,700,60,200),R(2250,800,200,60),R(2550,1500,60,240),R(700,900,40,200)];
+const SLOTS=[];
+const still=(x,y,type)=>SLOTS.push({x,y,type:type||"walker"});
+[700,1000,1400,1900,2400].forEach(x=>still(x,500));
+for(let i=0;i<8;i++)still(1250+i*100,1100);
+still(1250,1780);
+SLOTS.push({x:2900,y:550,type:"walker",mv:{ax:380,ay:0,s:1.1}},{x:3100,y:780,type:"walker",mv:{ax:0,ay:230,s:1.7}},{x:2800,y:1000,type:"walker",mv:{ax:300,ay:150,s:2.2}});
+SLOTS.push({x:1900,y:1850,type:"spitter",sp:1},{x:2300,y:1850,type:"spitter",sp:1});
+const LABELS=[["SHOOTING RANGE",1550,330],["MOVING TARGETS",3000,330],["PIERCING LANE",1600,980],["RICOCHET: BANK SHOT",1250,1420],["BLOCK AND REFLECT",2100,1730],["HEALING ZONE",3000,1090],["BOSS DUMMY - NO DAMAGE",3100,1560]];
+let boss=null,bossT=0;
+function spawn(sl){const z=mkZ(sl.type,sl.x,sl.y);z.hp=z.maxHp=2500;z.spawnT=0;z.col=sl.type==="spitter"?"#ff9a3a":"#2ad4ff";z.home=sl;sl.z=z;Z.push(z)}
+function init(){const s=S[0],g=window.TGROUND;map=WALLS.map(w=>R(...w));proj.length=foods.length=crates.length=ammoCrates.length=medZones.length=0;Z.length=0;zQueue.length=0;
+ s.x=300;s.y=1100;s.a=0;s.aim=0;s.trail=s.trail.map((p,i)=>({x:300-i*7,y:1100}));
+ const w=WP.find(v=>v[0]===g.w)||STARTER;s.weapons=[w];s.weaponCds=[0];s.ammoByWeapon=[ammoMax(s,w)];s.weaponIndex=0;syncWeapon(s);
+ s.maxHp=3000;s.hp=3000;if(g.cls&&window.CLASSES){const c=CLASSES.CL.find(x=>x[0]===g.cls);if(c)CLASSES.give(s,c)}
+ for(const sl of SLOTS){sl.z=null;sl.t=0;spawn(sl)}boss=mkZ(BOSSES[0],3100,1750);boss.hp=boss.maxHp=1e6;boss.spawnT=0;boss.sp=0;boss.dmgC=0;Z.push(boss);
+ window.__tgInit=1}
+const up=update;update=function(dt){up(dt);if(!window.TGROUND||mode!=="zombies"||state!=="play")return;if(!window.__tgInit)init();
+ const s=S[0];wave=0;waveActive=false;wavePause=1e9;zQueue.length=0;
+ if(s.weapons[0])s.ammoByWeapon[0]=ammoMax(s,s.weapons[0]);
+ if(!medZones.length||!medZones.some(m=>m.tg))medZones.push({x:3000,y:1250,r:112,t:15,max:15,pulse:0,own:-1,tg:1});for(const m of medZones)if(m.tg)m.t=m.max;
+ if(!Z.includes(boss)){boss=mkZ(BOSSES[0],3100,1750);boss.hp=boss.maxHp=1e6;boss.spawnT=0;Z.push(boss)}boss.sp=0;boss.dmgC=0;boss.hp=boss.maxHp;
+ for(const sl of SLOTS){const z=sl.z;if(!z||z.dead||!Z.includes(z)){sl.t=(sl.t||0)+dt;if(sl.t>2){sl.t=0;spawn(sl)}continue}
+  z.sp=0;if(sl.type!=="spitter")z.dmgC=0;else z.dmgC=8;
+  if(sl.mv){const nx=sl.x+Math.sin(T*sl.mv.s)*sl.mv.ax,ny=sl.y+Math.cos(T*sl.mv.s)*sl.mv.ay,dx=nx-z.x,dy=ny-z.y;z.x=nx;z.y=ny;if(z.trail)for(const p of z.trail){p.x+=dx;p.y+=dy}}}
+ for(const z of Z)if(!z.dead&&z!==boss&&!SLOTS.some(l=>l.z===z))z.dead=true};
+const dh=drawHazards;drawHazards=function(){dh();if(!window.TGROUND)return;X.save();X.textAlign="center";X.font="700 26px Arial";for(const[t,x,y]of LABELS){X.fillStyle="#2ad4ff";X.globalAlpha=.55;X.fillText(t,x,y)}
+ X.globalAlpha=.25;X.strokeStyle="#2ad4ff";X.lineWidth=2;X.setLineDash([14,12]);X.strokeRect(560,380,2060,260);X.strokeRect(2640,300,860,820);X.strokeRect(1150,1000,860,200);X.strokeRect(780,1380,1000,640);X.strokeRect(1750,1700,700,400);X.strokeRect(2860,1110,280,280);X.strokeRect(2850,1500,500,400);X.setLineDash([]);
+ X.globalAlpha=.4;X.font="700 14px Arial";X.fillStyle="#fff";for(const d of[500,1000,1500,2000])X.fillText(d+"",300+d,700);X.restore()};
+})();
+</script>
+<style>
+#bLB{border-left:3px solid #ffd24a}
+#pname{position:fixed;top:6px;left:6px;z-index:250;width:132px;background:#000a;border:1px solid #666;color:#fff;font:700 12px Arial;letter-spacing:.08em;padding:4px 7px;outline:0}
+#pname:focus{border-color:#ffd24a}
+#lb{position:fixed;inset:0;z-index:300;background:#000d;display:none;align-items:center;justify-content:center;padding:10px}
+#lb.on{display:flex}
+#lb .bx{background:#0b0b0b;border:2px solid #f4f4f4;border-left:6px solid #ffd24a;max-width:640px;width:100%;max-height:94vh;overflow:auto;padding:14px 16px}
+#lb h3{margin:0;letter-spacing:.16em;font-size:18px}
+#lb .sub{font-size:11px;color:#8a8a8a;letter-spacing:.08em;margin:3px 0 8px;line-height:1.4}
+#lb .tb{display:flex;gap:6px;margin:8px 0}
+#lb .tb button{flex:1}
+#lb .tb button.on{background:#ffd24a;color:#000}
+#lb table{width:100%;border-collapse:collapse;font-size:13px}
+#lb td,#lb th{padding:4px 6px;text-align:left;border-bottom:1px solid #222}
+#lb td:last-child,#lb th:last-child{text-align:right}
+#lb tr.me td{color:#ffd24a;font-weight:700}
+#lb input.u{width:100%;background:#111;border:1px solid #444;color:#fff;padding:5px;font:12px Arial}
+</style>
+<script>
+/* ---------- v4.2: player name, leaderboard ---------- */
+(()=>{
+const $=id=>document.getElementById(id),ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+const cleanName=v=>(v||"").replace(/[^\w .\-']/g,"").trim().slice(0,16);
+let name=cleanName(ls("snakeName"))||"PLAYER";
+let rec={};try{rec=JSON.parse(ls("snakeLBrec"))||{}}catch(e){}
+rec.w=rec.w||0;rec.l=rec.l||1;rec.t=rec.t||[0,0,0,0];
+let id=ls("snakeLBid");if(!id){id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls("snakeLBid",id)}
+const DEF="https://snake-arena-dd2b0-default-rtdb.firebaseio.com";/* paste the Firebase database URL between the quotes */
+const base=()=>(DEF||ls("snakeLBurl")||"").trim().replace(/\/+$/,"");
+const fmt=t=>{t=Math.round(t);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+const save=()=>{rec.n=name;rec.u=Date.now();ls("snakeLBrec",JSON.stringify(rec))};
+async function push(){save();const b=base();if(!b)return;try{await fetch(`${b}/lb/${id}.json`,{method:"PUT",body:JSON.stringify({n:rec.n,w:rec.w,l:rec.l,t:rec.t,u:rec.u})})}catch(e){}}
+async function pull(){const b=base();if(!b)return null;try{const r=await fetch(`${b}/lb.json`);if(!r.ok)return null;const o=await r.json()||{};return Object.entries(o).map(([k,v])=>({...v,id:k}))}catch(e){return null}}
+function submit(o){const s=S[0];if(o.wave>rec.w)rec.w=o.wave;if(s&&s.level>rec.l)rec.l=s.level;if(o.win&&o.time>0&&(!rec.t[o.d]||o.time<rec.t[o.d]))rec.t[o.d]=Math.round(o.time*10)/10;push()}
+window.LB={submit,rec:()=>rec,push,pull};
+/* name box */
+const pn=document.createElement("input");pn.id="pname";pn.maxLength=16;pn.value=name;pn.spellcheck=false;pn.title="Your name";document.body.appendChild(pn);
+pn.onchange=pn.oninput=()=>{const v=cleanName(pn.value);if(v){name=v;ls("snakeName",v)}};pn.onchange=()=>{pn.value=name;push()};
+pn.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")pn.blur()};pn.onkeyup=e=>e.stopPropagation();
+const up=update;update=function(dt){up(dt);const hide=state==="play";if(pn.style.display!==(hide?"none":""))pn.style.display=hide?"none":""};
+const ds=drawSnake;drawSnake=function(s,...r){ds(s,...r);if(s===S[0]&&!s.dead&&!s.cloneOf&&!(s.boss)&&mode!=="party"&&(mode==="zombies"||mode==="bot")){X.save();X.font="700 11px Arial";X.textAlign="center";X.fillStyle="#fff";X.globalAlpha=.7;X.fillText(name,s.x,s.y-30*Math.max(1,s.wide||1));X.restore()}};
+/* record scores when a Zombies run ends */
+let seen=false;new MutationObserver(()=>{const w=$("winScreen"),shown=!w.classList.contains("hidden");if(!shown){seen=false;return}if(seen)return;seen=true;
+ if(mode!=="zombies"||COOP||window.BRUSH||window.TGROUND||window.TRAIN)return;const t=$("winTitle").textContent||"";submit({wave:wave,time:zTime,d:zLevel,win:t==="VICTORY"})}).observe($("winScreen"),{attributes:true,attributeFilter:["class"]});
+/* overlay */
+const wrap=document.createElement("div");wrap.id="lb";document.body.appendChild(wrap);
+let tab="t",dif=1;
+async function render(){const rows=await pull(),online=!!rows,list=online?rows:[{...rec,id}];
+ let h=`<div class="bx"><h3>LEADERBOARD</h3><div class="sub">${online?"ONLINE - everyone who has played with this server":base()?"COULD NOT REACH THE SERVER - showing this device only":"THIS DEVICE ONLY - the online board is not set up yet"}</div>
+ <div class="tb"><button class="qb ${tab==="t"?"on":""}" data-k="t">FASTEST CLEAR</button><button class="qb ${tab==="w"?"on":""}" data-k="w">HIGHEST WAVE</button><button class="qb ${tab==="l"?"on":""}" data-k="l">HIGHEST LEVEL</button></div>`;
+ if(tab==="t")h+=`<div class="tb">${["EASY","NORMAL","HARD","NIGHTMARE"].map((n,i)=>`<button class="qb ${dif===i?"on":""}" data-d="${i}">${n}</button>`).join("")}</div>`;
+ let r=list.filter(x=>tab==="t"?(x.t&&x.t[dif]>0):tab==="w"?x.w>0:x.l>0);
+ r.sort((a,b)=>tab==="t"?a.t[dif]-b.t[dif]:tab==="w"?b.w-a.w:b.l-a.l);r=r.slice(0,25);
+ h+=`<table><tr><th>#</th><th>NAME</th><th>${tab==="t"?"TIME":tab==="w"?"WAVE":"LEVEL"}</th></tr>`+(r.length?r.map((x,i)=>`<tr class="${x.id===id?"me":""}"><td>${i+1}</td><td class="nm"></td><td>${tab==="t"?fmt(x.t[dif]):tab==="w"?x.w:x.l}</td></tr>`).join(""):'<tr><td colspan="3">No scores yet. Clear a Zombies run to set one.</td></tr>')+"</table>";
+ h+=`<div class="btns" style="margin-top:10px"><button class="qb" id="lbX">CLOSE</button></div></div>`;
+ wrap.innerHTML=h;wrap.querySelectorAll(".nm").forEach((td,i)=>td.textContent=r[i].n||"?");
+ wrap.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{tab=b.dataset.k;render()});wrap.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{dif=+b.dataset.d;render()});
+ $("lbX").onclick=()=>wrap.classList.remove("on");}
+const btn=document.createElement("button");btn.id="bLB";btn.className=$("b3").className;btn.innerHTML="<b>LEADERBOARD</b><small>Fastest clears, highest wave and level</small>";
+($("bTrain")||$("bRush")||$("bResume")).insertAdjacentElement("afterend",btn);btn.onclick=()=>{wrap.classList.add("on");render()};
+})();
 </script>
 </body></html>
