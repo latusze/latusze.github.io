@@ -1203,7 +1203,7 @@ function updInputUI(all){
  $("padHelp").textContent=padBlocked?"This window blocks controllers. Download the file and open it directly in your browser.":!all.length?"To use a controller, connect it and press any button.":all.length<2&&inputMode==="pad"?"Player 1 uses the controller. Player 2 uses the keyboard.":"Controller detected.";
  $("usePad").disabled=!all.length;$("usePad").classList.toggle("sel",inputMode==="pad");$("useKeys").classList.toggle("sel",inputMode==="keys")}
 function chooseInput(m){if(m==="pad"&&!readPads().length)return;inputMode=m;uiKey="";updInputUI(readPads())}
-function padRoot(){const ov=document.querySelector("#optMenu:not(.h),#pauseMenu:not(.h),#ptp.on,#brPick.on,#trn.on");if(ov)return ov;const py=$("pty");if(py&&py.classList.contains("on")&&!py.querySelector(".slots"))return py;for(const id of ["shop","winScreen","setup","menu"]){const e=$(id);if(!e.classList.contains("hidden")&&!e.classList.contains("h"))return e}return null}
+function padRoot(){const ov=document.querySelector("#optMenu:not(.h),#pauseMenu:not(.h),#ptp.on,#brPick.on,#trn.on,#lb.on,#onl.on,#cos.on,#obn.on");if(ov)return ov;const py=$("pty");if(py&&py.classList.contains("on")&&!py.querySelector(".slots"))return py;for(const id of ["shop","winScreen","setup","menu"]){const e=$(id);if(!e.classList.contains("hidden")&&!e.classList.contains("h"))return e}return null}
 function padMove(dx,dy){const root=padRoot();if(!root)return;const f=padFocus;
  if(f&&root.contains(f)&&dx){if(f.type==="range"){dx>0?f.stepUp():f.stepDown();f.dispatchEvent(new Event("input",{bubbles:true}));f.dispatchEvent(new Event("change",{bubbles:true}));return}if(f.tagName==="SELECT"){f.selectedIndex=cl(f.selectedIndex+dx,0,f.options.length-1);f.dispatchEvent(new Event("change",{bubbles:true}));return}}
  const els=[...root.querySelectorAll("button,input,select,summary")].filter(e=>!e.disabled&&e.getClientRects().length);if(!els.length)return;let next=els[0];
@@ -2378,7 +2378,8 @@ const shopKeys=d=>{const sh=q("shop");if(!sh||sh.classList.contains("h"))return 
 addEventListener("keydown",e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==="q"&&shopKeys(-1)||k==="e"&&shopKeys(1))e.preventDefault()},true);
 const pv={};(function poll(){requestAnimationFrame(poll);try{for(const p of navigator.getGamepads?.()||[]){if(!p)continue;const o=pv[p.index]||[];if(p.buttons[4]?.pressed&&!o[4])shopKeys(-1);if(p.buttons[5]?.pressed&&!o[5])shopKeys(1);pv[p.index]=p.buttons.map(b=>b.pressed)}}catch(e){}})();
 const NOTES=[
-["v4.2 - Name and leaderboard",["Editable name box in the top-left corner (menus) and your name above your snake","New LEADERBOARD: fastest Zombies clear per difficulty, highest wave and highest level. Scores are shared online once the game has a database address set"]],
+["v4.3 - Online lobbies and cosmetics",["New ONLINE tab: Quickmatch finds you a 1v1, create public or password-protected private rooms, join from the room list or with a code, up to 12 players per room with ready-up","Pre-match banner screen shows each player name, level, best wave and best Zombies time","Cosmetics: pick your banner colors, pattern and title (some titles unlock by playing). Your banner shows next to your name in the top left","1v1 Duel rooms and Quickmatch now play live: the host runs the match and the other player sees it with a small delay. Pickups are off in online duels and each player picks a starting weapon. Zombies Co-op rooms with exactly 2 players also play live (the guest is player 2, the host runs the zombies; the guest's perk and weapon picks are chosen automatically). Free for All and Custom Match show the banner only for now"]],
+["v4.2 - Name and leaderboard",["Editable name box in the top-left corner (menus) and your name above your snake. Names are unique: a taken name is refused","New LEADERBOARD: fastest Zombies clear per difficulty, highest wave and highest level. Scores are shared online once the game has a database address set"]],
 ["v4.0 - Training, turrets, boss form",["New TRAINING tab on the main menu: target drills, a harmless boss pattern drill, a live boss drill, a bot spar and 12 short lessons on advanced mechanics","Tesla Coils and Sentries now scale with damage, range and fire rate perks, and last longer with range (weapon and block versions)","Boss form: shooting casts one of the boss moves, and fire rate speeds it up","New TRAINING GROUNDS: a real practice map with a range, moving targets, a piercing lane, a bank-shot wall, block turrets, a healing zone and a boss dummy","Zombie playtests can now pick a class","Bullets no longer vanish mid-flight in huge fights: the cap is higher and only clone bullets are removed first; clone bullets draw without trails or glow"]],
 ["v3.9 - Boss forms and unlimited fixes",["Boss Crate forms now use the boss's real moves (all 25) instead of random weapons","Unlimited perks now also removes the caps on multishot, hydra, speed, shields, armor and lifesteal","Shield charges regenerate one every 5 seconds with a fill bar, and the shield bar only shows the charges you can hold","Perk cards for capped perks show a small progress bar toward the cap, which turns into a gold REACHES CAP badge on the pick that maxes it","Hydra is limited to 1 in Zombies; Ouroboros gives one revive at 1/3 max HP","Zombies: weapon crates keep appearing after wave 12 (rarely), after wave 92 only ammo drops (2 per player); snakes past wave 24 have 2.5x HP; bosses past wave 24 hit harder; auto performance mode removed"]],
 ["v3.8 - Clone perk",["New Special perk: Clone. A bot-controlled mini copy of your snake with your exact build fights beside you, with 1/5 of your HP and damage","Up to 3 clones. A dead clone comes back at the start of the next round in PvP, or after the next boss wave in Zombies","Custom Match: boss crates can be limited to the bosses you pick; starting HP can be any number and perks can be made unlimited","Knockback no longer breaks bodies apart and bosses are immune to it"]],
@@ -3085,7 +3086,7 @@ const dh=drawHazards;drawHazards=function(){dh();if(!window.TGROUND)return;X.sav
 </script>
 <style>
 #bLB{border-left:3px solid #ffd24a}
-#pname{position:fixed;top:6px;left:6px;z-index:250;width:132px;background:#000a;border:1px solid #666;color:#fff;font:700 12px Arial;letter-spacing:.08em;padding:4px 7px;outline:0}
+#pname{position:fixed;top:6px;left:6px;z-index:250;width:132px;height:26px;box-sizing:border-box;background:#000a;border:1px solid #666;color:#fff;font:700 12px Arial;letter-spacing:.08em;padding:4px 7px;outline:0}
 #pname:focus{border-color:#ffd24a}
 #lb{position:fixed;inset:0;z-index:300;background:#000d;display:none;align-items:center;justify-content:center;padding:10px}
 #lb.on{display:flex}
@@ -3106,21 +3107,24 @@ const dh=drawHazards;drawHazards=function(){dh();if(!window.TGROUND)return;X.sav
 (()=>{
 const $=id=>document.getElementById(id),ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
 const cleanName=v=>(v||"").replace(/[^\w .\-']/g,"").trim().slice(0,16);
-let name=cleanName(ls("snakeName"))||"PLAYER";
+let name=cleanName(ls("snakeName"))||("PLAYER"+(1000+Math.floor(Math.random()*9000)));ls("snakeName",name);
 let rec={};try{rec=JSON.parse(ls("snakeLBrec"))||{}}catch(e){}
 rec.w=rec.w||0;rec.l=rec.l||1;rec.t=rec.t||[0,0,0,0];
 let id=ls("snakeLBid");if(!id){id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls("snakeLBid",id)}
 const DEF="https://snake-arena-dd2b0-default-rtdb.firebaseio.com";/* paste the Firebase database URL between the quotes */
-const base=()=>(DEF||ls("snakeLBurl")||"").trim().replace(/\/+$/,"");
+const base=()=>(ls("snakeLBurl")||DEF||"").trim().replace(/\/+$/,"");
 const fmt=t=>{t=Math.round(t);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
 const save=()=>{rec.n=name;rec.u=Date.now();ls("snakeLBrec",JSON.stringify(rec))};
 async function push(){save();const b=base();if(!b)return;try{await fetch(`${b}/lb/${id}.json`,{method:"PUT",body:JSON.stringify({n:rec.n,w:rec.w,l:rec.l,t:rec.t,u:rec.u})})}catch(e){}}
 async function pull(){const b=base();if(!b)return null;try{const r=await fetch(`${b}/lb.json`);if(!r.ok)return null;const o=await r.json()||{};return Object.entries(o).map(([k,v])=>({...v,id:k}))}catch(e){return null}}
 function submit(o){const s=S[0];if(o.wave>rec.w)rec.w=o.wave;if(s&&s.level>rec.l)rec.l=s.level;if(o.win&&o.time>0&&(!rec.t[o.d]||o.time<rec.t[o.d]))rec.t[o.d]=Math.round(o.time*10)/10;push()}
-window.LB={submit,rec:()=>rec,push,pull};
+const nkey=n=>Array.from(n.toLowerCase()).map(c=>/[a-z0-9]/.test(c)?c:"-"+c.charCodeAt(0).toString(16)+"-").join("");
+async function claim(n){const b=base();if(!b)return true;const k=nkey(n);try{const r=await fetch(`${b}/names/${k}.json`);if(!r.ok)return true;const v=await r.json();if(v===null){const w=await fetch(`${b}/names/${k}.json`,{method:"PUT",body:JSON.stringify(id)});return w.ok}return v===id}catch(e){return true}}
+window.LB={submit,rec:()=>rec,push,pull,claim,base,id,name:()=>name};
 /* name box */
 const pn=document.createElement("input");pn.id="pname";pn.maxLength=16;pn.value=name;pn.spellcheck=false;pn.title="Your name";document.body.appendChild(pn);
-pn.onchange=pn.oninput=()=>{const v=cleanName(pn.value);if(v){name=v;ls("snakeName",v)}};pn.onchange=()=>{pn.value=name;push()};
+pn.onchange=async()=>{const v=cleanName(pn.value);if(!v||v===name){pn.value=name;return}const ok=await claim(v);if(ok){name=v;ls("snakeName",v);ls("snakeNameOk",v.toLowerCase());pn.value=name;push()}else{pn.value="NAME TAKEN";pn.style.borderColor="#ff4a4a";setTimeout(()=>{pn.value=name;pn.style.borderColor=""},1300)}};
+(async()=>{if(!base()||ls("snakeNameOk")===name.toLowerCase())return;let n=name;for(let i=0;i<6&&!(await claim(n));i++)n=cleanName(name.slice(0,12))+(1000+Math.floor(Math.random()*9000));name=n;pn.value=n;ls("snakeName",n);ls("snakeNameOk",n.toLowerCase())})();
 pn.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")pn.blur()};pn.onkeyup=e=>e.stopPropagation();
 const up=update;update=function(dt){up(dt);const hide=state==="play";if(pn.style.display!==(hide?"none":""))pn.style.display=hide?"none":""};
 const ds=drawSnake;drawSnake=function(s,...r){ds(s,...r);if(s===S[0]&&!s.dead&&!s.cloneOf&&!(s.boss)&&mode!=="party"&&(mode==="zombies"||mode==="bot")){X.save();X.font="700 11px Arial";X.textAlign="center";X.fillStyle="#fff";X.globalAlpha=.7;X.fillText(name,s.x,s.y-30*Math.max(1,s.wide||1));X.restore()}};
@@ -3145,4 +3149,202 @@ const btn=document.createElement("button");btn.id="bLB";btn.className=$("b3").cl
 ($("bTrain")||$("bRush")||$("bResume")).insertAdjacentElement("afterend",btn);btn.onclick=()=>{wrap.classList.add("on");render()};
 })();
 </script>
+<style>
+#bOnline{border-left:3px solid #3be37a}
+#pbar{position:fixed;top:6px;left:6px;z-index:250;display:flex;gap:6px;align-items:center}
+#pbar #pname{position:static}
+#pbn{cursor:pointer;border:1px solid #666;line-height:0;height:26px}
+#pbn:hover{border-color:#fff}
+#onl,#cos,#obn{position:fixed;inset:0;z-index:310;background:#000d;display:none;align-items:center;justify-content:center;padding:10px}
+#onl.on,#cos.on,#obn.on{display:flex}
+.obx{background:#0b0b0b;border:2px solid #f4f4f4;border-left:6px solid #3be37a;max-width:760px;width:100%;max-height:94vh;overflow:auto;padding:14px 16px}
+.obx h3{margin:0;letter-spacing:.16em;font-size:18px}
+.obx .sub{font-size:11px;color:#8a8a8a;letter-spacing:.08em;margin:3px 0 8px;line-height:1.4}
+.obx .tb{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.obx .tb button{flex:1;min-width:90px}
+.obx .tb button.on{background:#3be37a;color:#000}
+.obx select,.obx input.u{width:100%;background:#111;border:1px solid #444;color:#fff;padding:6px;font:12px Arial;margin:3px 0 7px;box-sizing:border-box}
+.pls{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin:8px 0}
+.pl{border:1px solid #444;padding:6px;background:#111;font-size:12px}
+.pl.me{border-color:#3be37a}.pl.em{border-style:dashed;color:#555;text-align:center;padding:20px 6px}
+.pl b{display:block;margin-top:4px;letter-spacing:.06em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl i{display:block;font-style:normal;color:#9a9a9a;font-size:11px}
+.pl .rd{float:right;font-size:10px;color:#3be37a}
+.rr{display:flex;justify-content:space-between;align-items:center;border:1px solid #333;border-left:3px solid #3be37a;padding:6px 8px;margin:5px 0;font-size:13px}
+.rr button{width:auto;padding:4px 12px}
+.sw{display:inline-block;width:26px;height:26px;border:2px solid #333;margin:2px;cursor:pointer}.sw.on{border-color:#fff}
+.tt{display:inline-block;border:1px solid #444;padding:4px 8px;margin:2px;font-size:11px;cursor:pointer;letter-spacing:.08em}.tt.on{background:#3be37a;color:#000}.tt.lk{opacity:.4}
+#obn .cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
+#obn .cd{border:1px solid #555;padding:8px;background:#111;text-align:center}
+#obn .cd svg{width:100%;height:auto;display:block}
+#obn .cd b{display:block;font-size:15px;margin-top:6px;letter-spacing:.08em}
+#obn .cd em{display:block;font-style:normal;font-size:11px;color:#3be37a;letter-spacing:.14em;margin-bottom:4px}
+#obn .cd small{display:block;color:#aaa;font-size:11px;margin-top:2px}
+</style>
+<script>
+/* ---------- v4.3: online lobbies, banners and cosmetics ---------- */
+(()=>{
+const $=id=>document.getElementById(id),ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const COL=["#2ad4ff","#ffd24a","#ff4a6a","#7dff6a","#b46cff","#ff9a3a","#ffffff","#3be3c4","#ff6ad5","#6a6a6a"],NP=6;
+let cos={c1:COL[0],c2:COL[1],p:0,t:"ROOKIE"};try{Object.assign(cos,JSON.parse(ls("snakeCos")))}catch(e){}
+const saveCos=()=>ls("snakeCos",JSON.stringify(cos));
+let myWp=ls("snakeWp")||"Sidearm";
+const wpOpts=()=>{const g={};for(const w of WP)if(w[1]<7)(g[w[1]]=g[w[1]]||[]).push(w[0]);return`<option ${myWp==="Sidearm"?"selected":""} value="Sidearm">Sidearm (starter)</option>`+Object.keys(g).sort((a,b)=>b-a).map(r=>`<optgroup label="${RAR[r][0]}">`+g[r].map(n=>`<option ${n===myWp?"selected":""}>${esc(n)}</option>`).join("")+"</optgroup>").join("")};
+const okc=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#6a6a6a";
+function bsvg(b,w,h){const c1=okc(b&&b[0]),c2=okc(b&&b[1]),p=(+(b&&b[2])|0)%NP;let s=`<svg viewBox="0 0 120 48" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="48" fill="${c1}"/>`;
+ if(p===0)s+=`<rect y="38" width="120" height="10" fill="${c2}"/>`;
+ else if(p===1)for(let i=0;i<5;i++)s+=`<polygon points="${i*28-10},48 ${i*28+4},48 ${i*28+30},0 ${i*28+16},0" fill="${c2}"/>`;
+ else if(p===2)for(let i=0;i<4;i++)s+=`<polygon points="${i*30},0 ${i*30+14},0 ${i*30+34},24 ${i*30+14},48 ${i*30},48 ${i*30+20},24" fill="${c2}"/>`;
+ else if(p===3)for(let i=0;i<5;i++)for(let j=0;j<2;j++)s+=`<circle cx="${14+i*24}" cy="${14+j*20}" r="6" fill="${c2}"/>`;
+ else if(p===4)s+=`<rect x="60" width="60" height="48" fill="${c2}"/>`;
+ else s+=`<circle cx="96" cy="24" r="40" fill="none" stroke="${c2}" stroke-width="5"/><circle cx="96" cy="24" r="24" fill="none" stroke="${c2}" stroke-width="5"/><circle cx="96" cy="24" r="8" fill="${c2}"/>`;
+ return s+"</svg>"}
+const bestT=r=>{const a=(r.t||[]).filter(x=>x>0);return a.length?Math.min(...a):0};
+const TITLES=[["ROOKIE",()=>1,"Default"],["SURVIVOR",r=>r.w>=25,"Reach wave 25"],["VETERAN",r=>r.w>=50,"Reach wave 50"],["UNSTOPPABLE",r=>r.w>=75,"Reach wave 75"],["CENTURION",r=>bestT(r)>0,"Clear wave 100"],["SHARPSHOOTER",r=>r.l>=10,"Reach level 10"],["WARLORD",r=>r.l>=25,"Reach level 25"],["LEGEND",r=>r.l>=50,"Reach level 50"],["SPEEDRUNNER",r=>{const t=bestT(r);return t>0&&t<1200},"Clear wave 100 under 20:00"]];
+const fmt=t=>{t=Math.round(t);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+/* home banner next to the name */
+const pn=$("pname"),bar=document.createElement("div");bar.id="pbar";const pbn=document.createElement("div");pbn.id="pbn";pbn.title="Edit banner and title";
+document.body.appendChild(bar);bar.appendChild(pbn);bar.appendChild(pn);
+const drawHome=()=>{pbn.innerHTML=bsvg([cos.c1,cos.c2,cos.p],52,26)};drawHome();
+const upd=update;update=function(dt){upd(dt);const h=state==="play"?"none":"";if(bar.style.display!==h)bar.style.display=h};
+/* cosmetics editor */
+const cw=document.createElement("div");cw.id="cos";document.body.appendChild(cw);
+function renderCos(){const r=LB.rec();cw.innerHTML=`<div class="obx"><h3>BANNER AND TITLE</h3><div class="sub">This is what other players see before a match.</div><div style="max-width:300px;margin:8px auto;text-align:center">${bsvg([cos.c1,cos.c2,cos.p],300,120)}<div style="letter-spacing:.2em;margin-top:6px">${esc(LB.name())}</div><div style="color:#3be37a;letter-spacing:.2em;font-size:12px">${esc(cos.t)}</div></div>
+ <div class="sub">MAIN COLOR</div>${COL.map(c=>`<span class="sw ${cos.c1===c?"on":""}" data-a="c1" data-v="${c}" style="background:${c}"></span>`).join("")}
+ <div class="sub">SECOND COLOR</div>${COL.map(c=>`<span class="sw ${cos.c2===c?"on":""}" data-a="c2" data-v="${c}" style="background:${c}"></span>`).join("")}
+ <div class="sub">PATTERN</div>${[...Array(NP).keys()].map(i=>`<span class="sw ${cos.p===i?"on":""}" data-a="p" data-v="${i}" style="width:54px;height:24px;line-height:0">${bsvg([cos.c1,cos.c2,i],50,20)}</span>`).join("")}
+ <div class="sub">TITLE (unlock more by playing Zombies)</div>${TITLES.map(t=>{const ok=t[1](r);return `<span class="tt ${cos.t===t[0]?"on":""} ${ok?"":"lk"}" data-t="${t[0]}" title="${esc(t[2])}">${t[0]}${ok?"":" - "+esc(t[2])}</span>`}).join("")}
+ <div class="btns" style="margin-top:10px"><button class="qb" id="cosX">DONE</button></div></div>`;
+ cw.querySelectorAll("[data-a]").forEach(e=>e.onclick=()=>{cos[e.dataset.a]=e.dataset.a==="p"?+e.dataset.v:e.dataset.v;saveCos();drawHome();renderCos()});
+ cw.querySelectorAll("[data-t]").forEach(e=>e.onclick=()=>{const t=TITLES.find(x=>x[0]===e.dataset.t);if(t[1](LB.rec())){cos.t=t[0];saveCos();renderCos()}});
+ $("cosX").onclick=()=>cw.classList.remove("on")}
+pbn.onclick=()=>{renderCos();cw.classList.add("on")};
+/* online */
+const MODES=["1v1 Duel","Free for All","Zombies Co-op","Custom Match"];
+const U=p=>`${LB.base()}/${p}.json`,get=async p=>{const r=await fetch(U(p));if(!r.ok)throw 0;return r.json()},put=(p,v)=>fetch(U(p),{method:"PUT",body:JSON.stringify(v)}),del=p=>fetch(U(p),{method:"DELETE"});
+const id=LB.id;let off=0;const now=()=>Date.now()+off;
+async function sync(){try{await put("time/"+id,{".sv":"timestamp"});off=(await get("time/"+id))-Date.now()}catch(e){}}
+async function H(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return"x"+h}}
+let view="qm",room=null,ready=false,msg="",tm=null,q=null,rl=[],F={n:"",pw:"",jc:"",jp:"",pub:"1",mode:MODES[0]};
+const ow=document.createElement("div");ow.id="onl";document.body.appendChild(ow);
+const me=()=>{const r=LB.rec();return{n:LB.name(),l:r.l||1,w:r.w||0,t:bestT(r),bn:[cos.c1,cos.c2,cos.p],ti:cos.t,wp:myWp,r:ready?1:0,u:{".sv":"timestamp"}}};
+const fresh=p=>p&&p.u&&now()-p.u<12000;
+const plist=r=>Object.entries((r&&r.p)||{}).map(([k,v])=>({...v,id:k})).filter(fresh);
+function stop(){clearInterval(tm);tm=null}
+async function leave(note){stop();if(q){del("queue/"+id);q=null}if(room){const c=room.code,h=room.host;room=null;ready=false;try{await del(`rooms/${c}/p/${id}`);if(h)await del("rooms/"+c)}catch(e){}}msg=note||"";view="qm";render()}
+const code5=()=>Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+async function enter(code,host){room={code,host,seen:0};ready=!!host&&false;await put(`rooms/${code}/p/${id}`,me());view="room";stop();tm=setInterval(poll,2000);poll()}
+async function create(name,mode,pub,pw){let c=code5();for(let i=0;i<5&&await get("rooms/"+c).catch(()=>null);i++)c=code5();
+ await put("rooms/"+c,{c,h:id,name:name||LB.name()+"'s room",pub:pub?1:0,pw:pw?await H(c+pw):"",mode,st:"lobby"});await enter(c,true)}
+async function join(code,pw){code=(code||"").trim().toUpperCase();if(!code){msg="Enter a room code";return render()}
+ let r;try{r=await get("rooms/"+code)}catch(e){msg="Could not reach the server";return render()}
+ if(!r){msg="Room not found";return render()}
+ if(r.pw&&await H(code+(pw||""))!==r.pw){msg="Wrong password";return render()}
+ if(plist(r).length>=12&&!plist(r).some(p=>p.id===id)){msg="Room is full";return render()}
+ msg="";await enter(code,r.h===id)}
+async function poll(){if(!room)return;const code=room.code;put(`rooms/${code}/p/${id}`,me());let r;try{r=await get("rooms/"+code)}catch(e){return}
+ if(!room)return;if(!r)return leave("The room was closed");const ps=plist(r);
+ if(r.h!==id&&!ps.some(p=>p.id===r.h))return leave("The host left");
+ room.r=r;room.ps=ps;if(r.st==="banner"&&r.go&&r.go!==room.seen){room.seen=r.go;banner(ps);ready=false;if(room.host)setTimeout(()=>put(`rooms/${code}/st`,"lobby"),7000);if((r.mode==="1v1 Duel"||r.mode==="Zombies Co-op")&&ps.length===2){const hr=ps.find(p=>p.id===r.h),gr=ps.find(p=>p.id!==r.h),isH=room.host;setTimeout(()=>{stop();$("obn").classList.remove("on");ow.classList.remove("on");window.ONLM_start&&ONLM_start({code,host:isH,zc:r.mode==="Zombies Co-op",wp:[hr.wp||"Sidearm",gr.wp||"Sidearm"],names:[hr.n,gr.n]})},6200)}}
+ if(room.host&&r.quick&&r.st==="lobby"&&ps.length>=2&&ps.every(p=>p.r))start();
+ if(view==="room")renderRoom()}
+async function start(){const c=room.code;await put(`rooms/${c}/go`,{".sv":"timestamp"});await put(`rooms/${c}/st`,"banner")}
+function banner(ps){const duel=room.r&&room.r.mode==="1v1 Duel"&&ps.length===2;const w=$("obn");w.innerHTML=`<div class="obx" style="border-left-color:#ffd24a"><h3>MATCH STARTING</h3><div class="sub">${esc(room.r&&room.r.mode)} - ${ps.length} players</div><div class="cs">${ps.map(p=>`<div class="cd"><em>${esc(p.ti||"ROOKIE")}</em>${bsvg(p.bn,190,76)}<b>${esc(p.n)}</b><small>LEVEL ${esc(p.l)}</small><small>BEST WAVE ${esc(p.w||"-")}</small><small>BEST TIME ${p.t?fmt(p.t):"-"}</small></div>`).join("")}</div><div class="sub">${duel?"The duel starts in a few seconds.":"Live matches for this mode are not in yet."}</div><div class="btns"><button class="qb" id="obnX">CLOSE</button></div></div>`;w.classList.add("on");$("obnX").onclick=()=>w.classList.remove("on")}
+const obn=document.createElement("div");obn.id="obn";document.body.appendChild(obn);
+/* queue */
+async function findMatch(){msg="";q={t:0};await sync();stop();put("queue/"+id+"/n",LB.name());const tick=async()=>{if(!q)return;put("queue/"+id+"/u",{".sv":"timestamp"});let all;try{all=await get("queue")}catch(e){return}all=all||{};
+  const mine=all[id];if(mine&&mine.m){stop();q=null;del("queue/"+id);await enter(mine.m,false);return}
+  const l=Object.entries(all).map(([k,v])=>({...v,id:k})).filter(fresh).sort((a,b)=>a.u-b.u||(a.id<b.id?-1:1)),i=l.findIndex(x=>x.id===id);q.n=l.length;
+  if(i>=0&&i%2===0&&l[i+1]){const c="Q"+id.slice(0,4).toUpperCase();stop();q=null;await put("rooms/"+c,{c,h:id,name:"Quickmatch",pub:0,pw:"",mode:"1v1 Duel",st:"lobby",quick:1});await put(`queue/${l[i+1].id}/m`,c);del("queue/"+id);await enter(c,true);return}
+  if(view==="qm")render()};tm=setInterval(tick,2000);tick();render()}
+/* views */
+async function loadRooms(){try{const all=await get("rooms")||{};rl=[];for(const[c,r]of Object.entries(all)){const ps=plist(r);if(!ps.length){del("rooms/"+c);continue}if(r.pub&&!r.quick)rl.push({c,r,n:ps.length})}}catch(e){rl=null}if(view==="join")render()}
+function head(){return`<h3>ONLINE</h3><div class="sub">${esc(msg)||"Play with other people. Quickmatch finds you a 1v1, or make and join rooms of up to 12."}</div>`}
+function tabs(){return`<div class="tb">${[["qm","QUICKMATCH"],["create","CREATE ROOM"],["join","JOIN ROOM"]].map(t=>`<button class="qb ${view===t[0]?"on":""}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`}
+function render(){if(!LB.base()){ow.innerHTML=`<div class="obx">${head()}<div class="sub">Online is not set up for this copy of the game.</div><div class="btns"><button class="qb" id="oX">CLOSE</button></div></div>`;$("oX").onclick=()=>ow.classList.remove("on");return}
+ if(view==="room")return renderRoom();
+ let h=`<div class="obx">${head()}${tabs()}`;
+ if(view==="qm")h+=q?`<div class="sub" style="font-size:13px;color:#fff">SEARCHING... ${q.n||1} in queue</div><div class="btns"><button class="qb" id="oQ">CANCEL</button></div>`:`<div class="sub">You and one other player are put in a normal 1v1 room. Ready up when you both join.</div><div class="btns"><button class="qb" id="oQ">FIND MATCH</button></div>`;
+ else if(view==="create")h+=`<label>ROOM NAME</label><input class="u" id="oN" maxlength="24" value="${esc(F.n)}" placeholder="${esc(LB.name())}'s room"><label>MODE</label><select id="oM">${MODES.map(m=>`<option ${m===F.mode?"selected":""}>${m}</option>`).join("")}</select><label>VISIBILITY</label><select id="oV"><option value="1" ${F.pub==="1"?"selected":""}>Public - shown in the room list</option><option value="0" ${F.pub==="0"?"selected":""}>Private - password and code only</option></select><div id="oPw" style="display:${F.pub==="0"?"":"none"}"><label>PASSWORD</label><input class="u" id="oP" maxlength="24" value="${esc(F.pw)}"></div><div class="btns"><button class="qb" id="oC">CREATE</button></div>`;
+ else h+=`<label>PRIVATE ROOM</label><input class="u" id="oCode" maxlength="6" value="${esc(F.jc)}" placeholder="ROOM CODE" style="text-transform:uppercase"><input class="u" id="oJP" maxlength="24" value="${esc(F.jp)}" placeholder="PASSWORD (if the room has one)"><div class="btns"><button class="qb" id="oJ">JOIN WITH CODE</button></div><label style="margin-top:10px;display:block">PUBLIC ROOMS</label>${rl===null?'<div class="sub">Could not load rooms</div>':rl.length?rl.map(x=>`<div class="rr"><span>${esc(x.r.name)} <i style="color:#888;font-style:normal">${esc(x.r.mode)} - ${x.n}/12</i></span><button class="qb" data-j="${esc(x.c)}">JOIN</button></div>`).join(""):'<div class="sub">No public rooms right now. Make one in CREATE ROOM.</div>'}`;
+ h+=`<div class="btns" style="margin-top:12px"><button class="qb" id="oX">CLOSE</button></div></div>`;ow.innerHTML=h;
+ ow.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{if(q&&b.dataset.v!=="qm"){q=null;stop();del("queue/"+id)}view=b.dataset.v;msg="";if(view==="join")loadRooms();render()});
+ $("oX").onclick=()=>{if(q){q=null;stop();del("queue/"+id)}ow.classList.remove("on")};
+ const oQ=$("oQ");if(oQ)oQ.onclick=()=>{if(q){q=null;stop();del("queue/"+id);render()}else findMatch()};
+ const oV=$("oV");if(oV)oV.onchange=()=>$("oPw").style.display=oV.value==="0"?"":"none";
+ const oC=$("oC");if(oC)oC.onclick=async()=>{await sync();const pub=oV.value==="1",pw=$("oP").value.trim();if(!pub&&!pw){msg="Private rooms need a password";return render()}await create($("oN").value.trim(),$("oM").value,pub,pub?"":pw)};
+ const oJ=$("oJ");if(oJ)oJ.onclick=async()=>{await sync();join($("oCode").value,$("oJP").value)};
+ ow.querySelectorAll("[data-j]").forEach(b=>b.onclick=async()=>{await sync();join(b.dataset.j,"")});
+ ow.querySelectorAll("input,select").forEach(i=>{i.onkeydown=e=>e.stopPropagation();i.onkeyup=e=>e.stopPropagation();i.oninput=i.onchange=()=>{const k={oN:"n",oP:"pw",oCode:"jc",oJP:"jp",oV:"pub",oM:"mode"}[i.id];if(k)F[k]=i.value;if(i.id==="oV")$("oPw").style.display=i.value==="0"?"":"none"}})}
+function renderRoom(){const r=(room&&room.r)||{},ps=(room&&room.ps)||[];if(!room)return;
+ const slots=[...ps,...Array(Math.max(0,12-ps.length)).fill(null)];const others=ps.filter(p=>p.id!==r.h),can=ps.length>=2&&others.every(p=>p.r);
+ ow.innerHTML=`<div class="obx"><h3>${esc(r.name||"ROOM")}</h3><div class="sub">CODE <b style="color:#fff;letter-spacing:.2em">${esc(room.code)}</b> - ${r.pub?"PUBLIC":"PRIVATE"} - ${ps.length}/12 PLAYERS${r.quick?" - QUICKMATCH":""}</div>
+ ${room.host&&!r.quick?`<label>MODE</label><select id="rM">${MODES.map(m=>`<option ${m===r.mode?"selected":""}>${m}</option>`).join("")}</select>`:`<div class="sub">MODE: ${esc(r.mode)}</div>`}
+ <label>MY STARTING WEAPON (used in 1v1 Duel)</label><select id="rW">${wpOpts()}</select><div class="pls">${slots.map(p=>p?`<div class="pl ${p.id===id?"me":""}"><span class="rd">${p.id===r.h?"HOST":p.r?"READY":""}</span>${bsvg(p.bn,150,60)}<b>${esc(p.n)}</b><i>${esc(p.ti||"ROOKIE")}</i><i>LV ${esc(p.l)} - WAVE ${esc(p.w||"-")} - ${p.t?fmt(p.t):"-"}</i></div>`:`<div class="pl em">OPEN</div>`).join("")}</div>
+ <div class="btns"><button class="qb" id="rR" style="${ready?"background:#3be37a;color:#000":""}">${ready?"READY (click to cancel)":"READY UP"}</button>${room.host&&!r.quick?`<button class="qb" id="rS" ${can?"":"disabled"}>START (${can?"everyone ready":"waiting for players"})</button>`:""}<button class="qb" id="rL">LEAVE</button></div></div>`;
+ $("rR").onclick=()=>{ready=!ready;put(`rooms/${room.code}/p/${id}`,me());renderRoom()};$("rL").onclick=()=>leave();const rs=$("rS");if(rs)rs.onclick=start;const rM=$("rM");if(rM)rM.onchange=()=>put(`rooms/${room.code}/mode`,rM.value);const rW=$("rW");rW.onchange=()=>{myWp=rW.value;ls("snakeWp",myWp);put(`rooms/${room.code}/p/${id}`,me())};rW.onkeydown=e=>e.stopPropagation()}
+const btn=document.createElement("button");btn.id="bOnline";btn.className=$("b3").className;btn.innerHTML="<b>ONLINE</b><small>Quickmatch, public and private rooms</small>";
+($("bLB")||$("bTrain")).insertAdjacentElement("afterend",btn);btn.onclick=async()=>{ow.classList.add("on");msg="";if(!room)view="qm";render();await sync()};
+window.ONL={leave,get room(){return room}};
+})();
+</script>
+<style>
+#onm{position:fixed;left:0;right:0;top:46px;z-index:260;text-align:center;pointer-events:none;font:700 15px Arial;letter-spacing:.14em;color:#fff;text-shadow:0 0 4px #000}
+#onm button{pointer-events:auto;margin-top:8px;padding:8px 22px;background:#111;border:2px solid #fff;color:#fff;font:700 13px Arial;letter-spacing:.14em;cursor:pointer}
+</style>
+<script>
+/* ---------- v4.4: live online 1v1 duel (host runs the match, guest sends input) ---------- */
+(()=>{
+const $=id=>document.getElementById(id);
+const U=p=>`${LB.base()}/${p}.json`,put=(p,v)=>fetch(U(p),{method:"PUT",body:JSON.stringify(v)}),del=p=>fetch(U(p),{method:"DELETE"});
+function listen(path,cb){let es=null,tm=null;if(window.EventSource){es=new EventSource(U(path));es.addEventListener("put",e=>{try{const d=JSON.parse(e.data);if(d&&d.path==="/"&&d.data!=null)cb(d.data)}catch(_){}})}
+ else{let last="";tm=setInterval(async()=>{try{const t=await (await fetch(U(path))).text();if(t!==last&&t!=="null"){last=t;cb(JSON.parse(t))}}catch(_){}},90)}
+ return()=>{if(es)es.close();if(tm)clearInterval(tm)}}
+let M=null;const DK={blk:"@b",l:"@l",r:"@r",u:"@u",d:"@d",al:"@a",ar:"@c",f:"@f"};
+const ov=document.createElement("div");ov.id="onm";document.body.appendChild(ov);
+const say=(t,leave)=>{ov.innerHTML=t?`<div>${t}</div>`+(leave?'<button id="onmX">LEAVE</button>':""):"";if(leave)$("onmX").onclick=()=>location.reload()};
+window.ONLM_start=o=>{M={...o,role:o.host?"host":"guest",inp:null,inT:0,snapT:0,seq:0,pend:false,aim:0,gT:0,got:0,live:false,on:false,sn:null};window.ONLM=M;M.role==="host"?hostBegin():guestBegin()};
+const names=()=>M.wp;
+function applyW(){if(!M||!M.wp)return;[0,1].forEach(i=>{const s=S[i],w=WP.find(x=>x[0]===M.wp[i])||STARTER;s.weapons=[w];s.weaponCds=[0];s.ammoByWeapon=[ammoMax(s,w)];s.weaponIndex=0;syncWeapon(s)})}
+const nr=newRound;newRound=function(){nr.apply(this,arguments);if(M&&M.role==="host"&&M.on)applyW()};
+/* host */
+function hostBegin(){del("match/"+M.code);pendingMode=M.zc?"zombies":"pvp";COOP=!!M.zc;start(pendingMode);setTimeout(()=>{$("launchFight").click();setTimeout(()=>{M.on=true;if(!M.zc)applyW();S[1].k=DK;
+ put(`match/${M.code}/init`,{zc:M.zc?1:0,map:map,ww:WW,wh:WH,wp:M.wp,n:M.names}).then(()=>{M.unl=listen(`match/${M.code}/in`,d=>{M.inp=d;M.inT=performance.now()})})},300)},80)}
+const hPad=()=>{const d=M.inp,ok=d&&performance.now()-M.inT<1500;return ok?{lx:d.lx,ly:d.ly,rx:d.rx,ry:d.ry,fire:!!d.f,blk:!!d.b,spr:!!d.s,touch:true}:{lx:0,ly:0,rx:0,ry:0,fire:false,blk:false,spr:false,touch:true}};
+function snap(){const P=s=>{const t=s.trail||[],pts=[];for(let i=0;i<t.length&&pts.length<100;i+=3)pts.push(Math.round(t[i].x),Math.round(t[i].y));return[Math.round(s.x),Math.round(s.y),+s.a.toFixed(2),+s.aim.toFixed(2),Math.round(s.hp),Math.round(s.maxHp),s.dead?1:0,Math.floor(s.ammoByWeapon[0]||0),+(s.wide||1).toFixed(2),s.blockT>0?1:0,s.weapons.map(w=>w[0]).join("|"),pts,s.ammoByWeapon.map(x=>Math.floor(x||0))]};
+ const X1=M.zc?zx():{};return{...X1,q:++M.seq,st:state,c:Math.max(0,Math.ceil(countdownT)),sc:[S[0].score,S[1].score],s:[P(S[0]),P(S[1])],p:proj.slice(0,140).map(q=>[Math.round(q.x),Math.round(q.y),Math.round(q.vx),Math.round(q.vy),+(q.r||4).toFixed(1),q.col||"#fff"])}}
+function zx(){const al=S.filter(s=>!s.dead),dd=z=>Math.min(...S.map(s=>Math.hypot(s.x-z.x,s.y-z.y)));
+ const zs=Z.filter(z=>!z.dead).map(z=>[z,ZT[z.type].boss?-1:dd(z)]).sort((a,b)=>a[1]-b[1]).slice(0,110).map(([z])=>{const t=z.trail||[],p=[],n=Math.min(t.length,Math.ceil(z.len)+1);for(let i=0;i<n&&p.length<24;i+=2)p.push(Math.round(t[i].x),Math.round(t[i].y));return[z.type,Math.round(z.x),Math.round(z.y),+z.a.toFixed(2),Math.round(z.hp),Math.round(z.maxHp),z.flash>0?1:0,p]});
+ return{w:wave,z:zs,nz:Z.filter(z=>!z.dead).length,cr:crates.map(c=>[Math.round(c.x),Math.round(c.y)]),ac:ammoCrates.map(c=>[Math.round(c.x),Math.round(c.y)]),mz:medZones.map(m=>[Math.round(m.x),Math.round(m.y),m.r,+(m.t/m.max).toFixed(2)])}}
+function zauto(){if(state!=="choice"||!pickup)return;const own=pickup.kind==="perk"?pickup.data[0].owner:pickup.data.owner;if(own!==1)return;if(document.querySelector("#pickupOverlay .pickupbox.rolling"))return;
+ const p=pickup;if(p.selected==null){if(p.kind==="perk")p.selected=Math.floor(Math.random()*p.data.length);else if(p.kind==="starter")p.selected=p.options&&p.options.length?0:-1;else p.selected=S[1].weapons.length<SL(S[1])?null:0}continuePickup()}
+/* guest */
+function guestBegin(){M.live=true;pendingMode=M.zc?"zombies":"pvp";COOP=!!M.zc;start(pendingMode);setTimeout(()=>{$("launchFight").click();say("CONNECTING...");
+ let tries=0;const gi=setInterval(async()=>{tries++;try{const r=await fetch(U(`match/${M.code}/init`));const d=await r.json();if(d){clearInterval(gi);map=d.map;WW=d.ww;WH=d.wh;M.wp=d.wp;M.names=d.n;M.on=true;M.gT=performance.now();say("");
+  M.ul=listen(`match/${M.code}/st`,sn=>{M.sn=sn;M.got=performance.now();apply(sn)})}}catch(_){}if(tries>60){clearInterval(gi);say("COULD NOT CONNECT TO THE HOST",true)}},400)},80)}
+function apply(sn){const set=(s,a)=>{s.tx=a[0];s.ty=a[1];if(s.x===undefined||Math.hypot(s.x-a[0],s.y-a[1])>200){s.x=a[0];s.y=a[1]}s.a=a[2];s.aim=a[3];s.hp=a[4];s.maxHp=a[5];s.dead=!!a[6];s.ammoByWeapon=[a[7]];s.wide=a[8];s.blockT=a[9]?.3:0;if(a[10]&&s.weapons.map(w=>w[0]).join("|")!==a[10]){s.weapons=a[10].split("|").map(n=>WP.find(w=>w[0]===n)||STARTER);s.weaponCds=s.weapons.map(()=>0);s.weaponIndex=0}if(a[12])s.ammoByWeapon=a[12];
+  const pts=a[11],t=[];for(let i=0;i<pts.length;i+=2)t.push({x:pts[i],y:pts[i+1]});s.trail=t};
+ set(S[0],sn.s[1]);set(S[1],sn.s[0]);if(sn.sc){S[0].score=sn.sc[1];S[1].score=sn.sc[0]}state=sn.st==="choice"||sn.st==="shop"?"play":sn.st;countdownT=sn.c;
+ if(M.zc&&sn.z){wave=sn.w;M.nz=sn.nz;const old=M.zp||[];M.zp=sn.z.map((a,i)=>{let z=old[i];if(!z||z.type!==a[0]){z=mkZ(a[0],a[1],a[2]);z.spawnT=0;z.x=a[1];z.y=a[2]}z.tx=a[1];z.ty=a[2];z.a=a[3];z.hp=a[4];z.maxHp=a[5];z.flash=a[6]?.1:0;const t=[];for(let k=0;k<a[7].length;k+=2)t.push({x:a[7][k],y:a[7][k+1]});z.trail=t.length>1?t:z.trail;z.len=Math.max(z.len,t.length);return z});Z.length=0;for(const z of M.zp)Z.push(z);
+  crates.length=0;for(const c of sn.cr)crates.push({x:c[0],y:c[1],own:-1});ammoCrates.length=0;for(const c of sn.ac)ammoCrates.push({x:c[0],y:c[1],own:-1});medZones.length=0;for(const m of sn.mz)medZones.push({x:m[0],y:m[1],r:m[2],t:m[3]*15,max:15,pulse:0,own:-1})}
+ proj.length=0;for(const p of sn.p)proj.push({x:p[0],y:p[1],vx:p[2],vy:p[3],r:p[4],col:p[5],o:null,d:0,style:0,life:1,age:0,tr:[],hit:new Set()});
+ if(M.zc){if(sn.st==="over")say("GAME OVER - WAVE "+sn.w,true)}else if(sn.st==="matchover")say(sn.sc[1]>sn.sc[0]?"VICTORY":"DEFEAT",true)}
+function gInput(dt){const k=keys,g=PAD[0];let lx=(k[K1.r]?1:0)-(k[K1.l]?1:0),ly=(k[K1.d]?1:0)-(k[K1.u]?1:0),f=!!k[K1.f],b=!!k[K1.blk],s=!!k.shift;
+ if(k[K1.al])M.aim-=3.8*dt;if(k[K1.ar])M.aim+=3.8*dt;
+ if(g){if(Math.hypot(g.lx,g.ly)>.25){lx=g.lx;ly=g.ly}if(Math.hypot(g.rx,g.ry)>.35)M.aim=Math.atan2(g.ry,g.rx);f=f||g.fire;b=b||g.blk;s=s||g.spr}
+ return{lx:+lx.toFixed(2),ly:+ly.toFixed(2),rx:+Math.cos(M.aim).toFixed(3),ry:+Math.sin(M.aim).toFixed(3),f:f?1:0,b:b?1:0,s:s?1:0}}
+const up=update;update=function(dt){
+ if(M&&M.role==="guest"&&M.live){T+=dt;if(!M.on)return;
+  const a=Math.min(1,dt*16);for(const s of S)if(s.tx!==undefined){s.x+=(s.tx-s.x)*a;s.y+=(s.ty-s.y)*a}if(M.zc)for(const z of Z)if(z.tx!==undefined){z.x+=(z.tx-z.x)*a;z.y+=(z.ty-z.y)*a}
+  M.inT+=dt;if(M.inT>=.04&&!M.pend){M.inT=0;M.pend=true;put(`match/${M.code}/in`,gInput(.04)).finally(()=>M.pend=false)}
+  else if(M.inT>=.04)gInput(dt);
+  if(M.got&&performance.now()-M.got>6000&&state!=="matchover")say("CONNECTION LOST",true);else if(M.got&&performance.now()-M.got<6000&&state!=="matchover")say("");
+  for(const p of proj){p.x+=p.vx*dt;p.y+=p.vy*dt}return}
+ if(M&&M.role==="host"&&M.on){S[1].k=DK;PAD[1]=hPad();if(!M.zc)crT=fdT=ammoT=medT=1e9;else zauto()}
+ up(dt);
+ if(M&&M.role==="host"&&M.on){M.snapT+=dt;if(M.snapT>=.07&&!M.pend){M.snapT=0;M.pend=true;put(`match/${M.code}/st`,snap()).finally(()=>M.pend=false)}if(state==="menu"){M.on=false;if(M.unl)M.unl();del("match/"+M.code)}}};
+})();
+</script>
+<script>setInterval(()=>{try{const b=document.getElementById("pbar");if(b)b.style.display=(typeof state!=="undefined"&&state!=="menu")?"none":"flex"}catch(e){}},300)</script>
 </body></html>
