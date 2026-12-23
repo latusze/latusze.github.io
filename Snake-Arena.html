@@ -1669,8 +1669,9 @@ let at=0;function tickAch(dt){if((at+=dt)<.5||state!=="play")return;at=0;
   for(const s of S){if(s.bot||s.dead)continue;for(const[id,n]of[["s_stripe",15],["lv10",20],["h_halo",30],["lv25",40],["s_lava",75],["h_void",200],["t_comet",300],["h_sun",500]])if(s.level>=n)unlock(id);if(s.weapons?.some(w=>w&&w[1]===7))unlock("god")}}
 const panel=document.createElement("details");panel.id="achPanel";panel.innerHTML='<summary class="qb"></summary><div></div>';(q("menu").querySelector("#b3")?.parentElement||q("menu")).after(panel);
 const KINDS=[["hat","HATS","No hat"],["color","COLORS","Default"],["trail","TRAILS","No trail"],["skin","SNAKE","Plain"]],tab=["hat","hat"];
-const has=(k,v)=>ACH.some(a=>a[3]===k&&a[4]===v&&got[a[0]]);
+const has=(k,v)=>!!v&&((window.COSX&&COSX.free)||ACH.some(a=>a[3]===k&&a[4]===v&&got[a[0]]));
 const apply=()=>S.forEach((s,i)=>{const t=style[i]||{};s.col=has("color",t.color)?t.color:BASE[i];for(const[k,p]of[["trail","trailStyle"],["skin","skin"],["hat","hat"]])s[p]=has(k,t[k])?t[k]:null});
+window.COSX={free:false,own:()=>style[0]||{},use:(a,b)=>{style=[a||{},b||{}];apply()},restore:()=>{COSX.free=false;style=load("snakeStyle",[{},{}]);apply()}};
 function trailFx(c,pts,k,col){if(!k)return;c.save();c.strokeStyle=c.fillStyle=col;c.lineWidth=2;const N=performance.now()/1000;
  if(k==="rainbow"){c.lineCap="round";for(let i=1;i<pts.length;i++){c.strokeStyle=`hsl(${i*18-N*220},100%,60%)`;c.lineWidth=Math.max(2,18*(1-i/pts.length));c.beginPath();c.moveTo(pts[i-1].x,pts[i-1].y);c.lineTo(pts[i].x,pts[i].y);c.stroke()}return c.restore()}
  if(k==="comet"){c.shadowColor="#8ef";c.shadowBlur=18;pts.forEach((p,i)=>{const f=1-i/pts.length;c.globalAlpha=f;c.fillStyle=`hsl(${190+i*3},100%,${50+40*f}%)`;c.beginPath();c.arc(p.x+Math.sin(i*5+N*9)*i*.4,p.y+Math.cos(i*3+N*7)*i*.4,11*f+1,0,TAU);c.fill()});return c.restore()}
@@ -3228,7 +3229,7 @@ async function sync(){try{await put("time/"+id,{".sv":"timestamp"});off=(await g
 async function H(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return"x"+h}}
 let view="qm",room=null,ready=false,msg="",tm=null,q=null,rl=[],F={n:"",pw:"",jc:"",jp:"",pub:"1",mode:MODES[0]};
 const ow=document.createElement("div");ow.id="onl";document.body.appendChild(ow);
-const me=()=>{const r=LB.rec();return{n:LB.name(),l:r.l||1,w:r.w||0,t:bestT(r),bn:[cos.c1,cos.c2,cos.p],ti:cos.t,wp:myWp,r:ready?1:0,u:{".sv":"timestamp"}}};
+const me=()=>{const r=LB.rec();return{n:LB.name(),l:r.l||1,w:r.w||0,t:bestT(r),bn:[cos.c1,cos.c2,cos.p],ti:cos.t,wp:myWp,cs:window.COSX?COSX.own():{},r:ready?1:0,u:{".sv":"timestamp"}}};
 const fresh=p=>p&&p.u&&now()-p.u<12000;
 const plist=r=>Object.entries((r&&r.p)||{}).map(([k,v])=>({...v,id:k})).filter(fresh);
 function stop(){clearInterval(tm);tm=null}
@@ -3246,7 +3247,7 @@ async function join(code,pw){code=(code||"").trim().toUpperCase();if(!code){msg=
 async function poll(){if(!room)return;const code=room.code;put(`rooms/${code}/p/${id}`,me());let r;try{r=await get("rooms/"+code)}catch(e){return}
  if(!room)return;if(!r)return leave("The room was closed");const ps=plist(r);
  if(r.h!==id&&!ps.some(p=>p.id===r.h))return leave("The host left");
- room.r=r;room.ps=ps;if(r.st==="banner"&&r.go&&r.go!==room.seen){room.seen=r.go;banner(ps);ready=false;if(room.host)setTimeout(()=>put(`rooms/${code}/st`,"lobby"),7000);if((r.mode==="1v1 Duel"||r.mode==="Zombies Co-op")&&ps.length===2){const hr=ps.find(p=>p.id===r.h),gr=ps.find(p=>p.id!==r.h),isH=room.host;setTimeout(()=>{stop();$("obn").classList.remove("on");ow.classList.remove("on");window.ONLM_start&&ONLM_start({code,host:isH,zc:r.mode==="Zombies Co-op",wp:[hr.wp||"Sidearm",gr.wp||"Sidearm"],names:[hr.n,gr.n]})},6200)}}
+ room.r=r;room.ps=ps;if(r.st==="banner"&&r.go&&r.go!==room.seen){room.seen=r.go;banner(ps);ready=false;if(room.host)setTimeout(()=>put(`rooms/${code}/st`,"lobby"),7000);if((r.mode==="1v1 Duel"||r.mode==="Zombies Co-op")&&ps.length===2){const hr=ps.find(p=>p.id===r.h),gr=ps.find(p=>p.id!==r.h),isH=room.host;setTimeout(()=>{stop();$("obn").classList.remove("on");ow.classList.remove("on");window.ONLM_start&&ONLM_start({code,host:isH,cs:isH?[hr.cs,gr.cs]:[gr.cs,hr.cs],zc:r.mode==="Zombies Co-op",wp:[hr.wp||"Sidearm",gr.wp||"Sidearm"],names:[hr.n,gr.n]})},6200)}}
  if(room.host&&r.quick&&r.st==="lobby"&&ps.length>=2&&ps.every(p=>p.r))start();
  if(view==="room")renderRoom()}
 async function start(){const c=room.code;await put(`rooms/${c}/go`,{".sv":"timestamp"});await put(`rooms/${c}/st`,"banner")}
@@ -3281,9 +3282,9 @@ function renderRoom(){const r=(room&&room.r)||{},ps=(room&&room.ps)||[];if(!room
  const slots=[...ps,...Array(Math.max(0,12-ps.length)).fill(null)];const others=ps.filter(p=>p.id!==r.h),can=ps.length>=2&&others.every(p=>p.r);
  ow.innerHTML=`<div class="obx"><h3>${esc(r.name||"ROOM")}</h3><div class="sub">CODE <b style="color:#fff;letter-spacing:.2em">${esc(room.code)}</b> - ${r.pub?"PUBLIC":"PRIVATE"} - ${ps.length}/12 PLAYERS${r.quick?" - QUICKMATCH":""}</div>
  ${room.host&&!r.quick?`<label>MODE</label><select id="rM">${MODES.map(m=>`<option ${m===r.mode?"selected":""}>${m}</option>`).join("")}</select>`:`<div class="sub">MODE: ${esc(r.mode)}</div>`}
- <label>MY STARTING WEAPON (used in 1v1 Duel)</label><select id="rW">${wpOpts()}</select><div class="pls">${slots.map(p=>p?`<div class="pl ${p.id===id?"me":""}"><span class="rd">${p.id===r.h?"HOST":p.r?"READY":""}</span>${bsvg(p.bn,150,60)}<b>${esc(p.n)}</b><i>${esc(p.ti||"ROOKIE")}</i><i>LV ${esc(p.l)} - WAVE ${esc(p.w||"-")} - ${p.t?fmt(p.t):"-"}</i></div>`:`<div class="pl em">OPEN</div>`).join("")}</div>
+ <label>MY STARTING WEAPON (used in 1v1 Duel)</label><select id="rW">${wpOpts()}</select><label>AIM SENSITIVITY <b id="rSv" style="color:#fff">${(+localStorage.getItem("snakeOnSens")||1).toFixed(2)}x</b></label><input type="range" id="rSens" min="0.35" max="2.5" step="0.05" value="${+localStorage.getItem("snakeOnSens")||1}" style="width:100%"><div class="pls">${slots.map(p=>p?`<div class="pl ${p.id===id?"me":""}"><span class="rd">${p.id===r.h?"HOST":p.r?"READY":""}</span>${bsvg(p.bn,150,60)}<b>${esc(p.n)}</b><i>${esc(p.ti||"ROOKIE")}</i><i>LV ${esc(p.l)} - WAVE ${esc(p.w||"-")} - ${p.t?fmt(p.t):"-"}</i></div>`:`<div class="pl em">OPEN</div>`).join("")}</div>
  <div class="btns"><button class="qb" id="rR" style="${ready?"background:#3be37a;color:#000":""}">${ready?"READY (click to cancel)":"READY UP"}</button>${room.host&&!r.quick?`<button class="qb" id="rS" ${can?"":"disabled"}>START (${can?"everyone ready":"waiting for players"})</button>`:""}<button class="qb" id="rL">LEAVE</button></div></div>`;
- $("rR").onclick=()=>{ready=!ready;put(`rooms/${room.code}/p/${id}`,me());renderRoom()};$("rL").onclick=()=>leave();const rs=$("rS");if(rs)rs.onclick=start;const rM=$("rM");if(rM)rM.onchange=()=>put(`rooms/${room.code}/mode`,rM.value);const rW=$("rW");rW.onchange=()=>{myWp=rW.value;ls("snakeWp",myWp);put(`rooms/${room.code}/p/${id}`,me())};rW.onkeydown=e=>e.stopPropagation()}
+ $("rR").onclick=()=>{ready=!ready;put(`rooms/${room.code}/p/${id}`,me());renderRoom()};$("rL").onclick=()=>leave();const rs=$("rS");if(rs)rs.onclick=start;const rM=$("rM");if(rM)rM.onchange=()=>put(`rooms/${room.code}/mode`,rM.value);const rW=$("rW");rW.onchange=()=>{myWp=rW.value;ls("snakeWp",myWp);put(`rooms/${room.code}/p/${id}`,me())};rW.onkeydown=e=>e.stopPropagation();const rsn=$("rSens");rsn.oninput=()=>{localStorage.setItem("snakeOnSens",rsn.value);$("rSv").textContent=(+rsn.value).toFixed(2)+"x"};rsn.onkeydown=e=>e.stopPropagation()}
 const btn=document.createElement("button");btn.id="bOnline";btn.className=$("b3").className;btn.innerHTML="<b>ONLINE</b><small>Quickmatch, public and private rooms</small>";
 ($("bLB")||$("bTrain")).insertAdjacentElement("afterend",btn);btn.onclick=async()=>{ow.classList.add("on");msg="";if(!room)view="qm";render();await sync()};
 window.ONL={leave,get room(){return room}};
@@ -3304,12 +3305,12 @@ function listen(path,cb){let es=null,tm=null;if(window.EventSource){es=new Event
 let M=null;const DK={blk:"@b",l:"@l",r:"@r",u:"@u",d:"@d",al:"@a",ar:"@c",f:"@f"};
 const ov=document.createElement("div");ov.id="onm";document.body.appendChild(ov);
 const say=(t,leave)=>{ov.innerHTML=t?`<div>${t}</div>`+(leave?'<button id="onmX">LEAVE</button>':""):"";if(leave)$("onmX").onclick=()=>location.reload()};
-window.ONLM_start=o=>{M={...o,role:o.host?"host":"guest",inp:null,inT:0,snapT:0,seq:0,pend:false,aim:0,gT:0,got:0,live:false,on:false,sn:null};window.ONLM=M;M.role==="host"?hostBegin():guestBegin()};
+window.ONLM_start=o=>{try{customOn=false}catch(e){}try{CMv={...CMD}}catch(e){}window.UNL=false;try{window.TGROUND=null}catch(e){}if(window.COSX){COSX.free=true;COSX.use(o.cs&&o.cs[0],o.cs&&o.cs[1])}M={...o,role:o.host?"host":"guest",inp:null,inT:0,snapT:0,seq:0,pend:false,aim:0,gT:0,got:0,live:false,on:false,sn:null};window.ONLM=M;M.role==="host"?hostBegin():guestBegin()};
 const names=()=>M.wp;
 function applyW(){if(!M||!M.wp)return;[0,1].forEach(i=>{const s=S[i],w=WP.find(x=>x[0]===M.wp[i])||STARTER;s.weapons=[w];s.weaponCds=[0];s.ammoByWeapon=[ammoMax(s,w)];s.weaponIndex=0;syncWeapon(s)})}
 const nr=newRound;newRound=function(){nr.apply(this,arguments);if(M&&M.role==="host"&&M.on)applyW()};
 /* host */
-function hostBegin(){del("match/"+M.code);pendingMode=M.zc?"zombies":"pvp";COOP=!!M.zc;start(pendingMode);setTimeout(()=>{$("launchFight").click();setTimeout(()=>{M.on=true;if(!M.zc)applyW();S[1].k=DK;
+function hostBegin(){try{const sv=+localStorage.getItem("snakeOnSens")||1;$("aimSens0").value=sv;$("aimSens0").dispatchEvent(new Event("input"))}catch(e){}del("match/"+M.code);pendingMode=M.zc?"zombies":"pvp";COOP=!!M.zc;start(pendingMode);setTimeout(()=>{$("launchFight").click();setTimeout(()=>{M.on=true;if(!M.zc)applyW();S[1].k=DK;
  put(`match/${M.code}/init`,{zc:M.zc?1:0,map:map,ww:WW,wh:WH,wp:M.wp,n:M.names}).then(()=>{M.unl=listen(`match/${M.code}/in`,d=>{M.inp=d;M.inT=performance.now()})})},300)},80)}
 const hPad=()=>{const d=M.inp,ok=d&&performance.now()-M.inT<1500;return ok?{lx:d.lx,ly:d.ly,rx:d.rx,ry:d.ry,fire:!!d.f,blk:!!d.b,spr:!!d.s,touch:true}:{lx:0,ly:0,rx:0,ry:0,fire:false,blk:false,spr:false,touch:true}};
 function snap(){const P=s=>{const t=s.trail||[],pts=[];for(let i=0;i<t.length&&pts.length<100;i+=3)pts.push(Math.round(t[i].x),Math.round(t[i].y));return[Math.round(s.x),Math.round(s.y),+s.a.toFixed(2),+s.aim.toFixed(2),Math.round(s.hp),Math.round(s.maxHp),s.dead?1:0,Math.floor(s.ammoByWeapon[0]||0),+(s.wide||1).toFixed(2),s.blockT>0?1:0,s.weapons.map(w=>w[0]).join("|"),pts,s.ammoByWeapon.map(x=>Math.floor(x||0))]};
@@ -3325,13 +3326,13 @@ function guestBegin(){M.live=true;pendingMode=M.zc?"zombies":"pvp";COOP=!!M.zc;s
   M.ul=listen(`match/${M.code}/st`,sn=>{M.sn=sn;M.got=performance.now();apply(sn)})}}catch(_){}if(tries>60){clearInterval(gi);say("COULD NOT CONNECT TO THE HOST",true)}},400)},80)}
 function apply(sn){const set=(s,a)=>{s.tx=a[0];s.ty=a[1];if(s.x===undefined||Math.hypot(s.x-a[0],s.y-a[1])>200){s.x=a[0];s.y=a[1]}s.a=a[2];s.aim=a[3];s.hp=a[4];s.maxHp=a[5];s.dead=!!a[6];s.ammoByWeapon=[a[7]];s.wide=a[8];s.blockT=a[9]?.3:0;if(a[10]&&s.weapons.map(w=>w[0]).join("|")!==a[10]){s.weapons=a[10].split("|").map(n=>WP.find(w=>w[0]===n)||STARTER);s.weaponCds=s.weapons.map(()=>0);s.weaponIndex=0}if(a[12])s.ammoByWeapon=a[12];
   const pts=a[11],t=[];for(let i=0;i<pts.length;i+=2)t.push({x:pts[i],y:pts[i+1]});s.trail=t};
- set(S[0],sn.s[1]);set(S[1],sn.s[0]);if(sn.sc){S[0].score=sn.sc[1];S[1].score=sn.sc[0]}state=sn.st==="choice"||sn.st==="shop"?"play":sn.st;countdownT=sn.c;
+ set(S[0],sn.s[1]);set(S[1],sn.s[0]);if(sn.sc){S[0].score=sn.sc[1];S[1].score=sn.sc[0]}state=sn.st==="choice"||sn.st==="shop"?"play":sn.st;countdownT=sn.c;{const mc=$("matchCountdown"),cn=$("countdownNumber");if(mc){if(state==="countdown"){mc.classList.add("show");if(cn)cn.textContent=String(Math.max(1,sn.c))}else mc.classList.remove("show")}}
  if(M.zc&&sn.z){wave=sn.w;M.nz=sn.nz;const old=M.zp||[];M.zp=sn.z.map((a,i)=>{let z=old[i];if(!z||z.type!==a[0]){z=mkZ(a[0],a[1],a[2]);z.spawnT=0;z.x=a[1];z.y=a[2]}z.tx=a[1];z.ty=a[2];z.a=a[3];z.hp=a[4];z.maxHp=a[5];z.flash=a[6]?.1:0;const t=[];for(let k=0;k<a[7].length;k+=2)t.push({x:a[7][k],y:a[7][k+1]});z.trail=t.length>1?t:z.trail;z.len=Math.max(z.len,t.length);return z});Z.length=0;for(const z of M.zp)Z.push(z);
   crates.length=0;for(const c of sn.cr)crates.push({x:c[0],y:c[1],own:-1});ammoCrates.length=0;for(const c of sn.ac)ammoCrates.push({x:c[0],y:c[1],own:-1});medZones.length=0;for(const m of sn.mz)medZones.push({x:m[0],y:m[1],r:m[2],t:m[3]*15,max:15,pulse:0,own:-1})}
  proj.length=0;for(const p of sn.p)proj.push({x:p[0],y:p[1],vx:p[2],vy:p[3],r:p[4],col:p[5],o:null,d:0,style:0,life:1,age:0,tr:[],hit:new Set()});
  if(M.zc){if(sn.st==="over")say("GAME OVER - WAVE "+sn.w,true)}else if(sn.st==="matchover")say(sn.sc[1]>sn.sc[0]?"VICTORY":"DEFEAT",true)}
 function gInput(dt){const k=keys,g=PAD[0];let lx=(k[K1.r]?1:0)-(k[K1.l]?1:0),ly=(k[K1.d]?1:0)-(k[K1.u]?1:0),f=!!k[K1.f],b=!!k[K1.blk],s=!!k.shift;
- if(k[K1.al])M.aim-=3.8*dt;if(k[K1.ar])M.aim+=3.8*dt;
+ const sv=+localStorage.getItem("snakeOnSens")||1;if(k[K1.al])M.aim-=3.8*sv*dt;if(k[K1.ar])M.aim+=3.8*sv*dt;
  if(g){if(Math.hypot(g.lx,g.ly)>.25){lx=g.lx;ly=g.ly}if(Math.hypot(g.rx,g.ry)>.35)M.aim=Math.atan2(g.ry,g.rx);f=f||g.fire;b=b||g.blk;s=s||g.spr}
  return{lx:+lx.toFixed(2),ly:+ly.toFixed(2),rx:+Math.cos(M.aim).toFixed(3),ry:+Math.sin(M.aim).toFixed(3),f:f?1:0,b:b?1:0,s:s?1:0}}
 const up=update;update=function(dt){
@@ -3343,7 +3344,7 @@ const up=update;update=function(dt){
   for(const p of proj){p.x+=p.vx*dt;p.y+=p.vy*dt}return}
  if(M&&M.role==="host"&&M.on){S[1].k=DK;PAD[1]=hPad();if(!M.zc)crT=fdT=ammoT=medT=1e9;else zauto()}
  up(dt);
- if(M&&M.role==="host"&&M.on){M.snapT+=dt;if(M.snapT>=.07&&!M.pend){M.snapT=0;M.pend=true;put(`match/${M.code}/st`,snap()).finally(()=>M.pend=false)}if(state==="menu"){M.on=false;if(M.unl)M.unl();del("match/"+M.code)}}};
+ if(M&&M.role==="host"&&M.on){M.snapT+=dt;if(M.snapT>=.07&&!M.pend){M.snapT=0;M.pend=true;put(`match/${M.code}/st`,snap()).finally(()=>M.pend=false)}if(state==="menu"){M.on=false;if(M.unl)M.unl();del("match/"+M.code);if(window.COSX)COSX.restore()}}};
 })();
 </script>
 <script>setInterval(()=>{try{const b=document.getElementById("pbar");if(b)b.style.display=(typeof state!=="undefined"&&state!=="menu")?"none":"flex"}catch(e){}},300)</script>
